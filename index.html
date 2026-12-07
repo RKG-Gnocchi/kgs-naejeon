@@ -710,7 +710,7 @@ body.snap .hx-rpb{background:#7a6640;border-color:#7a6640;color:#fff}body.snap .
 <p id="sgauto" class="sgauto" role="status"></p>
 <div class="box scroll" id="sglist"></div>
 <div class="bar"><button class="go" id="sgput">선택한 사람 이번 방에 넣기</button><span id="sgmsg" class="sc"></span></div>
-<div class="box sgman" id="sgman" hidden><b>참가자 직접 등록</b><input id="sgmn" maxlength="20" placeholder="이름 *" list="sgmpl" autocomplete="off" aria-label="이름"><datalist id="sgmpl"></datalist><input id="sgmg" maxlength="40" placeholder="라이엇 ID (이름#태그)" autocomplete="off" aria-label="라이엇 ID"><input id="sgmtr" maxlength="20" placeholder="티어 (예: 골드4)" autocomplete="off" aria-label="티어"><select id="sgmr1" aria-label="주 라인"></select><select id="sgmr2" aria-label="부 라인"></select><select id="sgmh" aria-label="시작 시간"></select><select id="sgmm" aria-label="경기 방식"></select><select id="sgmp" aria-label="피어리스"></select><label><input type="checkbox" id="sgmf"> 라인 고정</label><input id="sgmmemo" maxlength="80" placeholder="메모" autocomplete="off" aria-label="메모"><button class="go" id="sgmadd">등록</button><span id="sgmmsg" class="sc"></span></div>
+<div class="box sgman" id="sgman" hidden><b>참가자 직접 등록</b><input id="sgmn" maxlength="20" placeholder="이름 (비우면 라이엇 ID 이름)" list="sgmpl" autocomplete="off" aria-label="이름"><datalist id="sgmpl"></datalist><input id="sgmg" maxlength="40" placeholder="라이엇 ID * (이름#태그)" autocomplete="off" aria-label="라이엇 ID"><input id="sgmtr" maxlength="20" placeholder="티어 (예: 골드4)" autocomplete="off" aria-label="티어"><select id="sgmr1" aria-label="주 라인"></select><select id="sgmr2" aria-label="부 라인"></select><select id="sgmh" aria-label="시작 시간"></select><select id="sgmm" aria-label="경기 방식"></select><select id="sgmp" aria-label="피어리스"></select><label><input type="checkbox" id="sgmf"> 라인 고정</label><input id="sgmmemo" maxlength="80" placeholder="메모" autocomplete="off" aria-label="메모"><button class="go" id="sgmadd">등록</button><span id="sgmmsg" class="sc"></span></div>
 </div>
 </div>
 <div data-tv="toto" hidden><section id="totoadm" class="card"></section></div>
@@ -3059,9 +3059,10 @@ addEventListener('resize',sgFit);
   $('sgmn').addEventListener('change',()=>{const p=(pool||[]).find(x=>x&&nid(x.n)===nid($('sgmn').value));if(p&&p.g&&!$('sgmg').value.trim())$('sgmg').value=p.g;});
   $('sgmm').addEventListener('change',()=>{$('sgmp').disabled=$('sgmm').value==='1';});
   $('sgmadd').onclick=async()=>{if(!DB||!CAN)return;const v=id=>String($(id).value||'').trim();
-    const n=v('sgmn').slice(0,20),g=v('sgmg').slice(0,40),t=v('sgmtr').slice(0,20),r1=v('sgmr1'),m=v('sgmm');
-    if(!n){say('이름을 적어 주세요.');return;}if(!r1){say('주 라인을 골라 주세요.');return;}
-    if(g&&!/^[^#]+#[^#]+$/.test(g)){say('라이엇 ID는 “이름#태그” 형식으로 적어 주세요(비워도 됩니다).');return;}
+    const g=v('sgmg').replace(/\s*#\s*/,'#').slice(0,40),t=v('sgmtr').slice(0,20),r1=v('sgmr1'),m=v('sgmm');
+    if(!g){say('라이엇 ID를 적어 주세요.');return;}if(!/^[^#]+#[^#]+$/.test(g)){say('라이엇 ID는 “이름#태그” 형식으로 적어 주세요.');return;}
+    const pp=v('sgmn')?null:(pool||[]).find(x=>x&&x.g&&nid(x.g)===nid(g)),n=(v('sgmn')||(pp&&String(pp.n||'').trim())||g.split('#')[0].trim()).slice(0,20);
+    if(!r1){say('주 라인을 골라 주세요.');return;}
     if(t&&parseTier(t)===null){say('티어를 “다이아2”, “골드4”, “마스터 300”처럼 적어 주세요(비워도 됩니다).');return;}
     const id='c-'+sgHash(nid(g)||nid(n)),cur=SGL.filter(s=>s.ev===SG.ev),old=cur.find(s=>s.uid===id)||cur.find(s=>nid(s.n)===nid(n));
     const d={ev:SG.ev,n,g,t,r1,r2:r2Clean(v('sgmr2'),r1),memo:v('sgmmemo').slice(0,80),h:hClean(v('sgmh'))||'any',m:mOk(m)?m:'any',p:m!=='1'&&pOk(v('sgmp'))?v('sgmp'):'any',f:$('sgmf').checked?1:0,at:(old&&old.at)||Date.now(),up:Date.now(),src:'admin'};
