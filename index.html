@@ -641,6 +641,15 @@ body.snap .stabs::-webkit-scrollbar{display:none}
 #snapnote.tabbed>.hx-su{margin-bottom:0}
 #snapnote.tabbed>.hx-rb{margin-top:0}#snapnote.tabbed>.hx-rb~.hx-rb{margin-top:24px}
 @media (max-width:640px){body.snap .stabs{margin:-12px -18px 24px;padding:0 18px}.stabs button{font-size:14px;padding:14px 12px 12px}}
+/* 반응형 정리(공개 화면): 관리자용 제목은 숨기고 탭을 맨 위에, 로그인 버튼은 맨 아래 본문 흐름에, 떠 있는 건의하기 버튼에 내용이 가리지 않게 아래 여백 */
+body.snap header.top{display:none}
+body.snap main{padding-top:24px;padding-bottom:96px}
+/* 로그인·가져오기 막대: 화면에 떠 있으면 폰에서 내용을 가려서, 맨 아래 본문 흐름에 둔다(공개·관리자 공통) */
+body #fb-bar{position:static;justify-content:center;margin:8px auto 28px;max-width:none;padding:0 16px}
+/* 관리자 화면 탭: 폰에서 옆으로 잘리지 않게 줄바꿈 */
+@media (max-width:560px){.tabs{flex-wrap:wrap;overflow:visible;margin-right:0;padding-right:0}.tvtabs{flex-wrap:wrap}}
+@media (max-width:640px){body.snap main{padding-top:12px;padding-bottom:92px}.hx-slh{justify-content:flex-start}.hx-slh b:empty{display:none}
+  body.snap .stabs{padding-right:56px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
 
 /* 밝은 양피지 테마: 선택된 버튼은 진한 색 바탕에 흰 글씨 */
 .hx-win button.b.on{background:#1f5fbf!important;border-color:#1f5fbf!important;color:#fff!important}
