@@ -1,0 +1,123 @@
+/* 기사단 내전 — Claude artifact 런타임(window.claude) 대체: Firebase(Auth + Firestore)
+ * - 운영진(cfg/roles 의 owner/editors 이메일)으로 구글 로그인하면 관리자 화면, 아니면 공개 화면
+ * - DB 문서는 {j: JSON 문자열} 로 저장(Firestore 는 배열 안 배열을 못 넣기 때문)
+ * - 공개 화면의 신청·결과·토토·건의 링크(INBOX 주소)를 가로채 inbox 컬렉션에 저장
+ * - 관리자 화면이 쓰던 구글 시트 읽기/쓰기, 공개 화면 갱신 예약 작업을 Firestore 로 대신함 */
+(function(){
+'use strict';
+const CFG={apiKey:"AIzaSyAY2nVfKLGqAkE-jUSAgS01QXEtfuf4_RA",authDomain:"rkg-lol.firebaseapp.com",projectId:"rkg-lol",
+  storageBucket:"rkg-lol.firebasestorage.app",messagingSenderId:"1092974448237",appId:"1:1092974448237:web:0c5ceac89337ff79457964"};
+const INBOX_URL='https://script.google.com/macros/s/INBOX/exec';
+const GRANGE="'설문지 응답 시트1'!A2:B",SGLOGR="'건의 답변'!A2:B",SGLOGA="'건의 답변'!A:B";
+if(!window.firebase){console.warn('firebase SDK 없음');return;}
+firebase.initializeApp(CFG);
+const auth=firebase.auth(),fs=firebase.firestore(),TS=firebase.firestore.Timestamp,SV=()=>firebase.firestore.FieldValue.serverTimestamp();
+const KST=9*36e5,low=s=>String(s||'').trim().toLowerCase();
+
+/* ---------- 로그인 · 권한 ---------- */
+let ROLE=null;
+const authReady=new Promise(res=>{const un=auth.onAuthStateChanged(async u=>{un();
+  if(u){let r={};try{const s=await fs.doc('cfg/roles').get();r=s.exists?s.data():{};}catch(_){}
+    const e=low(u.email),own=(r.owner||[]).map(low).includes(e),ed=own||(r.editors||[]).map(low).includes(e);
+    ROLE={u,email:u.email||'',owner:own,edit:ed};
+    if(ed)fs.doc('users/'+u.uid).set(enc({name:u.displayName||u.email||'',email:u.email||''})).catch(()=>{});}
+  res(ROLE);});});
+
+/* ---------- DB 래퍼(claude.use('db') 와 같은 모양) ---------- */
+function enc(d){return {j:JSON.stringify(d===undefined?{}:d),u:Date.now()};}
+function dec(d){if(d&&typeof d.j==='string'){try{return JSON.parse(d.j);}catch(_){return {};}}return d;}
+function dsnap(s){return {exists:s.exists,id:s.id,data:()=>s.exists?dec(s.data()):undefined};}
+function csnap(q){const docs=q.docs.map(dsnap);return {docs,size:docs.length,empty:!docs.length,forEach:f=>docs.forEach(f)};}
+function docW(path){const r=fs.doc(path);return {id:r.id,path,
+  get:async()=>dsnap(await r.get()),
+  set:d=>r.set(enc(d)),
+  update:d=>fs.runTransaction(async tx=>{const s=await tx.get(r);if(!s.exists)throw {code:'not_found',message:'no document '+path};
+    const cur=dec(s.data())||{};Object.keys(d||{}).forEach(k=>{const v=d[k];if(v&&typeof v==='object'&&v.__delete__===true)delete cur[k];else cur[k]=v;});tx.set(r,enc(cur));}),
+  delete:()=>r.delete(),
+  onSnapshot:(n,e)=>r.onSnapshot(s=>n(dsnap(s)),e||(()=>{}))};}
+function colW(name){const c=fs.collection(name);return {id:name,
+  doc:id=>docW(name+'/'+(id||c.doc().id)),
+  get:async()=>csnap(await c.get()),
+  add:async d=>{const ref=c.doc();await ref.set(enc(d));return docW(name+'/'+ref.id);},
+  onSnapshot:(n,e)=>c.onSnapshot(q=>n(csnap(q)),e||(()=>{}))};}
+const DBW={doc:docW,collection:colW};
+
+/* ---------- 사용자 ---------- */
+const USER={id:async()=>ROLE&&ROLE.u.uid,isOwner:()=>!!(ROLE&&ROLE.owner),canEdit:()=>!!(ROLE&&ROLE.edit),can:()=>true,
+  profiles:async ids=>{const o={};await Promise.all((ids||[]).map(async id=>{try{const s=await fs.doc('users/'+id).get();if(s.exists)o[id]={name:(dec(s.data())||{}).name||''};}catch(_){}}));return o;}};
+
+/* ---------- 예전 구글 시트 자리: inbox(접수함) · sglog(건의 답변 기록) ---------- */
+const p2=n=>String(n).padStart(2,'0');
+function tsInbox(ms){const d=new Date(ms+KST),h=d.getUTCHours();
+  return d.getUTCFullYear()+'. '+(d.getUTCMonth()+1)+'. '+d.getUTCDate()+' '+(h<12?'오전':'오후')+' '+(h%12||12)+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds());}
+function tsLog(ms){return new Date(ms+KST).toISOString().slice(0,19).replace('T',' ');}
+const tms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
+const LIVE={};
+function live(col,fmt){if(LIVE[col])return LIVE[col].ready;const o=LIVE[col]={rows:[]};
+  o.ready=new Promise(res=>{fs.collection(col).orderBy('t').onSnapshot(q=>{
+    o.rows=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return [x.ts||fmt(tms(x.t)),String(x.c||'')];});res();},err=>{console.warn(col,err);res();});});
+  return o.ready;}
+const MCP={callTool:async(server,tool,a)=>{a=a||{};
+  if(server==='Google Sheets'&&tool==='get_values'){
+    const col=a.range===SGLOGR?'sglog':'inbox';await live(col,col==='sglog'?tsLog:tsInbox);return {payload:{values:LIVE[col].rows.slice()}};}
+  if(server==='Google Sheets'&&tool==='append_values'){
+    for(const v of (a.values||[]))await fs.collection('sglog').add({ts:String(v[0]||tsLog(Date.now())),c:String(v[1]||''),t:SV()});return {payload:{ok:true}};}
+  if(tool==='fire_trigger'){const tx=String(a.text||'');if(!tx.startsWith('SNAP_JSON:'))throw {code:'bad_request'};
+    await fs.doc('pub/snap').set({j:tx.slice(10),at:SV()});return {payload:{ok:true}};}
+  throw {code:'not_supported',message:server+'/'+tool};}};
+
+window.claude={use:async name=>{await authReady;const ok=!!(ROLE&&ROLE.edit);
+  if(name==='db')return ok?DBW:null;
+  if(name==='user')return ok?USER:null;
+  if(name==='mcp'){if(!ok)return null;live('inbox',tsInbox);return MCP;}
+  throw {code:'not_granted'};}};
+
+/* ---------- 공개 화면 접수: INBOX 링크를 가로채 Firestore 에 저장 ---------- */
+function toast(msg,bad){let t=document.getElementById('fb-toast');
+  if(!t){t=document.createElement('div');t.id='fb-toast';document.body.appendChild(t);}
+  t.textContent=msg;t.className=bad?'bad':'';t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>{t.hidden=true;},bad?8000:4000);}
+window.addEventListener('click',e=>{if(e.defaultPrevented)return;
+  const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a||a.href.indexOf(INBOX_URL)!==0)return;
+  e.preventDefault();let txt='';try{txt=new URL(a.href).searchParams.get('d')||'';}catch(_){}
+  if(!txt){toast('보낼 내용이 없어요.',1);return;}
+  fs.collection('inbox').add({c:txt,t:SV()}).then(()=>toast('접수됐어요! 잠시 뒤 화면에 반영됩니다.'))
+    .catch(err=>toast('접수하지 못했어요. 잠시 뒤 다시 눌러 주세요. ('+((err&&err.code)||'오류')+')',1));},false);
+
+/* ---------- 로그인 버튼 · 데이터 가져오기 ---------- */
+const CSS='#fb-bar{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9999;font:12px -apple-system,BlinkMacSystemFont,sans-serif;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 16px)}'+
+ '#fb-bar button,#fb-bar label{font:inherit;padding:4px 10px;border-radius:999px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:var(--muted,#555);cursor:pointer;opacity:.75}'+
+ '#fb-bar button:hover,#fb-bar label:hover{opacity:1}#fb-bar span{background:var(--card,#fff);color:var(--muted,#555);padding:3px 8px;border-radius:8px;opacity:.85}'+
+ '#fb-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(56px + env(safe-area-inset-bottom,0px));z-index:10000;background:#166a42;color:#fff;padding:10px 16px;border-radius:10px;font:14px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.2);max-width:calc(100vw - 32px)}#fb-toast.bad{background:#a12a2a}';
+function bar(){const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+  const b=document.createElement('div');b.id='fb-bar';document.body.appendChild(b);
+  authReady.then(()=>{
+    if(!ROLE){b.innerHTML='<button type="button" data-fb="in">운영진 로그인</button>';}
+    else{b.innerHTML='<span>'+esc(ROLE.email)+(ROLE.owner?' · 주인':ROLE.edit?' · 편집자':' · 권한 없음')+'</span>'+
+      (ROLE.owner?'<label>가져오기(파일)<input type="file" accept=".json,application/json" data-fb="imp" hidden></label><button type="button" data-fb="clip">가져오기(클립보드)</button>':'')+
+      '<button type="button" data-fb="out">로그아웃</button>';}});
+  b.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.fb;
+    if(k==='in'){const pv=new firebase.auth.GoogleAuthProvider();
+      try{await auth.signInWithPopup(pv);location.reload();}
+      catch(err){if(err&&/popup/.test(err.code||''))auth.signInWithRedirect(pv);else toast('로그인하지 못했어요 ('+((err&&err.code)||'오류')+')',1);}}
+    if(k==='out'){await auth.signOut();location.reload();}
+    if(k==='clip'){let s='';try{s=await navigator.clipboard.readText();}catch(_){toast('클립보드를 읽지 못했어요. 파일로 가져와 주세요.',1);return;}importText(s);}});
+  b.addEventListener('change',e=>{const i=e.target;if(i.dataset.fb==='imp'&&i.files&&i.files[0])i.files[0].text().then(importText).finally(()=>{i.value='';});});}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* "2026. 12. 4 오후 9:02:11" / "2026-11-27 13:30:34" (둘 다 한국 시각) → ms */
+function parseTs(s){s=String(s||'');let m=s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\s*(오전|오후)\s*(\d{1,2}):(\d{2}):(\d{2})/);
+  if(m){let h=+m[5]%12;if(m[4]==='오후')h+=12;return Date.UTC(+m[1],+m[2]-1,+m[3],h,+m[6],+m[7])-KST;}
+  m=s.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);if(m)return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])-KST;return 0;}
+async function importText(s){
+  let D;try{D=JSON.parse(s);}catch(_){toast('JSON 파일이 아니에요.',1);return;}
+  if(!D||D.kind!=='kgs-firebase-export'||!D.docs){toast('예전 관리자 화면의 "Firebase 이전용 내보내기" 파일을 골라 주세요.',1);return;}
+  const paths=Object.keys(D.docs),inb=D.inbox||[],lg=D.sglog||[];
+  if(!confirm('가져오기: 문서 '+paths.length+'개, 접수함 '+inb.length+'줄, 건의 기록 '+lg.length+'줄.\n같은 이름의 문서는 덮어씁니다. 계속할까요?'))return;
+  const W=[];paths.forEach(p=>W.push([fs.doc(p),enc(D.docs[p])]));
+  const rows=(arr,col,pre)=>{let last=0;arr.forEach((r,i)=>{let ms=parseTs(r[0])||last;if(ms<=last)ms=last+1;last=ms;
+    W.push([fs.doc(col+'/'+pre+String(i).padStart(5,'0')),{ts:String(r[0]||''),c:String(r[1]||''),t:TS.fromMillis(ms)}]);});};
+  rows(inb,'inbox','m');rows(lg,'sglog','m');
+  let n=0;try{for(let i=0;i<W.length;i+=40){const b=fs.batch();W.slice(i,i+40).forEach(([r,d])=>b.set(r,d));await b.commit();n+=Math.min(40,W.length-i);toast('가져오는 중… '+n+'/'+W.length);}
+    toast('가져오기 완료: '+W.length+'개. 새로고침합니다.');setTimeout(()=>location.reload(),1500);}
+  catch(err){toast('가져오다 멈췄어요 ('+n+'/'+W.length+', '+((err&&err.code)||'오류')+')',1);}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bar);else bar();
+})();

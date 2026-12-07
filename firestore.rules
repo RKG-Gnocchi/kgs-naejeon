@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function roles() { return get(/databases/$(database)/documents/cfg/roles).data; }
+    function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+    function em() { return request.auth.token.email.lower(); }
+    function isOwner() { return signed() && em() in roles().owner; }
+    function isStaff() { return signed() && (em() in roles().owner || em() in roles().editors); }
+
+    // 권한 목록: 주인만 고침 (owner/editors 는 소문자 이메일 배열)
+    match /cfg/{d} { allow read: if isStaff(); allow write: if isOwner(); }
+
+    // 공개 화면이 읽는 저장본
+    match /pub/{d} { allow read: if true; allow write: if isStaff(); }
+
+    // 접수함: 누구나 한 줄 넣기만 가능(시각은 서버 시각만 허용), 읽기·정리는 운영진
+    match /inbox/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['c', 't'])
+        && request.resource.data.c is string
+        && request.resource.data.c.size() < 30000
+        && request.resource.data.t == request.time;
+      allow read, update, delete: if isStaff();
+      allow create: if isStaff();
+    }
+
+    // 나머지 전부(games, pool, rooms, signup, meta, sgmeta, sglog, users …): 운영진만
+    match /{col}/{id} {
+      allow read, write: if isStaff() && !(col in ['cfg', 'pub', 'inbox']);
+    }
+  }
+}
