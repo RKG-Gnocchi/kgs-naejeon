@@ -2003,6 +2003,9 @@ function ttPubHtml(){const T=(SNAP&&SNAP.tt&&SNAP.tt.t)||{},G={};
   const ord=(a,b)=>((G[b]||[]).length>0)-((G[a]||[]).length>0)||(ttHid(a)&&!(G[a]||[]).length)-(ttHid(b)&&!(G[b]||[]).length)||nm(a).localeCompare(nm(b),'ko',{numeric:true});
   const tot=TTD.length,gotN=TTD.filter((d,i)=>(G[i]||[]).length).length;
   return '<style>.tp-t{margin:22px 0 8px;font-size:16px}.tp-t small{font-weight:400;color:var(--mute);font-size:12.5px;margin-left:6px}'+
+    '.tp-sec>summary{display:flex;align-items:center;gap:2px;cursor:pointer;list-style:none;font-weight:700;padding:8px 0;margin:14px 0 6px;border-bottom:1px solid var(--line);user-select:none}.tp-sec>summary::-webkit-details-marker{display:none}'+
+    '.tp-sec>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-3px);transition:transform .15s}.tp-sec:not([open])>summary::after{transform:rotate(-45deg)}'+
+    '.tp-sec>summary:hover small{color:var(--ink)}.tp-sec>.tp-g{padding-top:4px}'+
     '.tp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-items:start}'+
     '.tp-c{--tg:#8a929c;border:1px solid color-mix(in oklab,var(--tg) 60%,var(--line));border-left:4px solid var(--tg);background:var(--panel);border-radius:10px;padding:10px 12px;min-width:0}'+
     '.tp-c.g1{--tg:#2fa86c}.tp-c.g2{--tg:#4a90e2}.tp-c.g3{--tg:#d9a21a}.tp-c.g4{--tg:#e8336d}.tp-c.none{opacity:.55;border-style:dashed;border-left-style:solid}'+
@@ -2015,7 +2018,7 @@ function ttPubHtml(){const T=(SNAP&&SNAP.tt&&SNAP.tt.t)||{},G={};
     '.tp-n{margin:9px 0 0;padding-top:9px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mute)}</style>'+
     '<p class="lead">지금까지 '+tot+'개 칭호 중 '+gotN+'개가 주인을 찾았어요. 칭호를 누르면 받은 사람이 보여요. 아무도 받지 못한 칭호는 획득 기준을 ???로 숨겨 두었어요.</p>'+
     grs.map(gr=>{const A=TTD.map((d,i)=>i).filter(i=>(+TTD[i][1]||0)===gr).sort(ord);if(!A.length)return '';
-      return '<h3 class="tp-t">'+(TN[gr]||('등급 '+gr))+'<small>'+A.length+'개</small></h3><div class="tp-g">'+A.map(card).join('')+'</div>';}).join('');}
+      const gotA=A.filter(i=>(G[i]||[]).length).length;return '<details class="tp-sec" open><summary class="tp-t">'+(TN[gr]||('등급 '+gr))+'<small>'+A.length+'개 중 '+gotA+'개 획득</small></summary><div class="tp-g">'+A.map(card).join('')+'</div></details>';}).join('');}
 function relTitleTab(h){if(!(SNAP&&SNAP.tt&&SNAP.tt.t))return h;let x;try{x=ttPubHtml();}catch(e){return h;}
   const B='data-tab="room">데이터로 본 우리 방</button>',F='<footer id="foot">',K="'tl','room'];";
   if(!h.includes(B)||!h.includes(F)||!h.includes(K))return h;
