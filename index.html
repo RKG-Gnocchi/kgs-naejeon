@@ -702,7 +702,7 @@ body.snap .hx-rpb{background:#7a6640;border-color:#7a6640;color:#fff}body.snap .
 <div data-tv="room">
 <div id="roomsec" hidden>
 <h2>내전 방</h2>
-<p class="sub">“이 구성으로 하기”로 확정한 팀은 참여자용 공개 화면에 나옵니다. 신청이나 팀이 바뀌면 사용량을 아끼려고 5분 동안 변경을 모았다가 한 번에 공개 화면에 자동으로 반영합니다(이 관리자 화면이 열려 있을 때만). 바로 반영하려면 “공개 화면 지금 갱신”을 누르세요(30초쯤 걸립니다). 내전을 열 때마다 방을 하나 만듭니다. 방(참가자 선택, 후보, 진행 중인 세트)은 만든 지 7일이 지나면 자동으로 삭제됩니다. 승패 기록과 참가자 풀은 삭제되지 않고 계속 쌓입니다.</p>
+<p class="sub">“이 구성으로 하기”로 확정한 팀은 참여자용 공개 화면에 나옵니다. 신청이나 팀이 바뀌면 몇 초 안에 공개 화면에 자동으로 반영합니다(주인 화면이 열려 있을 때). 자동 반영이 안 됐으면 “공개 화면 지금 갱신”을 누르세요. 내전을 열 때마다 방을 하나 만듭니다. 방(참가자 선택, 후보, 진행 중인 세트)은 만든 지 7일이 지나면 자동으로 삭제됩니다. 승패 기록과 참가자 풀은 삭제되지 않고 계속 쌓입니다.</p>
 <div class="bar"><button class="go" id="rnew">새 내전 열기</button><button id="pubnow" hidden>공개 화면 지금 갱신</button><span id="pubmsg" class="sc"></span></div>
 <div class="box" id="rooms"></div>
 </div>
@@ -1761,20 +1761,19 @@ function schedulePub(ms){clearTimeout(apT);apT=setTimeout(()=>{if(rsT){scheduleP
 const PUBTRIG='trig_01LWQ6fPga5E6jGrvLZYrDhY';
 let PUBKEY=null,PUBREADY=false,PUBSLK=null;
 const slKey=()=>sgHash(JSON.stringify([snapSu(),snapSl()]));
-/* 자동 갱신: 반영 안 된 변경이 생기면 5분 기다렸다가 그 사이 변경을 한 번에 반영 */
-const AP_WAIT=5*6e4;let AUTOPUB=0,apAT=null;
+/* 자동 갱신: 반영 안 된 변경이 생기면 5초 뒤 바로 반영(그 5초 사이 변경은 함께) */
+const AP_WAIT=5000;let AUTOPUB=0,apAT=null;
 const apHM=t=>{const k=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0');return p(k.getUTCHours())+':'+p(k.getUTCMinutes());};
-function autoPubTick(){apAT=null;if(pubBusy||Date.now()-lastAct<20000){apAT=setTimeout(autoPubTick,30000);return;}AUTOPUB=0;autoPublish('auto');}
+function autoPubTick(){apAT=null;AUTOPUB=0;if(pubBusy){schedulePub(3000);return;}autoPublish('auto');}
 function pubMsg(t){['pubmsg','sgpubmsg'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=t||'';});}
 async function autoPublish(force){
   if(pubBusy||SNAPMODE||!DB||!OWNER)return;
   if(!SGREADY||!PUBREADY||!SGLREADY||!ROOMSREADY||!TOTOREADY){schedulePub(3000);return;}
   const SR=snapRooms(),key=sgHash(snapKey(SR,ICONS,snapSu(),snapSl(),snapRv(SR))+JSON.stringify(sgSnap())+JSON.stringify(ttSnap())+JSON.stringify(totoSnap())+relKey()+'|code:'+(typeof SRC==='string'?SRC.length:0)),bt=document.getElementById('pubnow');
-  /* 사용량을 아끼려고 바로 실행하지 않는다: 반영 안 된 변경이 생기면 5분 뒤 한 번에 자동 반영(그 사이 버튼으로 바로 반영 가능) */
+  /* 반영 안 된 변경이 생기면 5초 뒤 자동 반영(버튼으로 즉시 반영도 가능) */
   if(!force){const dirty=key!==PUBKEY;if(bt){bt.classList.toggle('go',dirty);bt.textContent=dirty?'공개 화면 지금 갱신 (반영 안 된 변경 있음)':'공개 화면 지금 갱신';}
-    if(dirty){const quick=slKey()!==PUBSLK,due=Date.now()+(quick?5000:AP_WAIT);
-      if(!AUTOPUB||due<AUTOPUB){AUTOPUB=due;clearTimeout(apAT);apAT=setTimeout(quick?()=>{apAT=null;AUTOPUB=0;if(pubBusy){schedulePub(3000);return;}autoPublish('auto');}:autoPubTick,due-Date.now());}
-      if(quick){if(!pubBusy)pubMsg('신청 목록이 바뀌어 공개 화면에 바로 반영합니다…');}else if(!pubBusy)pubMsg('신청·팀 변경이 있어요. '+apHM(AUTOPUB)+'쯤 자동으로 공개 화면에 반영합니다(변경을 5분씩 모아서 한 번에). 바로 반영하려면 버튼을 누르세요.');}
+    if(dirty){if(!AUTOPUB){AUTOPUB=Date.now()+AP_WAIT;clearTimeout(apAT);apAT=setTimeout(autoPubTick,AP_WAIT);}
+      if(!pubBusy)pubMsg('바뀐 내용이 있어 공개 화면에 바로 반영합니다…');}
     else{if(AUTOPUB){AUTOPUB=0;clearTimeout(apAT);apAT=null;}}
     return;}
   if(force==='auto'&&key===PUBKEY)return; // 다른 화면에서 이미 반영함
@@ -2641,7 +2640,7 @@ function ttAdm(n){if(SNAPMODE||!OWNER)return '';const E=ttGet(n).slice().sort(tt
     (TTAM?'<p class="tta-m">'+esc(TTAM)+'</p>':'')+'</div>';}
 function ttaSaveC(m){TTCM=m;TTC=null;DB.doc('meta/ttc').set({m}).catch(()=>{TTAM='저장하지 못했어요.';});try{drawProf();}catch(_){}schedulePub(1500);}
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest||SNAPMODE||!OWNER||!DB)return;const box=t.closest('[data-ttan]');if(!box)return;const n=box.dataset.ttan;
-  if(t.closest('[data-ttarepok]')){const k=box.querySelector('[data-ttarep]').value,m=Object.assign({},REP),A=Object.assign({},REPAT);if(k)m[n]=k;else delete m[n];A[n]=Date.now();REP=m;REPAT=A;DB.doc('meta/rep').set({m,at:A}).catch(()=>{});TTAM=k?'대표 칭호를 달았어요. 공개 화면에는 신청과 같은 규칙(변경을 5분씩 모아 반영)으로 올라가요.':'대표 칭호를 내렸어요.';try{drawProf();drawPGrid();}catch(_){}schedulePub(1500);return;}
+  if(t.closest('[data-ttarepok]')){const k=box.querySelector('[data-ttarep]').value,m=Object.assign({},REP),A=Object.assign({},REPAT);if(k)m[n]=k;else delete m[n];A[n]=Date.now();REP=m;REPAT=A;DB.doc('meta/rep').set({m,at:A}).catch(()=>{});TTAM=k?'대표 칭호를 달았어요. 공개 화면에는 몇 초 안에 반영돼요.':'대표 칭호를 내렸어요.';try{drawProf();drawPGrid();}catch(_){}schedulePub(1500);return;}
   const d=t.closest('[data-ttadel]');if(d){const m=JSON.parse(JSON.stringify(TTCM)),L=m[n]||[],c=L[+d.dataset.ttadel];if(!c)return;L.splice(+d.dataset.ttadel,1);if(L.length)m[n]=L;else delete m[n];
     if(REP[n]==='99:'+c[0]){const r=Object.assign({},REP),A=Object.assign({},REPAT);delete r[n];A[n]=Date.now();REP=r;REPAT=A;DB.doc('meta/rep').set({m:r,at:A}).catch(()=>{});}TTAM='“'+c[0]+'” 칭호를 뺐어요.';ttaSaveC(m);return;}
   if(t.closest('[data-ttaadd]')){const nm=box.querySelector('[data-ttanm]').value.trim(),ds=box.querySelector('[data-ttads]').value.trim(),g=+box.querySelector('[data-ttagr]').value||0;
