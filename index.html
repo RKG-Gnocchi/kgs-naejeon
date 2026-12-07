@@ -2269,12 +2269,12 @@ function drawPGrid(){const el=document.getElementById('pgrid');if(!el)return;
   if(vis.length)el.insertAdjacentHTML('afterbegin','<div class="prh" aria-hidden="true"><span>이름 · 티어</span><span>라인 · 챔프폭</span><span>주 라인 점수</span><span class="r">내전 점수</span><span class="r">전적</span></div>');if(PV==='viz')drawPViz();}
 /* ---------- 칭호: 경기 기록·참가자 풀·건의·신청으로 자동 판정. 등급은 색으로만(일반 회색·희귀 초록·영웅 파랑·전설 노랑) ---------- */
 var TTD=[['첫 발걸음',0,'내전 1판 참여'],['기사단 단골',0,'내전 10판 참여'],['기사단의 기둥',1,'내전 30판 참여'],['내전 악귀',1,'(매달 말 집계) 한 달 동안 열린 내전 날(3일 이상)의 80% 이상 참여'],['선빵필승',1,'가장 먼저 내전을 신청한 횟수 5회 이상'],
- ['승리의 맛',0,'첫 승리'],['3연승 질주',1,'3연승 (3판2선은 최종 승리 기준)'],['무패 행진',2,'5연승 (3판2선은 최종 승리 기준)'],['승률 깡패',2,'10판 이상, 승률 65% 이상'],['역전의 명수',1,'3판2선에서 첫 판을 지고 최종 승리'],['불굴',0,'3연패 뒤 바로 승리'],
- ['탑신병자',1,'탑으로 5승'],['정글차이',1,'정글로 5승'],['황족',1,'미드로 5승'],['숟가락',1,'원딜로 5승'],['협곡의 수호자',1,'서폿으로 5승'],
- ['육각형 인재',2,'다섯 라인 모두에서 1승 이상'],['땜빵 장인',0,'주라인이 아닌 라인으로 3승'],['원라인 외길인생',1,'한 라인으로만 10판 이상'],['장인',2,'같은 챔피언 5판 이상, 승률 60% 이상 (한 번 달성하면 유지)'],['챔프폭 부자',1,'서로 다른 챔피언 10개 이상 사용'],
- ['캐리 머신',1,'한 판 20킬 이상'],['불사신',2,'데스 0으로 승리'],['천사',1,'한 판 어시스트 20 이상'],['견제 대상 1호',1,'내 모스트 챔피언이 밴 3회 이상'],['실험 정신',0,'처음 써 보는 챔피언으로 승리'],
- ['환상의 듀오',2,'특정 1명과 같은 팀 5판 이상, 승률 70% 이상'],['환장의 듀오',2,'특정 1명과 같은 팀 5판 이상, 승률 30% 이하'],['숙명의 라이벌',1,'특정 1명과 상대 팀으로 5판 이상'],['복수의 화신',1,'3연패한 상대에게 승리'],['인싸',1,'같은 팀을 해 본 사람 20명 이상'],
- ['티어 파괴자',2,'내전 점수 +1.0 이상'],['대기만성',3,'첫 5판 승률 40% 이하, 이후 승률 60% 이상 (10판 이상)',1],['기사단장',3,'오더 가능 + 10판 이상 + 승률 55% 이상',1],['마음의 편지',0,'보낸 건의가 공개 채택',1],['박치기공룡',2,'한 판 10데스 이상으로 이긴 판이 3번 이상'],['킬 다 내꺼야',1,'어시스트 없이 킬을 쓸어 담고 승리',1],['이게 왜 네 킬이야',1,'서폿으로 한 판 10킬 이상',1],['눅눅이형',2,'5연패 (3판2선은 최종 승리 기준)',1],['난 잘했어',2,'에이스(진 팀 KDA 1위) 5회 이상'],['막타',1,'가장 마지막으로 내전을 신청한 횟수 5회 이상'],['고양이사랑단',2,'유미·렝가·니달리로 합쳐서 10판 이상'],['강철멘탈',1,'3연패 직후 바로 다음 내전(판)에도 참가'],['뇩튜렁의 가호',3,'3연패 뒤 바로 3연승',1],['협치원 멤버',0,'팀원 중 가장 낮은 점수로 승리'],['라꼬',1,'오프(주·부라인이 아닌 라인)로 10판 이상'],['사신',2,'K/D/A 4/4/4로 경기 종료 (승패 무관)',1],['CCTV',2,'시야 점수 100점 이상인 판 5번 이상 (리플 세부 내역 기준)'],['펜타킬',3,'한 판에서 펜타킬 (리플 세부 내역 기준)'],['패작 아님',3,'5판 이상 하고 승률 0%'],['보라색 맛 났어',2,'소라카·이블린·모르가나·타릭·바루스·룰루·벨베스·벨코즈·카직스로 10판 이상'],['용 사냥꾼',1,'드래곤 막타 누적 10개 (리플 세부 내역 기준)'],['바론 도둑',1,'바론 막타 누적 5개 (리플 세부 내역 기준)'],['철거반장',1,'포탑 막타 누적 20개 (리플 세부 내역 기준)'],['스틸의 신',2,'오브젝트 스틸 1번 이상 (리플 세부 내역 기준)'],['도박사',2,'이번 달 토토로 딴 포인트 10,000P 이상 (적중해서 번 순수익 합계, 매달 리셋)'],['탕진',0,'이번 달 토토에서 가진 포인트를 모두 잃음 (올인 실패 포함, 매달 리셋)'],['검투사',1,'이번 달 토토 포인트 0P가 된 뒤 바로 다음 내전에 출전 (매달 리셋)'],['너무 무거운 통나무',1,'팀에서 가장 높은 점수로 패배 5판 이상 (3판2선·5판3선은 최종 승패 기준)']];
+ ['승리의 맛',0,'첫 승리 (최종 승패 기준)'],['3연승 질주',1,'3연승 (3판2선은 최종 승리 기준)'],['무패 행진',2,'5연승 (3판2선은 최종 승리 기준)'],['승률 깡패',2,'10판 이상, 승률 65% 이상 (최종 승패 기준)'],['역전의 명수',1,'3판2선에서 첫 판을 지고 최종 승리'],['불굴',0,'3연패 뒤 바로 승리'],
+ ['탑신병자',1,'탑으로 5승 (최종 승패 기준)'],['정글차이',1,'정글로 5승 (최종 승패 기준)'],['황족',1,'미드로 5승 (최종 승패 기준)'],['숟가락',1,'원딜로 5승 (최종 승패 기준)'],['협곡의 수호자',1,'서폿으로 5승 (최종 승패 기준)'],
+ ['육각형 인재',2,'다섯 라인 모두에서 1승 이상 (최종 승패 기준)'],['땜빵 장인',0,'주라인이 아닌 라인으로 3승 (최종 승패 기준)'],['원라인 외길인생',1,'한 라인으로만 10판 이상'],['장인',2,'같은 챔피언 5판 이상, 승률 60% 이상 (한 번 달성하면 유지) (최종 승패 기준)'],['챔프폭 부자',1,'서로 다른 챔피언 10개 이상 사용'],
+ ['캐리 머신',1,'한 판 20킬 이상'],['불사신',2,'데스 0으로 승리 (최종 승패 기준)'],['천사',1,'한 판 어시스트 20 이상'],['견제 대상 1호',1,'내 모스트 챔피언이 밴 3회 이상'],['실험 정신',0,'처음 써 보는 챔피언으로 승리 (최종 승패 기준)'],
+ ['환상의 듀오',2,'특정 1명과 같은 팀 5판 이상, 승률 70% 이상 (최종 승패 기준)'],['환장의 듀오',2,'특정 1명과 같은 팀 5판 이상, 승률 30% 이하 (최종 승패 기준)'],['숙명의 라이벌',1,'특정 1명과 상대 팀으로 5판 이상'],['복수의 화신',1,'3연패한 상대에게 승리'],['인싸',1,'같은 팀을 해 본 사람 20명 이상'],
+ ['티어 파괴자',2,'내전 점수 +1.0 이상'],['대기만성',3,'첫 5판 승률 40% 이하, 이후 승률 60% 이상 (10판 이상) (최종 승패 기준)',1],['기사단장',3,'오더 가능 + 10판 이상 + 승률 55% 이상 (최종 승패 기준)',1],['마음의 편지',0,'보낸 건의가 공개 채택',1],['박치기공룡',2,'한 판 10데스 이상으로 이긴 판이 3번 이상 (최종 승패 기준)'],['킬 다 내꺼야',1,'어시스트 없이 킬을 쓸어 담고 승리 (최종 승패 기준)',1],['이게 왜 네 킬이야',1,'서폿으로 한 판 10킬 이상',1],['눅눅이형',2,'5연패 (3판2선은 최종 승리 기준)',1],['난 잘했어',2,'에이스(진 팀 KDA 1위) 5회 이상 (최종 승패 기준)'],['막타',1,'가장 마지막으로 내전을 신청한 횟수 5회 이상'],['고양이사랑단',2,'유미·렝가·니달리로 합쳐서 10판 이상'],['강철멘탈',1,'3연패 직후 바로 다음 내전(판)에도 참가'],['뇩튜렁의 가호',3,'3연패 뒤 바로 3연승',1],['협치원 멤버',0,'팀원 중 가장 낮은 점수로 승리 (최종 승패 기준)'],['라꼬',1,'오프(주·부라인이 아닌 라인)로 10판 이상'],['사신',2,'K/D/A 4/4/4로 경기 종료 (승패 무관)',1],['CCTV',2,'시야 점수 100점 이상인 판 5번 이상 (리플 세부 내역 기준)'],['펜타킬',3,'한 판에서 펜타킬 (리플 세부 내역 기준)'],['패작 아님',3,'5판 이상 하고 승률 0% (최종 승패 기준)'],['보라색 맛 났어',2,'소라카·이블린·모르가나·타릭·바루스·룰루·벨베스·벨코즈·카직스로 10판 이상'],['용 사냥꾼',1,'드래곤 막타 누적 10개 (리플 세부 내역 기준)'],['바론 도둑',1,'바론 막타 누적 5개 (리플 세부 내역 기준)'],['철거반장',1,'포탑 막타 누적 20개 (리플 세부 내역 기준)'],['스틸의 신',2,'오브젝트 스틸 1번 이상 (리플 세부 내역 기준)'],['도박사',2,'이번 달 토토로 딴 포인트 10,000P 이상 (적중해서 번 순수익 합계, 매달 리셋)'],['탕진',0,'이번 달 토토에서 가진 포인트를 모두 잃음 (올인 실패 포함, 매달 리셋)'],['검투사',1,'이번 달 토토 포인트 0P가 된 뒤 바로 다음 내전에 출전 (매달 리셋)'],['너무 무거운 통나무',1,'팀에서 가장 높은 점수로 패배 5판 이상 (3판2선·5판3선은 최종 승패 기준)']];
 var REPAT={},TTCM={},SUFL={},SUFLSIG='',REP={},REPREADY=false,KAL={},KALREADY=false,TTSEL=null,TTMSG='',TTC=null;
 const jbc=w=>{const c=String(w||'').trim().slice(-1).charCodeAt(0)-0xAC00;return c>=0&&c<11172?c%28:-1;},jWa=w=>jbc(w)>0?'과':'와',jRo=w=>{const b=jbc(w);return b>0&&b!==8?'으로':'로';};
 const ttHid=i=>TTD[i]&&TTD[i][3]?1:0,ttOrd=(a,b)=>ttHid(a[0])-ttHid(b[0])||ttName(a).localeCompare(ttName(b),'ko',{numeric:true});
@@ -2284,9 +2284,12 @@ function ttCalc(){const sig=JSON.stringify(TTCM).length+'|'+JSON.stringify(TTCM)
   const T={},give=(n,i,d,x)=>{if(!PN.has(n))return;const L=T[n]||(T[n]=[]),e=x!=null?[i,d||'',x]:[i,d||''];if(!L.some(o=>ttKey(o)===ttKey(e)))L.push(e);};
   const tr=a=>(a||[]).map(x=>String(x).trim()),inc=(o,a,b,v)=>{const x=o[a]||(o[a]={});x[b]=(x[b]||0)+v;};
   const G=games.filter(g=>(g.w||[]).length&&(g.l||[]).length).map(g=>Object.assign({},g,{w:tr(g.w),l:tr(g.l)})).sort((a,b)=>(a.t||0)-(b.t||0));
-  const gp={},gw={};G.forEach(g=>{g.w.forEach(n=>{gp[n]=(gp[n]||0)+1;gw[n]=(gw[n]||0)+1;});g.l.forEach(n=>{gp[n]=(gp[n]||0)+1;});});
-  PN.forEach((p,n)=>{const g=gp[n]||0,w=gw[n]||0,s=(roster[n]&&+roster[n].s)||0;
-    if(g>=1)give(n,0,g+'판');if(g>=10)give(n,1,g+'판');if(g>=30)give(n,2,g+'판');if(w>=1)give(n,5,'');
+  /* 승/패 칭호는 최종 승패 기준: 단판은 판마다, 3판2선·5판3선은 승부가 난 마지막 판(=시리즈 승자)만 */
+  const F=[],FS=new Set();{const wc={};G.forEach(g=>{const m=+g.m||1;if(!(g.room&&isSer(m))){F.push(g);return;}
+    const tk=g.room+'|'+g.w.slice().sort().join(',');wc[tk]=(wc[tk]||0)+1;if(wc[tk]>=needW(m)){F.push(g);Object.keys(wc).forEach(k=>{if(k.startsWith(g.room+'|'))delete wc[k];});}});F.forEach(g=>FS.add(g));}
+  const gp={},fp={},gw={};G.forEach(g=>[...g.w,...g.l].forEach(n=>gp[n]=(gp[n]||0)+1));F.forEach(g=>{g.w.forEach(n=>{fp[n]=(fp[n]||0)+1;gw[n]=(gw[n]||0)+1;});g.l.forEach(n=>fp[n]=(fp[n]||0)+1);});
+  PN.forEach((p,n)=>{const g0=gp[n]||0,g=fp[n]||0,w=gw[n]||0,s=(roster[n]&&+roster[n].s)||0;
+    if(g0>=1)give(n,0,g0+'판');if(g0>=10)give(n,1,g0+'판');if(g0>=30)give(n,2,g0+'판');if(w>=1)give(n,5,'');
     if(g>=10&&w/g>=.65)give(n,8,w+'승 '+(g-w)+'패');if(s>=1)give(n,31,'내전 점수 +'+r2(s));if(p.od==='1'&&g>=10&&w/g>=.55)give(n,33,w+'승 '+(g-w)+'패');
     const sf=SUFL[n];if(sf){if(sf.f>=5)give(n,4,'가장 먼저 신청 '+sf.f+'회');if(sf.l>=5)give(n,40,'가장 마지막 신청 '+sf.l+'회');}});
   /* 개근상 */
@@ -2306,51 +2309,49 @@ function ttCalc(){const sig=JSON.stringify(TTCM).length+'|'+JSON.stringify(TTCM)
       if(mt)give(n,42,mt);if(ok)give(n,43,ok+'연패 뒤 3연승');}
     if(best>=3)give(n,6,'최다 '+best+'연승');if(best>=5)give(n,7,'최다 '+best+'연승');});
   /* 대기만성(판 기준) */
-  const sq={};G.forEach(g=>{g.w.forEach(n=>(sq[n]||(sq[n]=[])).push(1));g.l.forEach(n=>(sq[n]||(sq[n]=[])).push(0));});
+  const sq={};F.forEach(g=>{g.w.forEach(n=>(sq[n]||(sq[n]=[])).push(1));g.l.forEach(n=>(sq[n]||(sq[n]=[])).push(0));});
   Object.keys(sq).forEach(n=>{const q=sq[n];if(q.length<10)return;const a=q.slice(0,5).reduce((x,y)=>x+y,0),b=q.slice(5),bw=b.reduce((x,y)=>x+y,0);if(a<=2&&bw/b.length>=.6)give(n,32,'첫 5판 '+a+'승 → 이후 '+b.length+'판 '+bw+'승');});
   /* 라인 */
   const lw={},lg={},off={};
   G.forEach(g=>{const ln=g.ln;if(!ln)return;[['w',1],['l',0]].forEach(([sd,win])=>(ln[sd]||[]).forEach((n0,i)=>{if(i>4)return;const n=String(n0).trim();(lg[n]||(lg[n]=[0,0,0,0,0]))[i]++;
-    if(win){(lw[n]||(lw[n]=[0,0,0,0,0]))[i]++;const p=PN.get(n);if(p&&!anyLane(p.r)){const pr=roles(p.r);if(pr.length&&ROLES.indexOf(pr[0])!==i)off[n]=(off[n]||0)+1;}}}));});
+    if(win&&FS.has(g)){(lw[n]||(lw[n]=[0,0,0,0,0]))[i]++;const p=PN.get(n);if(p&&!anyLane(p.r)){const pr=roles(p.r);if(pr.length&&ROLES.indexOf(pr[0])!==i)off[n]=(off[n]||0)+1;}}}));});
   PN.forEach((p,n)=>{const w=lw[n]||[0,0,0,0,0],l=lg[n]||[0,0,0,0,0];for(let i=0;i<5;i++)if(w[i]>=5)give(n,11+i,KO[i]+' '+w[i]+'승');if(w.every(x=>x>=1))give(n,16,'');
     if((off[n]||0)>=3)give(n,17,'주라인 아닌 라인으로 '+off[n]+'승');const tot=l.reduce((a,b)=>a+b,0);if(tot>=10&&l.filter(x=>x>0).length===1)give(n,18,KO[l.findIndex(x=>x>0)]+' '+tot+'판');});
   /* 챔피언 */
-  const cp={},cw={},seen={},ban={},hd10={},JE={};
-  G.forEach(g=>{const b=g.bans||{};[...(b.b||[]),...(b.r||[])].forEach(c=>{if(c)ban[c]=(ban[c]||0)+1;});const W=new Set(g.w);
-    Object.entries(g.pc||{}).forEach(([n0,c])=>{const n=String(n0).trim();if(!c)return;const S=seen[n]||(seen[n]=new Set());if(!S.has(c)&&W.has(n))give(n,25,'첫 '+c+jRo(c)+' 승리');S.add(c);inc(cp,n,c,1);if(W.has(n))inc(cw,n,c,1);{const p0=cp[n][c],w0=(cw[n]||{})[c]||0;if(p0>=5&&w0/p0>=.6)(JE[n]||(JE[n]={}))[c]=1;}});
+  const cp={},cpF={},cw={},seen={},ban={},hd10={},JE={};
+  G.forEach(g=>{const b=g.bans||{};[...(b.b||[]),...(b.r||[])].forEach(c=>{if(c)ban[c]=(ban[c]||0)+1;});const W=new Set(FS.has(g)?g.w:[]);
+    Object.entries(g.pc||{}).forEach(([n0,c])=>{const n=String(n0).trim();if(!c)return;const S=seen[n]||(seen[n]=new Set());if(!S.has(c)&&W.has(n))give(n,25,'첫 '+c+jRo(c)+' 승리');S.add(c);inc(cp,n,c,1);if(FS.has(g))inc(cpF,n,c,1);if(W.has(n))inc(cw,n,c,1);{const p0=(cpF[n]||{})[c]||0,w0=(cw[n]||{})[c]||0;if(p0>=5&&w0/p0>=.6)(JE[n]||(JE[n]={}))[c]=1;}});
     Object.entries(g.kda||{}).forEach(([n0,v])=>{const n=String(n0).trim(),a=String(v||'').split('/').map(Number);if(a.length!==3||a.some(x=>!isFinite(x)))return;
       if(a[0]>=20)give(n,21,v);if(a[1]===0&&W.has(n))give(n,22,v+' 승리');if(a[2]>=20)give(n,23,v);if(a[1]>=10&&W.has(n))hd10[n]=(hd10[n]||0)+1;if(a[2]===0&&a[0]>=5&&W.has(n))give(n,36,g.t?(d=>(d.getUTCMonth()+1)+'/'+d.getUTCDate())(new Date(g.t+9*36e5))+' 경기':'');});});
   G.forEach(g=>{const ln=g.ln;if(!ln)return;['w','l'].forEach(sd=>{const n=String(((ln[sd]||[])[4])||'').trim(),v=(g.kda||{})[n]||(g.kda||{})[(ln[sd]||[])[4]];if(!n||!v)return;const k=+String(v).split('/')[0];if(k>=10){const c=(g.pc||{})[n]||'',d=new Date(g.t+9*36e5);give(n,37,(c?c+' · ':'')+(d.getUTCMonth()+1)+'/'+d.getUTCDate());}});});
-  const ace={};G.forEach(g=>{const K=g.kda||{},L=g.l.map(n=>{const v=K[n];const a=String(v||'').split('/').map(Number);return a.length===3&&a.every(x=>isFinite(x))?[n,a]:null;}).filter(Boolean);if(L.length<5)return;
+  const ace={};F.forEach(g=>{const K=g.kda||{},L=g.l.map(n=>{const v=K[n];const a=String(v||'').split('/').map(Number);return a.length===3&&a.every(x=>isFinite(x))?[n,a]:null;}).filter(Boolean);if(L.length<5)return;
     const sc=a=>[(a[0]+a[2])/Math.max(1,a[1]),a[0],-a[1]],cmp=(x,y)=>{const p=sc(x[1]),q=sc(y[1]);return q[0]-p[0]||q[1]-p[1]||q[2]-p[2];};L.sort(cmp);if(L[1]&&cmp(L[0],L[1])===0)return;ace[L[0][0]]=(ace[L[0][0]]||0)+1;});
   Object.keys(ace).forEach(n=>{if(ace[n]>=5)give(n,39,'에이스 '+ace[n]+'회');});
   {const CAT=['유미','렝가','니달리'];PN.forEach((p,n)=>{const o=cp[n]||{},k=CAT.reduce((s,c)=>s+(o[c]||0),0);if(k>=10)give(n,41,CAT.filter(c=>o[c]).map(c=>c+' '+o[c]).join(' · '));});}
   {const LS={},sc=(n,L)=>{const k=n+'|'+L;if(!(k in LS)){let v=null;try{const b=laneBreak(n,L);v=b&&isFinite(b.total)?b.total:null;}catch(_){}LS[k]=v;}return LS[k];},low={};
-    G.forEach(g=>{const W=g.ln&&g.ln.w;if(!Array.isArray(W)||W.length<5)return;const A=W.slice(0,5).map((n0,L)=>[String(n0||'').trim(),sc(String(n0||'').trim(),L)]);if(A.some(x=>!x[0]||x[1]==null))return;A.sort((a,b)=>a[1]-b[1]);if(A[1][1]-A[0][1]<0.05)return;const n=A[0][0],o=low[n]||(low[n]={c:0,t:0});o.c++;o.t=g.t||o.t;});
+    F.forEach(g=>{const W=g.ln&&g.ln.w;if(!Array.isArray(W)||W.length<5)return;const A=W.slice(0,5).map((n0,L)=>[String(n0||'').trim(),sc(String(n0||'').trim(),L)]);if(A.some(x=>!x[0]||x[1]==null))return;A.sort((a,b)=>a[1]-b[1]);if(A[1][1]-A[0][1]<0.05)return;const n=A[0][0],o=low[n]||(low[n]={c:0,t:0});o.c++;o.t=g.t||o.t;});
     Object.keys(low).forEach(n=>{const o=low[n],d=new Date((o.t||0)+9*36e5);give(n,44,'팀 최저 점수로 '+o.c+'승'+(o.t?' · 최근 '+(d.getUTCMonth()+1)+'/'+d.getUTCDate():''));});
     /* 너무 무거운 통나무: 진 팀에서 점수가 가장 높았던 판 5번 이상. 단판은 판마다, 3판2선·5판3선은 승부가 난 마지막 판(최종 패배 팀)만 센다 */
-    const fin=[],wc={};G.slice().sort((a,b)=>(a.t||0)-(b.t||0)).forEach(g=>{const m=+g.m||1;if(!(g.room&&isSer(m))){fin.push(g);return;}
-      const tk=g.room+'|'+(g.w||[]).map(x=>String(x||'').trim()).sort().join(',');wc[tk]=(wc[tk]||0)+1;if(wc[tk]>=needW(m)){fin.push(g);Object.keys(wc).forEach(k=>{if(k.startsWith(g.room+'|'))delete wc[k];});}});
-    const hi={};fin.forEach(g=>{const Lr=g.ln&&g.ln.l;if(!Array.isArray(Lr)||Lr.length<5)return;const A=Lr.slice(0,5).map((n0,L)=>[String(n0||'').trim(),sc(String(n0||'').trim(),L)]);if(A.some(x=>!x[0]||x[1]==null))return;A.sort((a,b)=>b[1]-a[1]);if(A[0][1]-A[1][1]<0.05)return;const n=A[0][0],o=hi[n]||(hi[n]={c:0,t:0});o.c++;o.t=g.t||o.t;});
+    const hi={};F.forEach(g=>{const Lr=g.ln&&g.ln.l;if(!Array.isArray(Lr)||Lr.length<5)return;const A=Lr.slice(0,5).map((n0,L)=>[String(n0||'').trim(),sc(String(n0||'').trim(),L)]);if(A.some(x=>!x[0]||x[1]==null))return;A.sort((a,b)=>b[1]-a[1]);if(A[0][1]-A[1][1]<0.05)return;const n=A[0][0],o=hi[n]||(hi[n]={c:0,t:0});o.c++;o.t=g.t||o.t;});
     Object.keys(hi).forEach(n=>{const o=hi[n];if(o.c<5)return;const d=new Date((o.t||0)+9*36e5);give(n,58,'팀 최고 점수로 '+o.c+'패'+(o.t?' · 최근 '+(d.getUTCMonth()+1)+'/'+d.getUTCDate():''));});}
   {const OF={};G.forEach(g=>{const ln=g.ln;if(!ln)return;['w','l'].forEach(sd=>(ln[sd]||[]).slice(0,5).forEach((x,i)=>{const n=String(x||'').trim(),p=PN.get(n);if(!p||anyLane(p.r))return;const pr=roles(p.r);if(!pr.length||pr.includes(ROLES[i]))return;const o=OF[n]||(OF[n]={c:0,L:{}});o.c++;o.L[KO[i]]=(o.L[KO[i]]||0)+1;}));});
     Object.keys(OF).forEach(n=>{const o=OF[n];if(o.c>=10)give(n,45,'오프 '+o.c+'판 · '+Object.entries(o.L).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+' '+x[1]).join(' '));});}
   G.forEach(g=>Object.entries(g.kda||{}).forEach(([n0,v])=>{if(String(v).replace(/\s/g,'')!=='4/4/4')return;const n=String(n0).trim(),d=new Date((g.t||0)+9*36e5),c=(g.pc||{})[n0]||'';give(n,46,(c?c+' · ':'')+(d.getUTCMonth()+1)+'/'+d.getUTCDate()+((g.w||[]).map(x=>String(x).trim()).includes(n)?' 승':' 패'));}));
   {const VS={};G.forEach(g=>{if(!g.st)return;Object.entries(g.st).forEach(([n0,x])=>{if(+(x&&x.VISION_SCORE)>=100){const n=String(n0).trim();(VS[n]||(VS[n]=[])).push(+x.VISION_SCORE);}});});Object.keys(VS).forEach(n=>{const a=VS[n];if(a.length>=5)give(n,47,'시야 100+ '+a.length+'판 · 최고 '+Math.max(...a));});}
   {const PK={};G.forEach(g=>{if(!g.st)return;Object.entries(g.st).forEach(([n0,x])=>{const c=+(x&&x.PENTA_KILLS)||0;if(c>0){const n=String(n0).trim(),d=new Date((g.t||0)+9*36e5),o=PK[n]||(PK[n]={c:0,L:[]});o.c+=c;o.L.push(((g.pc||{})[n0]||'')+' '+(d.getUTCMonth()+1)+'/'+d.getUTCDate());}});});Object.keys(PK).forEach(n=>give(n,48,(PK[n].c>1?PK[n].c+'번 · ':'')+PK[n].L.slice(-2).join(', ').trim()));}
-  PN.forEach((p,n)=>{const g=gp[n]||0;if(g>=5&&!(gw[n]||0))give(n,49,g+'전 0승');});
+  PN.forEach((p,n)=>{const g=fp[n]||0;if(g>=5&&!(gw[n]||0))give(n,49,g+'전 0승');});
   {const PU=new Set(['소라카','이블린','모르가나','타릭','바루스','룰루','벨베스','벨코즈','카직스']),PC={};G.forEach(g=>{const pc=g.pc||{};Object.keys(pc).forEach(n=>{const c=String(pc[n]||'').trim();if(!PU.has(c))return;const o=PC[String(n).trim()]||(PC[String(n).trim()]={c:0,L:{}});o.c++;o.L[c]=(o.L[c]||0)+1;});});
     Object.keys(PC).forEach(n=>{const o=PC[n];if(o.c>=10)give(n,50,o.c+'판 · '+Object.entries(o.L).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+' '+x[1]).join(' '));});}
   {const OS={};G.forEach(g=>{if(!g.st)return;Object.entries(g.st).forEach(([n0,x])=>{if(!x)return;const n=String(n0).trim(),o=OS[n]||(OS[n]={d:0,b:0,t:0,s:0});o.d+=+x.DRAGON_KILLS||0;o.b+=+x.BARON_KILLS||0;o.t+=+x.TURRETS_KILLED||0;o.s+=+x.OBJECTIVES_STOLEN||0;});});
     Object.keys(OS).forEach(n=>{const o=OS[n];if(o.d>=10)give(n,51,'드래곤 막타 '+o.d+'개');if(o.b>=5)give(n,52,'바론 막타 '+o.b+'개');if(o.t>=20)give(n,53,'포탑 막타 '+o.t+'개');if(o.s>=1)give(n,54,'오브젝트 스틸 '+o.s+'번');});}
   Object.keys(hd10).forEach(n=>{if(hd10[n]>=3)give(n,35,'10데스 이상 승리 '+hd10[n]+'번');});
-  PN.forEach((p,n)=>{const o=cp[n]||{},q=cw[n]||{},ks=Object.keys(o);ks.forEach(c=>{if(JE[n]&&JE[n][c])give(n,19,o[c]+'판 '+(q[c]||0)+'승',c);});if(ks.length>=10)give(n,20,ks.length+'개');
+  PN.forEach((p,n)=>{const o=cp[n]||{},q=cw[n]||{},ks=Object.keys(o);ks.forEach(c=>{if(JE[n]&&JE[n][c])give(n,19,cpF[n][c]+'판 '+(q[c]||0)+'승',c);});if(ks.length>=10)give(n,20,ks.length+'개');
     if(ks.length){const mc=ks.slice().sort((a,b)=>o[b]-o[a])[0];if((ban[mc]||0)>=3)give(n,24,mc+' 밴 '+ban[mc]+'회');}});
   /* 관계 */
-  const same={},sw={},opp={};
-  G.forEach(g=>{[[g.w,1],[g.l,0]].forEach(([t,win])=>t.forEach(a=>t.forEach(b=>{if(a!==b){inc(same,a,b,1);inc(sw,a,b,win);}})));g.w.forEach(a=>g.l.forEach(b=>{inc(opp,a,b,1);inc(opp,b,a,1);}));});
-  PN.forEach((p,n)=>{const s=same[n]||{},w=sw[n]||{};let hd=null,ld=null;
-    Object.keys(s).forEach(b=>{const k=s[b],x=w[b]||0,r=x/k;if(k>=5&&r>=.7&&(!hd||r>hd[2]))hd=[b,k,r,x];if(k>=5&&r<=.3&&(!ld||r<ld[2]))ld=[b,k,r,x];});
+  const same={},sF={},sw={},opp={};
+  G.forEach(g=>{const f=FS.has(g);[[g.w,1],[g.l,0]].forEach(([t,win])=>t.forEach(a=>t.forEach(b=>{if(a!==b){inc(same,a,b,1);if(f){inc(sF,a,b,1);inc(sw,a,b,win);}}})));g.w.forEach(a=>g.l.forEach(b=>{inc(opp,a,b,1);inc(opp,b,a,1);}));});
+  PN.forEach((p,n)=>{const s=same[n]||{},s2=sF[n]||{},w=sw[n]||{};let hd=null,ld=null;
+    Object.keys(s2).forEach(b=>{const k=s2[b],x=w[b]||0,r=x/k;if(k>=5&&r>=.7&&(!hd||r>hd[2]))hd=[b,k,r,x];if(k>=5&&r<=.3&&(!ld||r<ld[2]))ld=[b,k,r,x];});
     if(hd)give(n,26,hd[0]+jWa(hd[0])+' '+hd[1]+'판 '+hd[3]+'승');if(ld)give(n,27,ld[0]+jWa(ld[0])+' '+ld[1]+'판 '+ld[3]+'승');
     const o=opp[n]||{},rb=Object.keys(o).filter(b=>o[b]>=5).sort((a,b)=>o[b]-o[a])[0];if(rb)give(n,28,rb+jWa(rb)+' 맞대결 '+o[rb]+'판');
     const mt=Object.keys(s).filter(b=>PN.has(b)).length;if(mt>=20)give(n,30,'같은 팀 '+mt+'명');});
