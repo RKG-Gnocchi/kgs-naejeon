@@ -2552,15 +2552,17 @@ document.addEventListener('change',e=>{const i=e.target;if(!i||i.id!=='grff')ret
 
 /* ---------- 내전 토토: 포인트 베팅 (출전자 제외 · 걸린 포인트 비율로 배당) ----------
    공개 화면 → 수신 웹 앱(#B1) → 시트(A열 접수 시각) → 주인 화면이 meta/toto 에 저장 → 계산 → 공개 화면(snap.to) */
-/* 이긴 팀 보너스: 단판 100P · 3판 2선승 300P · 5판 3선승 1000P */
+/* 이긴 팀 보너스: 단판 100P · 3판 2선승 500P · 5판 3선승 2000P */
 /* 새 보너스는 12/7 0시(한국 시각) 이후 경기부터. 그 전 경기는 예전 규칙(모든 방식 +300P)으로 계산해 지난 베팅·정산이 바뀌지 않게 */
 const TOTO_WINB_FROM=Date.UTC(2026,11,6,15),TOTO_WINB_OLD=300;
-const totoWinB=(m,t)=>(t||0)<TOTO_WINB_FROM?TOTO_WINB_OLD:TOTO.winb[isSer(+m||1)?(+m===5?5:3):1];
+/* 3판 2선승 500P · 5판 3선승 2000P 는 12/7 16시(한국 시각) 이후 결정된 경기부터. 그 사이(12/7 0시~16시)는 300P · 1000P */
+const TOTO_WINB2_FROM=Date.UTC(2026,11,7,7),TOTO_WINB_MID={1:100,3:300,5:1000};
+const totoWinB=(m,t)=>{t=t||0;if(t<TOTO_WINB_FROM)return TOTO_WINB_OLD;const k=isSer(+m||1)?(+m===5?5:3):1;return (t<TOTO_WINB2_FROM?TOTO_WINB_MID:TOTO.winb)[k];};
 /* 토토 시작 다음 달부터 지금까지의 매달 1일 0시(한국 시각) */
 const totoMonths=now=>{const o=[],k=new Date(TOTO.start+9*36e5);let y=k.getUTCFullYear(),m=k.getUTCMonth()+1;for(;;){const t=Date.UTC(y,m,1)-9*36e5;if(t>now)break;o.push(t);m++;}return o;};
 const totoResetTxt=()=>'1달 단위로 포인트 리셋됨 · 매달 1일 0시(한국 시각)에 모든 참가자에게 기본 '+TOTO.base+'P 부여';
 const totoWinTxt=()=>'단판 '+TOTO.winb[1]+'P · 3판 2선승 '+TOTO.winb[3]+'P · 5판 3선승 '+TOTO.winb[5]+'P';
-const TOTO={start:Date.UTC(2026,11,3,15),base:1000,day:100,win:20*6e4,lead:0,play:300,winb:{1:100,3:300,5:1000},min:10,voidAfter:3*864e5};
+const TOTO={start:Date.UTC(2026,11,3,15),base:1000,day:100,win:20*6e4,lead:0,play:300,winb:{1:100,3:500,5:2000},min:10,voidAfter:3*864e5};
 let ROOMSREADY=false,TOTOB={},TOTOREADY=false,TOTOC=null,RARC={},RARCREADY=false;
 const toDay=t=>new Date(t+9*36e5).toISOString().slice(0,10);
 const toHM=t=>{const k=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0');return (k.getUTCMonth()+1)+'/'+k.getUTCDate()+' '+p(k.getUTCHours())+':'+p(k.getUTCMinutes());};
@@ -2614,7 +2616,7 @@ function totoCalc(){
     K[rk]={room:b.room,pa:b.pa,dl:dlOf(b),rn:b.rn,m:b.m,A:b.A,B:b.B,res:r,L:[],done:false};
     if(r)ev.push({t:r.t,k:2,rk});else if((cp&&cp>b.pa)||now-b.pa>TOTO.voidAfter)ev.push({t:cp>b.pa?cp:Math.max(b.pa+TOTO.voidAfter,dlOf(b)),k:3,rk});});
   bets.forEach(b=>ev.push({t:b.t,k:1,b}));
-  /* 출전 보너스: 내전마다 뛴 사람 전원 +300P(첫 경기 기록 시각), 이긴 팀 +단판 100P·3판 2선승 300P·5판 3선승 1000P(승부가 난 경기 시각). 단판은 경기마다, 3판 2선승·5판 3선승은 방 하나가 내전 하나 */
+  /* 출전 보너스: 내전마다 뛴 사람 전원 +300P(첫 경기 기록 시각), 이긴 팀 +단판 100P·3판 2선승 500P·5판 3선승 2000P(승부가 난 경기 시각, 시점별 금액은 totoWinB). 단판은 경기마다, 3판 2선승·5판 3선승은 방 하나가 내전 하나 */
   {const seen={},won={},wc={};(games||[]).filter(g=>g&&(g.t||0)>=TOTO.start&&(g.w||[]).length).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(g=>{const ser=g.room&&isSer(+g.m||1),key=ser?g.room:('g'+(g.id||g.t));
     const nm=a=>(a||[]).map(x=>String(x||'').trim()).filter(Boolean);
     nm(g.w).concat(nm(g.l)).forEach(n=>{const k=key+'|'+n;if(seen[k])return;seen[k]=1;ev.push({t:g.t,k:4,n,v:TOTO.play});});
