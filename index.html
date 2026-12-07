@@ -2459,7 +2459,9 @@ document.addEventListener('change',e=>{const i=e.target;if(!i||i.id!=='grff')ret
 /* ---------- 내전 토토: 포인트 베팅 (출전자 제외 · 걸린 포인트 비율로 배당) ----------
    공개 화면 → 수신 웹 앱(#B1) → 시트(A열 접수 시각) → 주인 화면이 meta/toto 에 저장 → 계산 → 공개 화면(snap.to) */
 /* 이긴 팀 보너스: 단판 100P · 3판 2선승 300P · 5판 3선승 1000P */
-const totoWinB=m=>TOTO.winb[isSer(+m||1)?(+m===5?5:3):1];
+/* 새 보너스는 12/7 0시(한국 시각) 이후 경기부터. 그 전 경기는 예전 규칙(모든 방식 +300P)으로 계산해 지난 베팅·정산이 바뀌지 않게 */
+const TOTO_WINB_FROM=Date.UTC(2026,11,6,15),TOTO_WINB_OLD=300;
+const totoWinB=(m,t)=>(t||0)<TOTO_WINB_FROM?TOTO_WINB_OLD:TOTO.winb[isSer(+m||1)?(+m===5?5:3):1];
 /* 토토 시작 다음 달부터 지금까지의 매달 1일 0시(한국 시각) */
 const totoMonths=now=>{const o=[],k=new Date(TOTO.start+9*36e5);let y=k.getUTCFullYear(),m=k.getUTCMonth()+1;for(;;){const t=Date.UTC(y,m,1)-9*36e5;if(t>now)break;o.push(t);m++;}return o;};
 const totoResetTxt=()=>'1달 단위로 포인트 리셋됨 · 매달 1일 0시(한국 시각)에 모든 참가자에게 기본 '+TOTO.base+'P 부여';
@@ -2522,7 +2524,7 @@ function totoCalc(){
   {const seen={},won={},wc={};(games||[]).filter(g=>g&&(g.t||0)>=TOTO.start&&(g.w||[]).length).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(g=>{const ser=g.room&&isSer(+g.m||1),key=ser?g.room:('g'+(g.id||g.t));
     const nm=a=>(a||[]).map(x=>String(x||'').trim()).filter(Boolean);
     nm(g.w).concat(nm(g.l)).forEach(n=>{const k=key+'|'+n;if(seen[k])return;seen[k]=1;ev.push({t:g.t,k:4,n,v:TOTO.play});});
-    nm(g.w).forEach(n=>{const k=key+'|'+n;wc[k]=(wc[k]||0)+1;if(won[k]||wc[k]<(ser?needW(+g.m):1))return;won[k]=1;ev.push({t:g.t,k:4,n,v:ser?totoWinB(g.m):totoWinB(1)});});});}
+    nm(g.w).forEach(n=>{const k=key+'|'+n;wc[k]=(wc[k]||0)+1;if(won[k]||wc[k]<(ser?needW(+g.m):1))return;won[k]=1;ev.push({t:g.t,k:4,n,v:ser?totoWinB(g.m,g.t):totoWinB(1,g.t)});});});}
   ev.sort((a,b)=>(a.t-b.t)||(a.k-b.k));
   let G=0;const Z={},PB={},dl={},bal=n=>TOTO.base+G+(dl[n]||0),H={},inv=[],st={};
   const hist=(n,o)=>{(H[n]||(H[n]=[])).push(o);};
