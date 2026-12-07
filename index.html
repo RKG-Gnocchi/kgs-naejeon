@@ -2697,12 +2697,16 @@ function ttAdm(n){if(SNAPMODE||!OWNER)return '';const E=ttGet(n).slice().sort(tt
     '<div class="tta-r"><label>대표 칭호</label><select data-ttarep><option value="">(없음)</option>'+E.map(e=>{const k=ttKey(e);return '<option value="'+esc(k)+'"'+(k===rep?' selected':'')+'>'+esc(ttName(e))+'</option>';}).join('')+'</select><button type="button" class="sm" data-ttarepok>바로 적용</button></div>'+
     '<div class="tta-r"><label>전용 칭호</label>'+(C.length?C.map((c,i)=>'<span class="tt-rb g'+(+c[2]||0)+'">'+esc(c[0])+'<button type="button" data-ttadel="'+i+'" title="빼기" aria-label="'+esc(c[0])+' 빼기">×</button></span>').join(''):'<span class="tta-e">없음</span>')+'</div>'+
     '<div class="tta-r tta-add"><input data-ttanm maxlength="16" placeholder="칭호 이름"><input data-ttads maxlength="40" placeholder="설명 (선택)"><select data-ttagr>'+G.map((g,i)=>'<option value="'+i+'"'+(i===4?' selected':'')+'>'+g+'</option>').join('')+'</select><button type="button" class="sm" data-ttaadd>주기</button></div>'+
+    '<div class="tta-r tta-add"><select data-ttacat><option value="">기존 칭호 고르기</option>'+TTD.map((d,i)=>[d,i]).filter(([d,i])=>i!==19).sort((a,b)=>a[0][0].localeCompare(b[0][0],'ko')).map(([d,i])=>'<option value="'+i+'">'+esc(d[0]+' · '+d[2])+'</option>').join('')+'</select><input data-ttacds maxlength="40" placeholder="메모 (선택, 예: 운영진 지급)"><button type="button" class="sm" data-ttacadd>주기</button></div>'+
     (TTAM?'<p class="tta-m">'+esc(TTAM)+'</p>':'')+'</div>';}
 function ttaSaveC(m){TTCM=m;TTC=null;DB.doc('meta/ttc').set({m}).catch(()=>{TTAM='저장하지 못했어요.';});try{drawProf();}catch(_){}schedulePub(1500);}
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest||SNAPMODE||!OWNER||!DB)return;const box=t.closest('[data-ttan]');if(!box)return;const n=box.dataset.ttan;
   if(t.closest('[data-ttarepok]')){const k=box.querySelector('[data-ttarep]').value,m=Object.assign({},REP),A=Object.assign({},REPAT);if(k)m[n]=k;else delete m[n];A[n]=Date.now();REP=m;REPAT=A;DB.doc('meta/rep').set({m,at:A}).catch(()=>{});TTAM=k?'대표 칭호를 달았어요. 공개 화면에는 몇 초 안에 반영돼요.':'대표 칭호를 내렸어요.';try{drawProf();drawPGrid();}catch(_){}schedulePub(1500);return;}
   const d=t.closest('[data-ttadel]');if(d){const m=JSON.parse(JSON.stringify(TTCM)),L=m[n]||[],c=L[+d.dataset.ttadel];if(!c)return;L.splice(+d.dataset.ttadel,1);if(L.length)m[n]=L;else delete m[n];
     if(REP[n]==='99:'+c[0]){const r=Object.assign({},REP),A=Object.assign({},REPAT);delete r[n];A[n]=Date.now();REP=r;REPAT=A;DB.doc('meta/rep').set({m:r,at:A}).catch(()=>{});}TTAM='“'+c[0]+'” 칭호를 뺐어요.';ttaSaveC(m);return;}
+  if(t.closest('[data-ttacadd]')){const i=box.querySelector('[data-ttacat]').value,d=i!==''&&TTD[+i];if(!d){TTAM='줄 칭호를 골라 주세요.';try{drawProf();}catch(_){}return;}
+    const ds=box.querySelector('[data-ttacds]').value.trim()||'운영진 지급',m=JSON.parse(JSON.stringify(TTCM)),L=m[n]||(m[n]=[]);if(L.some(c=>String(c[3])===String(+i))){TTAM='“'+d[0]+'” 칭호는 이미 줬어요.';try{drawProf();}catch(_){}return;}
+    L.push([d[0],ds,+d[1]||0,+i]);TTAM='“'+d[0]+'” 칭호를 줬어요. 공개 화면에는 몇 초 안에 반영돼요.';ttaSaveC(m);return;}
   if(t.closest('[data-ttaadd]')){const nm=box.querySelector('[data-ttanm]').value.trim(),ds=box.querySelector('[data-ttads]').value.trim(),g=+box.querySelector('[data-ttagr]').value||0;
     if(!nm){TTAM='칭호 이름을 적어 주세요.';try{drawProf();}catch(_){}return;}
     const m=JSON.parse(JSON.stringify(TTCM)),L=m[n]||(m[n]=[]);const i=L.findIndex(c=>c[0]===nm);if(i>=0)L[i]=[nm,ds,g];else L.push([nm,ds,g]);TTAM='“'+nm+'” 칭호를 줬어요.';ttaSaveC(m);}});
@@ -3500,7 +3504,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
 /* 공개 화면 탭: 신청 / 이번 내전 / 토토 / 팀짜기 보드 / 내 점수 / 기록실(라이벌·동료·원수는 기록실 어워드 안에 있음) / 건의하기 */
 (function(){
   const n=document.getElementById('snapnote');if(!n)return;
-  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')],['toto','내전 토토',e=>e.id==='totoSec'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['me','내 점수',e=>e.id==='myScore'],['rel','기록실',e=>e.id==='relBox'],['sg','건의하기',e=>e.id==='sgBox']];
+  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['rel','기록실',e=>e.id==='relBox'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['sg','건의하기',e=>e.id==='sgBox']];
   const nav=document.createElement('nav');nav.className='stabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','공개 화면 종류');n.parentNode.insertBefore(nav,n);
   let cur=null;try{cur=localStorage.getItem('lol-stab');}catch(e){}
   const grp=e=>{const g=G.find(x=>x[2](e));return g?g[0]:null;};
