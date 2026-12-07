@@ -648,13 +648,15 @@ body.snap .stabs::-webkit-scrollbar{display:none}
 #snapnote.tabbed>.hx-rb{margin-top:0}#snapnote.tabbed>.hx-rb~.hx-rb{margin-top:24px}
 @media (max-width:640px){body.snap .stabs{margin:-12px -18px 24px;padding:0 18px}.stabs button{font-size:14px;padding:14px 12px 12px}}
 /* 반응형 정리(공개 화면): 관리자용 제목은 숨기고 탭을 맨 위에, 로그인 버튼은 맨 아래 본문 흐름에, 떠 있는 건의하기 버튼에 내용이 가리지 않게 아래 여백 */
-body.snap header.top{display:none}
-body.snap main{padding-top:24px;padding-bottom:96px}
+body.snap header.top .topm{display:none}
+body.snap header.top h1{font-size:26px;letter-spacing:-.01em;color:#16191e}
+body.snap .stabs{margin-top:10px}
+body.snap main{padding-top:28px;padding-bottom:96px}
 /* 로그인·가져오기 막대: 화면에 떠 있으면 폰에서 내용을 가려서, 맨 아래 본문 흐름에 둔다(공개·관리자 공통) */
 body #fb-bar{position:static;justify-content:center;margin:8px auto 28px;max-width:none;padding:0 16px}
 /* 관리자 화면 탭: 폰에서 옆으로 잘리지 않게 줄바꿈 */
 @media (max-width:560px){.tabs{flex-wrap:wrap;overflow:visible;margin-right:0;padding-right:0}.tvtabs{flex-wrap:wrap}}
-@media (max-width:640px){body.snap main{padding-top:12px;padding-bottom:92px}.hx-slh{justify-content:flex-start}.hx-slh b:empty{display:none}
+@media (max-width:640px){body.snap main{padding-top:18px;padding-bottom:92px}body.snap header.top h1{font-size:22px}body.snap .stabs{margin-top:6px}.hx-slh{justify-content:flex-start}.hx-slh b:empty{display:none}
   body.snap .stabs{padding-right:56px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
 
 /* 밝은 양피지 테마: 선택된 버튼은 진한 색 바탕에 흰 글씨 */
@@ -1989,6 +1991,7 @@ const MYCSS='#myScore{display:flex;flex-direction:column;gap:20px;color:#2a2e35}
 function snapMode(){
   if(!SNAP||!SNAP.at)return;
   SNAPMODE=true;POOLW=false;
+  {const h=document.querySelector('header.top h1');if(h)h.textContent='기사단 내전';}
   try{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;700&display=swap';document.head.appendChild(l);}catch(e){}
   document.body.classList.add('snap');
   const mn=document.querySelector('main');
