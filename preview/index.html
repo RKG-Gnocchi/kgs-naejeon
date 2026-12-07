@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>기사단 내전 · 디자인 시안 비교</title>
+<style>
+:root{--ink:#1d2026;--mute:#6b6f76;--line:#e4e2dc;--bg:#f6f5f1;--gold:#c9a03d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#f6f1e4;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+h1{font-size:17px;margin:0;font-weight:800}
+.seg{display:inline-flex;background:#2b2f37;border-radius:10px;padding:3px}
+.seg button{font:inherit;font-size:13.5px;font-weight:700;border:0;background:none;color:#a9a49a;padding:7px 14px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#f6f1e4;color:var(--ink)}
+header p{margin:0;font-size:13px;color:#a9a49a;flex-basis:100%}
+main{display:grid;gap:18px;padding:18px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.col h2{font-size:15px;margin:0 0 4px}
+.col p{margin:0 0 10px;font-size:13px;color:var(--mute);min-height:3.2em}
+.col a{font-size:13px;font-weight:700;color:var(--ink)}
+.frame{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 8px 24px -16px rgba(0,0,0,.35);margin-top:8px}
+.frame iframe{border:0;display:block;transform-origin:0 0}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>디자인 시안 비교</h1>
+  <div class="seg" role="group" aria-label="화면 크기">
+    <button type="button" data-w="390" aria-pressed="true">폰</button>
+    <button type="button" data-w="1280" aria-pressed="false">PC</button>
+  </div>
+  <p>세 화면은 모두 실제 데이터로 돌아가요. 각 시안을 따로 열어 운영진 로그인을 하면 관리자 화면도 볼 수 있어요.</p>
+</header>
+<main>
+  <section class="col"><h2>A · 지금</h2><p>현재 배포된 화면.</p><a href="../" target="_blank" rel="noopener">새 창으로 열기 ↗</a><div class="frame"><iframe src="../" title="시안 A"></iframe></div></section>
+  <section class="col"><h2>B · 정돈</h2><p>지금 모습 그대로, 제목 위 작은 라벨·상자 옆 세로 막대·이모지 아이콘을 정리하고 선택색·스크롤바·숫자 정렬까지 다듬음.</p><a href="b/" target="_blank" rel="noopener">새 창으로 열기 ↗</a><div class="frame"><iframe src="b/" title="시안 B"></iframe></div></section>
+  <section class="col"><h2>C · 기사단 색</h2><p>B에 더해, 탭을 먹색 띠로 묶고 금색 강조선으로 기사단 느낌을 살림. 관리자 탭도 같은 띠(청록 강조).</p><a href="c/" target="_blank" rel="noopener">새 창으로 열기 ↗</a><div class="frame"><iframe src="c/" title="시안 C"></iframe></div></section>
+</main>
+<script>
+const H=780;let W=390;
+function fit(){document.querySelectorAll('.frame').forEach(f=>{f.style.maxWidth=W<600?(W+2)+'px':'';const box=f.clientWidth,k=Math.min(1,box/W),fr=f.querySelector('iframe');fr.style.width=W+'px';fr.style.height=(H/k)+'px';fr.style.transform='scale('+k+')';f.style.height=H+'px';});}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{W=+b.dataset.w;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));fit();}));
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>
