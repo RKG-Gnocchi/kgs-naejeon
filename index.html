@@ -1931,8 +1931,38 @@ function relMount(n){if(!(SNAP&&SNAP.rel))return;const el=document.createElement
     '<iframe id="relFrame" title="기사단 내전 기록실" style="width:100%;border:0;display:block;min-height:70vh;background:transparent;color-scheme:light"></iframe>';
   let done=false;const go=async()=>{if(done||el.classList.contains('soff'))return;done=true;const f=el.querySelector('iframe');let D=null;try{D=await relUnpack(SNAP.rel);}catch(e){}
     if(!D){f.insertAdjacentHTML('afterend','<p class="hx-sle">기록실 데이터를 읽지 못했어요. 잠시 뒤 새로고침해 주세요.</p>');f.remove();return;}
-    f.srcdoc=REL_T.replace('__RELDATA__',()=>JSON.stringify(D).replace(/</g,'\\u003c'));};
+    f.srcdoc=relTitleTab(REL_T.replace('__RELDATA__',()=>JSON.stringify(D).replace(/</g,'\\u003c')));};
   new MutationObserver(go).observe(el,{attributes:true,attributeFilter:['class']});setTimeout(go,0);}
+/* 기록실 > 칭호: 공개 칭호 도감 (받은 사람이 있으면 기준 공개, 없으면 기준 비공개, 숨김 칭호는 ???, 마음의 편지는 받은 사람 비공개) */
+function ttPubHtml(){const T=(SNAP&&SNAP.tt&&SNAP.tt.t)||{},G={};
+  Object.keys(T).forEach(n=>(T[n]||[]).forEach(e=>{const i=e[0];if(i===99||!TTD[i])return;(G[i]||(G[i]=[])).push([n,e]);}));
+  const TN={4:'신화',3:'전설',2:'영웅',1:'희귀',0:'일반'},grs=[...new Set(TTD.map(d=>+d[1]||0))].sort((a,b)=>b-a);
+  const nm=i=>ttHid(i)?'???':i===19?'○○ 장인':TTD[i][0];
+  const card=i=>{const d=TTD[i],L=(G[i]||[]).slice().sort((a,b)=>a[0].localeCompare(b[0],'ko')),hid=ttHid(i),got=L.length>0,g=+d[1]||0;
+    const ds=hid?'???':got?d[2]:'획득 기준 비공개';
+    const head='<span class="tp-h"><b>'+esc(nm(i))+'</b><em>'+(got?L.length+'명':'0명')+'</em></span><span class="tp-d">'+esc(ds)+'</span>';
+    if(!got)return '<div class="tp-c g'+g+' none">'+head+'</div>';
+    const who=i===34?'<p class="tp-n">받은 사람은 비공개예요.</p>':'<div class="tp-l">'+L.map(([n,e])=>'<span><b>'+esc(n)+'</b>'+(hid?'':i===19?'<small>'+esc((e[2]||'')+' 장인'+(e[1]?' · '+e[1]:''))+'</small>':e[1]?'<small>'+esc(e[1])+'</small>':'')+'</span>').join('')+'</div>';
+    return '<details class="tp-c g'+g+'"><summary>'+head+'</summary>'+who+'</details>';};
+  const ord=(a,b)=>((G[b]||[]).length>0)-((G[a]||[]).length>0)||ttHid(a)-ttHid(b)||nm(a).localeCompare(nm(b),'ko',{numeric:true});
+  const tot=TTD.length,gotN=TTD.filter((d,i)=>(G[i]||[]).length).length;
+  return '<style>.tp-t{margin:22px 0 8px;font-size:16px}.tp-t small{font-weight:400;color:var(--mute);font-size:12.5px;margin-left:6px}'+
+    '.tp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-items:start}'+
+    '.tp-c{--tg:#8a929c;border:1px solid color-mix(in oklab,var(--tg) 60%,var(--line));border-left:4px solid var(--tg);background:var(--panel);border-radius:10px;padding:10px 12px;min-width:0}'+
+    '.tp-c.g1{--tg:#2fa86c}.tp-c.g2{--tg:#4a90e2}.tp-c.g3{--tg:#d9a21a}.tp-c.g4{--tg:#e8336d}.tp-c.none{opacity:.55;border-style:dashed;border-left-style:solid}'+
+    '.tp-c summary{cursor:pointer;list-style:none;display:block}.tp-c summary::-webkit-details-marker{display:none}'+
+    '.tp-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.tp-h b{color:var(--ink);font-size:14.5px}.tp-h em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}'+
+    '.tp-d{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--mute)}'+
+    '.tp-l{display:flex;flex-direction:column;gap:5px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}.tp-l span{display:flex;gap:6px;flex-wrap:wrap;align-items:baseline;font-size:13px}.tp-l small{color:var(--mute)}'+
+    '.tp-n{margin:9px 0 0;padding-top:9px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mute)}</style>'+
+    '<p class="lead">지금까지 '+tot+'개 칭호 중 '+gotN+'개가 주인을 찾았어요. 칭호를 누르면 받은 사람이 보여요. 아무도 받지 못한 칭호는 획득 기준을 숨겨 두었고, ???는 숨겨진 칭호예요.</p>'+
+    grs.map(gr=>{const A=TTD.map((d,i)=>i).filter(i=>(+TTD[i][1]||0)===gr).sort(ord);if(!A.length)return '';
+      return '<h3 class="tp-t">'+(TN[gr]||('등급 '+gr))+'<small>'+A.length+'개</small></h3><div class="tp-g">'+A.map(card).join('')+'</div>';}).join('');}
+function relTitleTab(h){if(!(SNAP&&SNAP.tt&&SNAP.tt.t))return h;let x;try{x=ttPubHtml();}catch(e){return h;}
+  const B='data-tab="room">데이터로 본 우리 방</button>',F='<footer id="foot">',K="'tl','room'];";
+  if(!h.includes(B)||!h.includes(F)||!h.includes(K))return h;
+  return h.replace(B,()=>B+'<button role="tab" data-tab="title">칭호</button>').replace(K,()=>"'tl','room','title'];")
+    .replace(F,()=>'<section aria-labelledby="h-title" data-panel="title" hidden>\n  <h2 id="h-title">칭호</h2>\n'+x+'\n</section>\n\n'+F);}
 window.addEventListener('message',e=>{const d=e.data,f=document.getElementById('relFrame');if(d&&d.relH&&f&&e.source===f.contentWindow){f.style.minHeight='0';f.style.height=d.relH+'px';}});
 function myMount(n){const st=document.createElement('style');st.textContent=MYCSS;document.head.appendChild(st);
   const el=document.createElement('section');el.id='myScore';el.setAttribute('aria-label','내 점수');n.appendChild(el);myDraw();
