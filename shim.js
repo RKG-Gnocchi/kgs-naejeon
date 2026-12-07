@@ -121,14 +121,15 @@ async function importText(s){
   let n=0;try{for(let i=0;i<W.length;i+=40){const b=fs.batch();W.slice(i,i+40).forEach(([r,d])=>b.set(r,d));await b.commit();n+=Math.min(40,W.length-i);toast('가져오는 중… '+n+'/'+W.length);}
     toast('가져오기 완료: '+W.length+'개. 새로고침합니다.');setTimeout(()=>location.reload(),1500);}
   catch(err){toast('가져오다 멈췄어요 ('+n+'/'+W.length+', '+((err&&err.code)||'오류')+')',1);}}
-/* 토토 베팅 보충: 빠진 베팅만 meta/toto 에 더함(이미 있는 베팅은 그대로) */
+/* 토토 베팅 보충: 빠진 베팅은 더하고, 무효 표시(x)가 붙어 저장된 베팅은 원래 기록으로 바꿈(정상 베팅은 그대로) */
 async function mergeToto(B){const r=fs.doc('meta/toto');
-  try{const cur=dec((await r.get()).data()||{})||{},old=cur.b||{},add=Object.keys(B).filter(k=>!old[k]);
-    if(!add.length){toast('더할 베팅이 없어요. 이미 모두 들어 있어요.');return;}
-    const names=add.map(k=>B[k].n+' '+B[k].p+'P').slice(0,12).join(', ');
-    if(!confirm('토토 베팅 '+add.length+'건을 더합니다(이미 있는 '+(Object.keys(B).length-add.length)+'건은 그대로).\n'+names+(add.length>12?' …':'')+'\n계속할까요?'))return;
-    await fs.runTransaction(async tx=>{const s2=await tx.get(r),c2=dec(s2.exists?s2.data():{})||{},b2=Object.assign({},c2.b||{});add.forEach(k=>{if(!b2[k])b2[k]=B[k];});c2.b=b2;tx.set(r,enc(c2));});
-    toast('토토 베팅 '+add.length+'건을 더했어요. 새로고침합니다.');setTimeout(()=>location.reload(),1500);}
+  try{const fix=(o,k)=>!o[k]||(o[k].x&&!B[k].x);
+    const cur=dec((await r.get()).data()||{})||{},old=cur.b||{},add=Object.keys(B).filter(k=>fix(old,k));
+    if(!add.length){toast('바꿀 베팅이 없어요. 이미 모두 정상으로 들어 있어요.');return;}
+    const names=add.map(k=>B[k].n+' '+B[k].p+'P'+(old[k]?' (무효 표시 "'+old[k].x+'" → 원래 기록)':' (새로 더함)')).slice(0,12).join('\n');
+    if(!confirm('토토 베팅 '+add.length+'건을 원래 기록으로 맞춥니다(정상인 '+(Object.keys(B).length-add.length)+'건은 그대로).\n'+names+(add.length>12?'\n…':'')+'\n계속할까요?'))return;
+    await fs.runTransaction(async tx=>{const s2=await tx.get(r),c2=dec(s2.exists?s2.data():{})||{},b2=Object.assign({},c2.b||{});add.forEach(k=>{if(fix(b2,k))b2[k]=B[k];});c2.b=b2;tx.set(r,enc(c2));});
+    toast('토토 베팅 '+add.length+'건을 맞췄어요. 새로고침합니다.');setTimeout(()=>location.reload(),1500);}
   catch(err){toast('토토 베팅을 더하지 못했어요 ('+((err&&err.code)||'오류')+')',1);}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bar);else bar();
 })();
