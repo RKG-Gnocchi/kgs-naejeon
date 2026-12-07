@@ -14,9 +14,9 @@
 
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark;
---bg:#f2f4f6;--card:#fff;--text:#18202b;--muted:#5f6b7a;--line:#dde2e8;--accent:#23272e;--accent-t:#fff;--blue:#1f5fbf;--blue-bg:#e6effb;--red:#c23b3b;--red-bg:#fbe9e8;--ok:#166a42;--ok-bg:#dff3e7;--bad:#a12a2a;--bad-bg:#fbe3e3;--field:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161b;--card:#1a2028;--text:#e6e9ed;--muted:#9ba5b3;--line:#2b333d;--accent:#e6e9ed;--accent-t:#12161b;--blue:#7fb0f5;--blue-bg:#1a2a44;--red:#f19a9a;--red-bg:#3b2325;--ok:#6fd49b;--ok-bg:#173226;--bad:#f3a3a3;--bad-bg:#3e2326;--field:#12161b}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#12161b;--card:#1a2028;--text:#e6e9ed;--muted:#9ba5b3;--line:#2b333d;--accent:#e6e9ed;--accent-t:#12161b;--blue:#7fb0f5;--blue-bg:#1a2a44;--red:#f19a9a;--red-bg:#3b2325;--ok:#6fd49b;--ok-bg:#173226;--bad:#f3a3a3;--bad-bg:#3e2326;--field:#12161b}
+--bg:#f2f4f6;--card:#fff;--text:#18202b;--muted:#5f6b7a;--line:#dde2e8;--accent:#0f766e;--accent-t:#fff;--blue:#1f5fbf;--blue-bg:#e6effb;--red:#c23b3b;--red-bg:#fbe9e8;--ok:#166a42;--ok-bg:#dff3e7;--bad:#a12a2a;--bad-bg:#fbe3e3;--field:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161b;--card:#1a2028;--text:#e6e9ed;--muted:#9ba5b3;--line:#2b333d;--accent:#2dd4bf;--accent-t:#06231f;--blue:#7fb0f5;--blue-bg:#1a2a44;--red:#f19a9a;--red-bg:#3b2325;--ok:#6fd49b;--ok-bg:#173226;--bad:#f3a3a3;--bad-bg:#3e2326;--field:#12161b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12161b;--card:#1a2028;--text:#e6e9ed;--muted:#9ba5b3;--line:#2b333d;--accent:#2dd4bf;--accent-t:#06231f;--blue:#7fb0f5;--blue-bg:#1a2a44;--red:#f19a9a;--red-bg:#3b2325;--ok:#6fd49b;--ok-bg:#173226;--bad:#f3a3a3;--bad-bg:#3e2326;--field:#12161b}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Pretendard Variable","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
 main{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
@@ -700,6 +700,7 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter
 h1,h2,h3{letter-spacing:-.02em}
 main{max-width:1040px}
 body.snap main{max-width:1000px}
+body.snap{--accent:#23272e;--accent-t:#fff;--ring:0 0 0 3px rgba(35,39,46,.18)}
 /* 카드 */
 .box{border-radius:14px;box-shadow:0 1px 2px rgba(17,19,23,.04),0 1px 1px rgba(17,19,23,.02)}
 /* 버튼: 한 가지 모양, 누르면 살짝 눌림 */
