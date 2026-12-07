@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>기사단 내전</title>
+<script>try{var t=localStorage.getItem('kgs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -128,6 +129,7 @@ table.hs{border-collapse:collapse;width:100%;min-width:520px}
 
 /* ---------- 탭 ---------- */
 header.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+header.top .thbtn{margin-left:auto;align-self:center;font-size:13px;padding:6px 12px;border-radius:999px}
 header.top h1{font-size:24px;font-weight:800;margin:0}
 .topm{font-size:12.5px;color:var(--muted)}
 .sgtools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}.sgtools input{flex:1 1 220px;width:auto}
@@ -3494,6 +3496,54 @@ document.getElementById('rooms').addEventListener('click',e=>{
     try{await navigator.clipboard.writeText(txt);b.textContent='복사했어요 ('+pl.length+'명 · '+gs.length+'경기)';}
     catch(e){let ta=document.getElementById('anexpo');if(!ta){ta=document.createElement('textarea');ta.id='anexpo';ta.rows=4;ta.style.width='100%';ta.style.marginTop='8px';b.parentNode.insertAdjacentElement('afterend',ta);}ta.value=txt;ta.focus();ta.select();b.textContent='복사가 막혀 아래 칸에 넣었어요. 직접 복사해 주세요';}
     setTimeout(()=>{b.textContent=lb;},5000);}catch(e){b.textContent='데이터를 만들지 못했어요';setTimeout(()=>{b.textContent=lb;},4000);}});})();
+</script>
+<script>
+/* ---------- 다크 모드: 버튼으로 밝게/어둡게 전환(처음엔 기기 설정을 따름). 관리자 화면은 원래 있던 어두운 색 변수(data-theme)를 쓰고,
+   공개 화면(양피지 색이 고정)은 페이지의 CSS 색을 읽어 밝기를 뒤집은 어두운 색 규칙을 만들어 덧씌운다(관계도 iframe 안도 같은 방식) ---------- */
+(function(){
+  const KEY='kgs-theme',root=document.documentElement,mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+  const pref=()=>{try{return localStorage.getItem(KEY)||'';}catch(e){return '';}};
+  const isDark=()=>{const p=pref();return p?p==='dark':!!(mq&&mq.matches);};
+  /* 색 하나를 어두운 화면용으로: 색상은 두고 밝기를 뒤집음(아주 밝은 바탕은 채도를 낮춤) */
+  const h2=(r,g,b)=>{r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,s=0;if(M!==m){const d=M-m;s=l>.5?d/(2-M-m):d/(M+m);h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4;h/=6;}return [h,s,l];};
+  const rgb=(h,s,l)=>{if(!s){const v=Math.round(l*255);return [v,v,v];}const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t<0&&(t+=1);t>1&&(t-=1);return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};return [f(h+1/3),f(h),f(h-1/3)].map(v=>Math.round(v*255));};
+  function dk(r,g,b,a){const [h,s,l]=h2(r,g,b);const L=.1+(1-l)*.82,S=l>.85?s*.12:l>.7?s*.35:s;const [R,G,B]=rgb(h,S,L);return a==null||a>=1?'rgb('+R+','+G+','+B+')':'rgba('+R+','+G+','+B+','+a+')';}
+  function mapVal(v){return v.replace(/#([0-9a-f]{3,8})\b|rgba?\(([^)]+)\)/gi,(m,hex,args)=>{let r,g,b,a=null;
+    if(hex){if(hex.length===3||hex.length===4){r=parseInt(hex[0]+hex[0],16);g=parseInt(hex[1]+hex[1],16);b=parseInt(hex[2]+hex[2],16);if(hex.length===4)a=parseInt(hex[3]+hex[3],16)/255;}
+      else if(hex.length===6||hex.length===8){r=parseInt(hex.slice(0,2),16);g=parseInt(hex.slice(2,4),16);b=parseInt(hex.slice(4,6),16);if(hex.length===8)a=parseInt(hex.slice(6,8),16)/255;}else return m;}
+    else{const p=args.split(/[\s,/]+/).filter(Boolean).map(x=>x.endsWith('%')?parseFloat(x)/100*(args.indexOf('%')>-1&&x!==args.split(/[\s,/]+/).filter(Boolean)[3]?255:1):parseFloat(x));[r,g,b]=p;a=p.length>3?p[3]:null;}
+    if([r,g,b].some(x=>isNaN(x)))return m;
+    if(a!=null&&a<1&&r<40&&g<40&&b<40)return m; // 그림자용 반투명 검정은 그대로
+    return dk(r,g,b,a);});}
+  const COLOR=/#[0-9a-f]{3,8}\b|rgba?\(/i;
+  const skipSel=s=>/data-theme|prefers-color-scheme/.test(s);
+  function rules(list,out,pre){for(const r of list){
+    if(r.cssRules&&r.media){const c=r.media.mediaText;if(/prefers-color-scheme/.test(c))continue;const sub=[];rules(r.cssRules,sub,pre);if(sub.length)out.push('@media '+c+'{'+sub.join('')+'}');continue;}
+    if(r.cssRules&&r.conditionText!==undefined){const sub=[];rules(r.cssRules,sub,pre);if(sub.length)out.push('@supports '+r.conditionText+'{'+sub.join('')+'}');continue;}
+    if(!r.selectorText||!r.style||skipSel(r.selectorText))continue;const d=[];
+    for(let i=0;i<r.style.length;i++){const k=r.style[i],v=r.style.getPropertyValue(k);if(!v||!COLOR.test(v))continue;const nv=mapVal(v);if(nv!==v)d.push(k+':'+nv+(r.style.getPropertyPriority(k)?' !important':''));}
+    if(!d.length)continue;
+    const sel=r.selectorText.split(/,(?![^(]*\))/).map(s=>{s=s.trim();return /^(:root|html)\b/.test(s)?s.replace(/^(:root|html)/,pre):pre+' '+s;}).join(',');
+    out.push(sel+'{'+d.join(';')+'}');}}
+  /* 문서의 CSS 를 읽어 어두운 규칙을 만든다(새 style 이 붙으면 다시) */
+  function build(doc){const out=[];for(const sh of doc.styleSheets){if(sh.ownerNode&&sh.ownerNode.id==='kgs-dark')continue;let rs;try{rs=sh.cssRules;}catch(e){continue;}rules(rs,out,'html.pdark');}
+    let st=doc.getElementById('kgs-dark');if(!st){st=doc.createElement('style');st.id='kgs-dark';doc.head.appendChild(st);}
+    const base='html.pdark{color-scheme:dark}html.pdark body{background:#14171c}';st.textContent=base+out.join('\n');}
+  let bt=null;
+  function frames(){document.querySelectorAll('#relFrame').forEach(f=>{try{const d=f.contentDocument;if(!d||!d.documentElement)return;d.documentElement.classList.toggle('pdark',root.classList.contains('pdark'));if(root.classList.contains('pdark')&&!d.getElementById('kgs-dark'))build(d);}catch(e){}});}
+  function apply(){const dark=isDark(),p=pref(),snap=document.body&&document.body.classList.contains('snap');
+    if(p)root.dataset.theme=p;else delete root.dataset.theme;
+    root.classList.toggle('pdark',dark&&!!snap);if(dark&&snap&&!document.getElementById('kgs-dark'))build(document);
+    if(bt){bt.textContent=dark?'☀️ 밝게':'🌙 어둡게';bt.setAttribute('aria-label',dark?'밝은 화면으로 바꾸기':'어두운 화면으로 바꾸기');}frames();}
+  let T=null;const rebuild=()=>{clearTimeout(T);T=setTimeout(()=>{if(root.classList.contains('pdark'))build(document);},120);};
+  new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.tagName==='STYLE'&&n.id!=='kgs-dark')))rebuild();}).observe(document.head,{childList:true});
+  new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['class']});
+  document.addEventListener('load',e=>{if(e.target&&e.target.id==='relFrame')frames();},true);
+  if(mq&&mq.addEventListener)mq.addEventListener('change',()=>{if(!pref())apply();});
+  const h=document.querySelector('header.top');if(h){bt=document.createElement('button');bt.type='button';bt.className='thbtn';h.appendChild(bt);
+    bt.addEventListener('click',()=>{try{localStorage.setItem(KEY,isDark()?'light':'dark');}catch(e){}apply();});}
+  apply();
+})();
 </script>
 </body>
 </html>
