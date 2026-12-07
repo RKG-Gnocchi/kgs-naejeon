@@ -1726,19 +1726,25 @@ function candView(c,i){
 
 
 /* ---------- 라인 아이콘 (주인이 직접 올린 이미지) ---------- */
-let ICONS={},ASSETS=null;
+let ICONS={};
+/* 라인 아이콘: 예전 저장본은 ico/<id>.svg 파일, 새로 올린 것은 그림 자체(data:image/...)를 meta/icons 에 저장 */
+const icSrc=id=>/^data:image\//.test(String(id||''))?String(id):'ico/'+id+'.svg';
+/* 올린 그림을 작게 줄여 data URL 로: SVG 는 그대로(30KB까지), 나머지는 96px PNG */
+function icRead(f){return new Promise((res,rej)=>{const rd=new FileReader();rd.onerror=()=>rej({code:'파일을 읽지 못함'});
+  rd.onload=()=>{const u=String(rd.result||'');if(/^data:image\/svg\+xml/.test(u)){if(u.length>40000)return rej({code:'SVG가 너무 큼(30KB 이하)'});return res(u);}
+    const im=new Image();im.onerror=()=>rej({code:'그림 파일이 아님'});im.onload=()=>{const N=96,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),k=Math.min(N/im.width,N/im.height),w=im.width*k,h=im.height*k;
+      x.drawImage(im,(N-w)/2,(N-h)/2,w,h);res(c.toDataURL('image/png'));};im.src=u;};rd.readAsDataURL(f);});}
 async function drawIcons(){
   const sec=document.getElementById('iconsec');if(!sec)return;sec.hidden=!(DB&&OWNER);if(sec.hidden)return;
-  if(ASSETS===null){try{ASSETS=await claude.use('assets');}catch(e){ASSETS=false;}}
   const el=document.getElementById('ilist');
-  el.innerHTML=(ASSETS?'':'<div class="err">이 화면에서는 이미지 업로드를 쓸 수 없습니다. 페이지 주인 계정으로 열어 주세요.</div>')+
+  el.innerHTML=
     '<div style="display:flex;flex-wrap:wrap;gap:14px">'+KO.map((k,L)=>{const id=ICONS[L];
       return '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:84px"><b style="font-size:13px">'+k+'</b>'+
-        '<div style="width:44px;height:44px;display:grid;place-items:center;background:#0a1428;border:1px solid #463714;color:#c8aa6e">'+(id?'<img src="ico/'+esc(id)+'.svg" alt="'+k+'" style="width:28px;height:28px;object-fit:contain">':LANEICO[L])+'</div>'+
-        (ASSETS?'<label class="sm" style="cursor:pointer;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:3px 9px">'+(id?'바꾸기':'올리기')+'<input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" data-ic="'+L+'" hidden></label>'+(id?'<button class="sm" data-icd="'+L+'">기본으로</button>':''):'')+'</div>';}).join('')+'</div><div id="imsg" class="sc" style="margin-top:8px"></div>';}
-document.getElementById('ilist').addEventListener('change',async e=>{const t=e.target;if(t.dataset.ic===undefined||!t.files||!t.files[0]||!(DB&&OWNER&&ASSETS))return;
+        '<div style="width:44px;height:44px;display:grid;place-items:center;background:#0a1428;border:1px solid #463714;color:#c8aa6e">'+(id?'<img src="'+esc(icSrc(id))+'" alt="'+k+'" style="width:28px;height:28px;object-fit:contain">':LANEICO[L])+'</div>'+
+        ('<label class="sm" style="cursor:pointer;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:3px 9px">'+(id?'바꾸기':'올리기')+'<input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" data-ic="'+L+'" hidden></label>'+(id?'<button class="sm" data-icd="'+L+'">기본으로</button>':''))+'</div>';}).join('')+'</div><div id="imsg" class="sc" style="margin-top:8px"></div>';}
+document.getElementById('ilist').addEventListener('change',async e=>{const t=e.target;if(t.dataset.ic===undefined||!t.files||!t.files[0]||!(DB&&OWNER))return;
   const L=+t.dataset.ic,m=document.getElementById('imsg');m.textContent='올리는 중…';
-  try{const r=await ASSETS.upload(t.files[0]);const ids=Object.assign({},ICONS);ids[L]=r.id;await DB.doc('meta/icons').set({ids});ICONS=ids;drawIcons();schedulePub(1500);const m2=document.getElementById('imsg');if(m2)m2.textContent=KO[L]+' 아이콘을 바꿨습니다. 10초 뒤 공개 화면에 반영됩니다(다른 아이콘을 이어서 올려도 됩니다).';}
+  try{const u=await icRead(t.files[0]);t.value='';const ids=Object.assign({},ICONS);ids[L]=u;await DB.doc('meta/icons').set({ids});ICONS=ids;drawIcons();schedulePub(1500);const m2=document.getElementById('imsg');if(m2)m2.textContent=KO[L]+' 아이콘을 바꿨습니다. 몇 초 뒤 공개 화면에 반영됩니다(다른 아이콘을 이어서 올려도 됩니다).';}
   catch(err){m.textContent='올리지 못했습니다'+(err&&err.code?' ('+err.code+')':'')+'.';}});
 document.getElementById('ilist').addEventListener('click',e=>{const b=e.target.closest('button[data-icd]');if(!b||!(DB&&OWNER))return;
   const ids=Object.assign({},ICONS);delete ids[+b.dataset.icd];DB.doc('meta/icons').set({ids}).then(()=>{ICONS=ids;drawIcons();schedulePub(1500);}).catch(()=>{});});
@@ -1811,7 +1817,7 @@ function hxView(c,rid){
   const tg=t=>'<i>'+t+'</i>',rvl=(rid&&SNAP&&SNAP.rv&&SNAP.rv[rid])||[],rvq=L=>rvl.find(x=>x.i===L),enl=(rid&&SNAP&&SNAP.en&&SNAP.en[rid])||[],enq=L=>enl.find(x=>x===L||(x&&x.i===L));
   const row=(L,nm,o,one,sc,side)=>{const up=SNAP&&SNAP.icons&&SNAP.icons[L],q=rvq(L),rb=(q?'<em title="맞라인 상대 전적">라이벌 매치 '+(side==='b'?q.b+'승 '+q.r+'패':q.r+'승 '+q.b+'패')+'</em>':'')+(enq(L)!==undefined?'<em class="en'+(enq(L).d?' deep':'')+'" title="원수끼리 맞라인">'+(enq(L).d?'불구대천 매치':'원수 매치')+'</em>':'');
     return '<div class="hx-p '+side+'"><span class="hx-nm"><b>'+esc(nm)+'</b>'+(isOd(nm)?'<i class="od">오더</i>':'')+(o?tg('오프'):'')+(one?tg('원챔'):'')+rb+'</span>'+
-      '<span class="hx-ic" role="img" title="'+KO[L]+'" aria-label="'+KO[L]+'">'+(up?'<img src="ico/'+esc(up)+'.svg" alt="" data-l="'+L+'" data-i="'+esc(up)+'">':LANEICO[L])+'</span>'+
+      '<span class="hx-ic" role="img" title="'+KO[L]+'" aria-label="'+KO[L]+'">'+(up?'<img src="'+esc(icSrc(up))+'" alt="" data-l="'+L+'">':LANEICO[L])+'</span>'+
       '<span class="hx-sc">'+sc+'</span></div>';};
   const pass=c.ch.filter(x=>!x[1]).length,diff=Math.abs((+c.s[0]||0)-(+c.s[1]||0)).toFixed(1);
   return '<div class="hx-board" aria-label="팀 합계"><div class="hx-half b"><span class="hx-tl">블루 진영</span><span class="hx-total">'+c.s[0]+'</span></div>'+
@@ -1980,7 +1986,7 @@ function snapMode(){
     :'<section class="hx-room">'+head('이번 내전','')+'<div class="hx-emp">아직 확정된 팀 구성이 없습니다.</div></section>')+hxRb()+hxTb()+hxEb()+totoSec(rs);
   drawSu();n.addEventListener('click',suClick);suInit();psuLive();bdMount(n);myMount(n);relMount(n);sgMount(n);
   /* 공개 화면은 기록용 페이지의 업로드 이미지를 못 읽으므로, 공개 화면에 함께 올린 ico/<id>.svg 사본을 다음으로 시도하고 그래도 없으면 기본 아이콘 */
-  n.querySelectorAll('.hx-ic img').forEach(im=>im.addEventListener('error',()=>{if(!im.dataset.f&&im.dataset.i){im.dataset.f='1';im.src='ico/'+im.dataset.i+'.svg';return;}im.parentNode.innerHTML=LANEICO[+im.dataset.l];}));
+  n.querySelectorAll('.hx-ic img').forEach(im=>im.addEventListener('error',()=>{im.parentNode.innerHTML=LANEICO[+im.dataset.l];}));
   n.addEventListener('change',async e=>{const t=e.target;
     if(t.dataset&&(t.dataset.bt!==undefined||t.dataset.mi!==undefined)){const pane=t.closest('.hx-rpp');if(pane&&pane._R){if(pane._R.manual)markMan(pane,pane._R);else markBans(pane,pane._R);const m=pane.querySelector('.hx-rpm');if(m&&!pane.querySelector('input.cebad')){m.className='hx-rpm';m.textContent='';}}return;}
     if(!t.matches||!t.matches('input[data-room]'))return;const f=t.files&&t.files[0];t.value='';if(!f)return;

@@ -11,7 +11,7 @@
 | `index.html` | 앱 전체(예전 artifact 코드). 수정은 이 파일에 직접 |
 | `shim.js` | 예전 `window.claude` 런타임을 Firebase 로 대신하는 연결 코드 |
 | `firestore.rules` | Firestore 보안 규칙(콘솔 → Firestore → 규칙 에 붙여 넣기) |
-| `ico/*.svg` | 라인 아이콘 |
+| `ico/*.svg` | 예전 라인 아이콘(새로 올린 아이콘은 Firestore `meta/icons` 에 그림째 저장) |
 
 ## 처음 설정 (한 번만)
 1. Firebase 콘솔 → Firestore → **규칙**: `firestore.rules` 내용을 붙여 넣고 게시.
