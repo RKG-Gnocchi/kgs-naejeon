@@ -26,6 +26,7 @@
 ## DB 구조
 - 문서는 `{j: "JSON 문자열", u: 저장시각}` 로 저장(Firestore 가 배열 안 배열을 못 넣어서). 읽고 쓸 때 `shim.js` 가 풀어 줌.
 - 예외(평문): `cfg/roles`, `pub/snap {j, at}`, `inbox/* {c, t[, ts]}`, `sglog/* {c, t, ts}`.
+- `pubsu/c-<해시> {j, t}`: 공개 화면에서 보낸 신청을 바로 보여 주는 임시 목록(누구나 읽기). 운영진 화면이 신청을 등록하고 공개 화면을 갱신하면 지움. **규칙을 바꿨으니 `firestore.rules` 를 콘솔에 다시 게시할 것.**
 - 컬렉션: `games`, `pool`, `pooladd`, `signup`, `rooms`, `rsub`, `rskip`, `meta`(base, pcm, rep, ttc, kal, icons, toto, rarc), `sgmeta`(info, pub, gf, auto), `users`.
 
 ## 비용

@@ -80,7 +80,8 @@ window.addEventListener('click',e=>{if(e.defaultPrevented)return;
   const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a||a.href.indexOf(INBOX_URL)!==0)return;
   e.preventDefault();let txt='';try{txt=new URL(a.href).searchParams.get('d')||'';}catch(_){}
   if(!txt){toast('보낼 내용이 없어요.',1);return;}
-  fs.collection('inbox').add({c:txt,t:SV()}).then(()=>toast('접수됐어요! 잠시 뒤 화면에 반영됩니다.'))
+  fs.collection('inbox').add({c:txt,t:SV()}).then(()=>{toast(/#S1:/.test(txt)?'신청됐어요! 신청자 목록에 바로 나와요.':'접수됐어요! 잠시 뒤 화면에 반영됩니다.');
+      try{window.dispatchEvent(new CustomEvent('fb-inbox',{detail:txt}));}catch(_){}})
     .catch(err=>toast('접수하지 못했어요. 잠시 뒤 다시 눌러 주세요. ('+((err&&err.code)||'오류')+')',1));},false);
 
 /* ---------- 로그인 버튼 · 데이터 가져오기 ---------- */

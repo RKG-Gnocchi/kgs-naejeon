@@ -23,6 +23,18 @@ service cloud.firestore {
       allow create: if isStaff();
     }
 
+    // 실시간 신청 목록: 공개 화면이 신청 직후 한 줄 올림(누구나 읽기, 신청 한 건 = 문서 하나, 시각은 서버 시각만).
+    // 운영진 화면이 신청을 등록하고 공개 화면을 갱신하면 지움
+    match /pubsu/{id} {
+      allow read: if true;
+      allow create, update: if id.matches('c-[0-9a-z]{1,16}')
+        && request.resource.data.keys().hasOnly(['j', 't'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 2000
+        && request.resource.data.t == request.time;
+      allow delete: if isStaff();
+    }
+
     // 나머지 전부(games, pool, rooms, signup, meta, sgmeta, sglog, users …): 운영진만
     match /{col}/{id} {
       allow read, write: if isStaff() && !(col in ['cfg', 'pub', 'inbox']);
