@@ -624,6 +624,7 @@ a.hx-go,a.hx-link{display:inline-flex;align-items:center;justify-content:center;
 a.hx-go:focus-visible{outline:2px solid #16191e;outline-offset:2px}
 .hx-alt{margin-top:12px;font-size:13px;color:#5b616b}.hx-alt summary{cursor:pointer}.hx-alt textarea{margin-top:8px;min-height:90px}
 .gfst{font-size:13px;color:var(--muted);margin:6px 0 0}
+.sgman{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-top:10px}.sgman>b{flex:1 0 100%;font-size:13.5px}.sgman #sgmn,.sgman #sgmg{flex:1 1 150px}.sgman #sgmtr{flex:0 1 130px}.sgman #sgmmemo{flex:2 1 200px}.sgman select{width:auto;flex:0 1 auto;max-width:100%}.sgman label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);white-space:nowrap}
 .sgc{padding:10px 12px;margin-top:8px}.sgc summary{cursor:pointer;font-size:13.5px;font-weight:600}
 .sgc textarea{width:100%;box-sizing:border-box;min-height:90px;margin-top:8px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px}
 @media (max-width:640px){.hx-su{padding:18px 16px;margin-bottom:40px}.hx-suf{grid-template-columns:1fr}.hx-suh h2{font-size:20px}}
@@ -689,19 +690,12 @@ body.snap .hx-rpb{background:#7a6640;border-color:#7a6640;color:#fff}body.snap .
 <div data-tv="signup" hidden>
 <div id="sgsec" hidden>
 <h2 id="sgh2">내전 신청</h2>
-<p class="sub">참여자가 공개 화면에서 신청하면 아래 “신청·결과 받기”가 구글 폼 응답을 가져와 여기에 넣습니다. 모집 제목과 마감 상태는 공개 화면이 갱신될 때 함께 바뀝니다. 신청 내용은 주인과 편집자만 봅니다. 신청자는 내전 시작 시간(오후 8~11시 중 가능한 시간 여러 개, 또는 상관없음)을 고릅니다. 이른 시간대부터 그 시간에 가능한 사람(상관없음 포함)이 10명이 되면, 먼저 신청한 10명으로 방을 자동으로 만들고 밸런스 1순위 후보를 확정해 공개 화면에 올립니다. 남은 사람으로 다른 시간대에 또 10명이 차면 방이 하나 더 생깁니다(확정한 팀은 방에서 바꿀 수 있습니다). 체크한 사람을 지금 열린 방의 빈자리에 직접 넣을 수도 있고, 풀에 없는 사람은 그때 풀에도 추가됩니다.</p>
+<p class="sub">참여자가 공개 화면에서 신청하면 이 화면이 열려 있는 동안 자동으로 여기에 들어옵니다. 신청하지 못한 사람은 아래 “참가자 직접 등록”으로 넣을 수 있습니다. 모집 제목과 마감 상태는 공개 화면이 갱신될 때 함께 바뀝니다. 신청 내용은 주인과 편집자만 봅니다. 신청자는 내전 시작 시간(오후 8~11시 중 가능한 시간 여러 개, 또는 상관없음)을 고릅니다. 이른 시간대부터 그 시간에 가능한 사람(상관없음 포함)이 10명이 되면, 먼저 신청한 10명으로 방을 자동으로 만들고 밸런스 1순위 후보를 확정해 공개 화면에 올립니다. 남은 사람으로 다른 시간대에 또 10명이 차면 방이 하나 더 생깁니다(확정한 팀은 방에서 바꿀 수 있습니다). 체크한 사람을 지금 열린 방의 빈자리에 직접 넣을 수도 있고, 풀에 없는 사람은 그때 풀에도 추가됩니다.</p>
 <div class="box sgh"><label>모집 제목 <input id="sgt" maxlength="60" placeholder="예: 11/8(토) 21시 내전 (비우면 “다음 내전”)"></label><span id="sgst" class="sgst"></span><button id="sgopen">모집 마감하기</button><button id="sgnew">새 모집 시작</button></div>
 <p id="sgauto" class="sgauto" role="status"></p>
 <div class="box scroll" id="sglist"></div>
 <div class="bar"><button class="go" id="sgput">선택한 사람 이번 방에 넣기</button><span id="sgmsg" class="sc"></span></div>
-</div>
-<div id="codesec" hidden>
-<h2>신청·결과 받기</h2>
-<p class="sub">참여자는 공개 화면에서 로그인 없이 신청하고 경기 결과를 보냅니다. 보낸 내용은 구글 폼 “내전 신청”에 쌓이고, 이 화면이 열려 있는 동안 10초마다 가져와 신청 목록과 경기 기록에 넣습니다. 경기 결과는 팀이 편성(확정)된 방의 것만 받습니다.</p>
-<p id="gfst" class="gfst" role="status"></p>
-<h3 style="font-size:14px;margin:16px 0 6px">카톡 코드 붙여넣기 (구글 폼이 안 될 때)</h3>
-<p class="sub">이 페이지에 바로 저장할 수 없는 참여자(Claude 계정이 없거나, 다른 계정이라 저장 권한이 없는 사람)는 신청이나 경기 결과를 카톡 메시지로 보냅니다. 카톡방 메시지를 그대로 복사해 붙여 넣으면 신청(#S1)은 아래 신청 목록에, 경기 결과(#R1)는 자동 기록으로 들어갑니다. 여러 개를 한꺼번에 붙여도 되고, 같은 코드를 두 번 붙여도 한 번만 들어갑니다.</p>
-<div class="box sgc"><textarea id="sgcin" aria-label="카톡 메시지 붙여넣기" placeholder="[내전 신청] … #S1:…&#10;[내전 결과] … #R1:…"></textarea><div class="bar"><button class="go" id="sgcgo">등록</button><span id="sgcmsg" class="sc"></span></div></div>
+<div class="box sgman" id="sgman" hidden><b>참가자 직접 등록</b><input id="sgmn" maxlength="20" placeholder="이름 *" list="sgmpl" autocomplete="off" aria-label="이름"><datalist id="sgmpl"></datalist><input id="sgmg" maxlength="40" placeholder="라이엇 ID (이름#태그)" autocomplete="off" aria-label="라이엇 ID"><input id="sgmtr" maxlength="20" placeholder="티어 (예: 골드4)" autocomplete="off" aria-label="티어"><select id="sgmr1" aria-label="주 라인"></select><select id="sgmr2" aria-label="부 라인"></select><select id="sgmh" aria-label="시작 시간"></select><select id="sgmm" aria-label="경기 방식"></select><select id="sgmp" aria-label="피어리스"></select><label><input type="checkbox" id="sgmf"> 라인 고정</label><input id="sgmmemo" maxlength="80" placeholder="메모" autocomplete="off" aria-label="메모"><button class="go" id="sgmadd">등록</button><span id="sgmmsg" class="sc"></span></div>
 </div>
 </div>
 <div data-tv="toto" hidden><section id="totoadm" class="card"></section></div>
@@ -2819,7 +2813,7 @@ function drawGCards(){const el=document.getElementById('gcards'),sm=document.get
     DB.doc('games/'+b.dataset.gd).delete().catch(()=>{});});})();
 /* ---------- 오늘의 내전: 내전 신청 / 내전 방 ---------- */
 let TVW='room';try{const v=localStorage.getItem('lol-tv');if(v==='signup'||v==='room'||v==='toto')TVW=v;}catch(e){}
-function setTV(v){const sb=document.querySelector('[data-tvb="signup"]'),canS=!document.getElementById('sgsec').hidden||!document.getElementById('codesec').hidden;
+function setTV(v){const sb=document.querySelector('[data-tvb="signup"]'),canS=!document.getElementById('sgsec').hidden;
   if(sb&&sb.hidden!==!canS)sb.hidden=!canS;if(!canS&&v==='signup')v='room';TVW=v;
   document.querySelectorAll('[data-tv]').forEach(p=>{const h=p.dataset.tv!==v;if(p.hidden!==h)p.hidden=h;});
   document.querySelectorAll('[data-tvb]').forEach(b=>{const a=b.dataset.tvb===v?'true':'false';if(b.getAttribute('aria-selected')!==a)b.setAttribute('aria-selected',a);});}
@@ -2983,11 +2977,28 @@ addEventListener('resize',sgFit);
       rows[i]={n:nm,f:!!s.f};put++;});
     sgSel.clear();draw();save();drawManual();
     msg(put+'명을 “'+(RM.n||'내전')+'” 방에 넣었습니다.'+(added?' 풀에 없던 '+added+'명은 풀에 새로 추가했습니다(티어·라인 확인 필요).':'')+(dup?' '+dup+'명은 이미 방에 있습니다.':'')+(full?' 빈자리가 없어 '+full+'명은 넣지 못했습니다.':''));};
-  document.getElementById('sgcgo').onclick=async()=>{const cm=document.getElementById('sgcmsg'),ta=document.getElementById('sgcin'),bt=document.getElementById('sgcgo');if(!DB||!CAN)return;
-    bt.disabled=true;const r=await ingestCodes(ta.value);bt.disabled=false;
-    if(!r){cm.textContent='코드(#S1: 또는 #R1:)를 찾지 못했습니다. 카톡 메시지를 통째로 붙여 넣어 주세요.';return;}
-    ta.value='';cm.textContent=ingestMsg(r)||'새로 등록할 것이 없었습니다.';};
 })();
+/* 내전 신청: 운영진이 참가자를 직접 등록(공개 화면 신청과 같은 문서 id 라, 같은 사람이 나중에 직접 신청하면 그 내용으로 바뀜) */
+(()=>{const $=id=>document.getElementById(id);if(!$('sgman'))return;
+  const opt=(a,none)=>(none?'<option value="">'+none+'</option>':'')+a.map(x=>Array.isArray(x)?'<option value="'+x[0]+'">'+x[1]+'</option>':'<option value="'+x+'">'+x+'</option>').join('');
+  const reset=()=>{['sgmn','sgmg','sgmtr','sgmmemo','sgmr1','sgmr2'].forEach(x=>{$(x).value='';});$('sgmh').value='any';$('sgmm').value='any';$('sgmp').value='any';$('sgmf').checked=false;};
+  $('sgmr1').innerHTML=opt(SGLA,'주 라인 *');$('sgmr2').innerHTML=opt(SGLA,'부 라인 없음');const any=(a,t)=>a.map(x=>x[0]==='any'?['any',t]:x);$('sgmh').innerHTML=opt(any(SGH,'시간 상관없음'));$('sgmm').innerHTML=opt(any(SGM,'방식 상관없음'));$('sgmp').innerHTML=opt(any(SGP,'피어리스 상관없음'));reset();
+  const say=t=>{$('sgmmsg').textContent=t||'';};
+  $('sgmn').addEventListener('focus',()=>{$('sgmpl').innerHTML=[...new Set((pool||[]).map(p=>String((p&&p.n)||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>'<option value="'+esc(n)+'">').join('');});
+  $('sgmn').addEventListener('change',()=>{const p=(pool||[]).find(x=>x&&nid(x.n)===nid($('sgmn').value));if(p&&p.g&&!$('sgmg').value.trim())$('sgmg').value=p.g;});
+  $('sgmm').addEventListener('change',()=>{$('sgmp').disabled=$('sgmm').value==='1';});
+  $('sgmadd').onclick=async()=>{if(!DB||!CAN)return;const v=id=>String($(id).value||'').trim();
+    const n=v('sgmn').slice(0,20),g=v('sgmg').slice(0,40),t=v('sgmtr').slice(0,20),r1=v('sgmr1'),m=v('sgmm');
+    if(!n){say('이름을 적어 주세요.');return;}if(!r1){say('주 라인을 골라 주세요.');return;}
+    if(g&&!/^[^#]+#[^#]+$/.test(g)){say('라이엇 ID는 “이름#태그” 형식으로 적어 주세요(비워도 됩니다).');return;}
+    if(t&&parseTier(t)===null){say('티어를 “다이아2”, “골드4”, “마스터 300”처럼 적어 주세요(비워도 됩니다).');return;}
+    const id='c-'+sgHash(nid(g)||nid(n)),cur=SGL.filter(s=>s.ev===SG.ev),old=cur.find(s=>s.uid===id)||cur.find(s=>nid(s.n)===nid(n));
+    const d={ev:SG.ev,n,g,t,r1,r2:r2Clean(v('sgmr2'),r1),memo:v('sgmmemo').slice(0,80),h:hClean(v('sgmh'))||'any',m:mOk(m)?m:'any',p:m!=='1'&&pOk(v('sgmp'))?v('sgmp'):'any',f:$('sgmf').checked?1:0,at:(old&&old.at)||Date.now(),up:Date.now(),src:'admin'};
+    $('sgmadd').disabled=true;
+    try{if(old&&old.uid!==id)await DB.doc('signup/'+old.uid).delete();await DB.doc('signup/'+id).set(d);
+      say(n+' 님을 '+(old?'새 내용으로 다시 ':'')+'등록했습니다.'+(SG.open?'':' 지금은 모집이 마감된 상태입니다.'));reset();}
+    catch(e){say('등록하지 못했습니다'+(e&&e.code?' ('+e.code+')':'')+'.');}
+    $('sgmadd').disabled=false;};})();
 
 /* 신청(#S1)·결과(#R1) 코드를 등록: 카톡 붙여넣기와 구글 폼 응답이 같이 쓴다 */
 const PSUDONE=new Set();
@@ -3383,7 +3394,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   if(!OWNER&&!(U&&U.canEdit&&U.canEdit())){DB=null;return;} // 주인과 편집자만 전체 화면, 나머지는 확정된 팀 구성만
   if(!OWNER){POOLW=false;const pn=document.getElementById('pnote');if(pn){pn.hidden=false;pn.textContent=MYID?'기본 참가자 데이터는 페이지 주인만 수정할 수 있습니다. 새 참가자는 “참가자 추가”로 등록할 수 있고, 내가 추가한 참가자만 수정할 수 있습니다.':'이 풀은 페이지 주인만 수정할 수 있습니다. (보기 전용)';}}
   drawPool();drawHist();
-  document.getElementById('codesec').hidden=!CAN;document.getElementById('sgsec').hidden=false;sgHead();
+  document.getElementById('sgman').hidden=!CAN;document.getElementById('sgsec').hidden=false;sgHead();
   DB.doc('sgmeta/info').onSnapshot(s=>{const d=s.exists?cl(s.data()):null;if(d&&d.ev)SG={ev:d.ev,title:d.title||'',open:d.open!==false,at:+d.at||0};SGREADY=true;sgHead();drawSignup();schedulePub(1500);sgMidCheck();},()=>{SGREADY=true;});
   if(CAN){DB.doc('sgmeta/gf').onSnapshot(s=>{const d=s.exists?cl(s.data()):null;if(GFN==null||(d&&d.n>GFN))GFN=d?+d.n||0:0;if(!GFREADY){GFREADY=true;setTimeout(gfLoop,1500);}},()=>{GFREADY=true;setTimeout(gfLoop,1500);});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)gfLoop();});}
