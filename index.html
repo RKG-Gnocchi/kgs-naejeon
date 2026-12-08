@@ -2858,7 +2858,9 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest
   setTimeout(()=>{TTSEL=null;TTMSG=(k?'대표 칭호를 보냈어요.':'대표 칭호 내리기를 보냈어요.')+' 새 탭에 “대표 칭호를 보냈어요” 완료 화면이 떴다면 끝이에요. 내 화면에는 바로 보이고, 다른 사람 화면에는 5~7분 뒤 반영돼요.';try{myDraw();}catch(_){}},400);});
 /* 선빵필승·막타: 시트에 쌓인 모든 신청(#S1)을 모집(ev)별로 모아 가장 먼저/마지막에 신청한 사람을 센다(2명 이상 모인 모집만, 진행 중인 모집의 막타는 제외) */
 function suflForm(rows){const P=new Map();pool.forEach(p=>{const n=String(p.n||'').trim();if(!n)return;if(p.g)P.set('g:'+nid(p.g),n);P.set('n:'+nid(n),n);});
-  const ev={};sgParse(rows.join('\n')).forEach(o=>{const n=(o.g&&P.get('g:'+nid(o.g)))||P.get('n:'+nid(o.n));if(!n||!o.ev)return;const at=+o.at||0,E=ev[o.ev]||(ev[o.ev]={});if(!(n in E)||at<E[n])E[n]=at;});
+  const ev={},lst={},cxl={},who=o=>(o.g&&P.get('g:'+nid(o.g)))||P.get('n:'+nid(o.n));sgParse(rows.join('\n')).forEach(o=>{const n=who(o);if(!n||!o.ev)return;const at=+o.at||0,E=ev[o.ev]||(ev[o.ev]={}),Z=lst[o.ev]||(lst[o.ev]={});if(!(n in E)||at<E[n])E[n]=at;if(at>(Z[n]||0))Z[n]=at;});
+  cxParse(rows.join('\n')).forEach(o=>{const n=who(o);if(!n||!o.ev)return;const C=cxl[o.ev]||(cxl[o.ev]={});if((+o.at||0)>(C[n]||0))C[n]=+o.at||0;});
+  Object.keys(cxl).forEach(k=>{const E=ev[k];if(!E)return;Object.keys(cxl[k]).forEach(n=>{if(cxl[k][n]>((lst[k]||{})[n]||0))delete E[n];});});
   const r={},inc=(n,k)=>{const o=r[n]||(r[n]={f:0,l:0});o[k]++;};
   Object.keys(ev).forEach(k=>{const L=Object.entries(ev[k]).sort((a,b)=>a[1]-b[1]);if(L.length<2)return;inc(L[0][0],'f');if(k!==SG.ev)inc(L[L.length-1][0],'l');});
   const s=JSON.stringify(r);if(s!==SUFLSIG){SUFLSIG=s;SUFL=r;TTC=null;try{drawProf();}catch(_){}schedulePub(1500);}}
@@ -3220,19 +3222,27 @@ addEventListener('resize',sgFit);
 /* 신청(#S1)·결과(#R1) 코드를 등록: 카톡 붙여넣기와 구글 폼 응답이 같이 쓴다 */
 const PSUDONE=new Set();
 async function ingestCodes(txt){if(!DB||!CAN)return null;
-  const uq=(a,k)=>a.filter((x,i)=>a.findIndex(y=>k(y)===k(x))===i),L=uq(sgParse(txt),o=>nid(o.g)||nid(o.n)),RL=uq(rcParse(txt),o=>o.rid);
-  if(!L.length&&!RL.length)return null;let ok=0,rok=0,rdup=0,bad=0,skip=0,old=0;const cut=sgCut();
+  const uq=(a,k)=>a.filter((x,i)=>a.findIndex(y=>k(y)===k(x))===i),L=uq(sgParse(txt).sort((a,b)=>(+b.at||0)-(+a.at||0)),o=>nid(o.g)||nid(o.n)),RL=uq(rcParse(txt),o=>o.rid),CL=cxParse(txt);
+  if(!L.length&&!RL.length&&!CL.length)return null;let ok=0,rok=0,rdup=0,bad=0,skip=0,old=0,cx=0,cxin=[];const cut=sgCut(),WR={};
   for(const o of L){const id='c-'+sgHash(nid(o.g)||nid(o.n));
     PSUDONE.add(id);if(cut&&+o.at&&+o.at<cut){old++;continue;}
-    const d={ev:SG.ev,n:String(o.n).slice(0,20),g:String(o.g||'').slice(0,40),t:String(o.t||'').slice(0,20),r1:SGLA.includes(o.r1)?o.r1:'',r2:r2Clean(o.r2,o.r1),memo:String(o.memo||'').slice(0,80),h:hClean(o.h)||'any',m:mOk(o.m)?o.m:'any',p:pOk(o.p)?o.p:'any',f:o.f?1:0,at:+o.at||Date.now(),up:Date.now(),src:'code'};
-    if(!d.r1){bad++;continue;}try{await DB.doc('signup/'+id).set(d);ok++;}catch(_){bad++;}}
+    const d={ev:SG.ev,n:String(o.n).slice(0,20),g:String(o.g||'').slice(0,40),t:String(o.t||'').slice(0,20),r1:SGLA.includes(o.r1)?o.r1:'',r2:r2Clean(o.r2,o.r1),memo:String(o.memo||'').slice(0,80),h:hClean(o.h)||'any',m:mOk(o.m)?o.m:'any',p:pOk(o.p)?o.p:'any',f:o.f?1:0,at:+o.at||Date.now(),up:Date.now(),src:'code',k:String(o.k||'').slice(0,40)};
+    if(!d.r1){bad++;continue;}try{await DB.doc('signup/'+id).set(d);WR[id]=d;ok++;}catch(_){bad++;}}
+  /* 공개 화면의 신청 취소(#C1): 그 뒤에 다시 신청했으면 무시, 신청 때 받은 기기 키(k)가 다르면 무시, 이미 팀이 짜인 사람은 운영진에게 알림 */
+  for(const o of CL){const id='c-'+sgHash(nid(o.g)||nid(o.n)),at=+o.at||0;PSUDONE.add(id);
+    if(o.ev!==SG.ev||(cut&&at&&at<cut)){old++;continue;}
+    const ex=WR[id]||SGL.find(x=>x.uid===id);if(!ex)continue;if((+ex.at||0)>at)continue;
+    if(ex.k&&ex.k!==o.k){bad++;continue;}
+    if(AUTO&&AUTO.ev===SG.ev&&(AUTO.done||[]).some(x=>(x.uids||[]).includes(id))){cxin.push(ex.n||o.n);continue;}
+    try{await DB.doc('signup/'+id).delete();cx++;}catch(_){bad++;}}
+  if(cxin.length)sgAutoMsg(cxin.join(', ')+' 님이 신청을 취소했지만 이미 팀이 짜인 방에 들어가 있습니다. 방에서 직접 빼 주세요.',1);
   const doneR=new Set(games.map(g=>g.rid).filter(Boolean));
   for(const it of RL){if(doneR.has(it.rid)||RSUB.some(x=>x.rid===it.rid)){rdup++;continue;}
     /* 팀이 편성(확정)된 방의 결과만 받는다 */
     const rm=it.room&&rooms.find(r=>r.id===it.room);if(!rm||!rm.pick||(+it.t||0)<(rm.t||0)){skip++;continue;}
     try{await DB.doc('rsub/c-'+it.rid).set({items:[it]});rok++;}catch(_){bad++;}}
-  return {ok,rok,rdup,bad,skip,old};}
-const ingestMsg=r=>[r.ok?'신청 '+r.ok+'명':'',r.rok?'경기 결과 '+r.rok+'건':''].filter(Boolean).join(', ')+(r.ok||r.rok?'을 등록했습니다.':'')+(r.rok?' 결과는 곧 자동으로 기록되고, 문제가 있으면 “확인이 필요한 리플레이”에 나옵니다.':'')+(r.rdup?' 이미 들어온 결과 '+r.rdup+'건은 건너뛰었습니다.':'')+(r.skip?' 팀이 편성되지 않았거나 지워진 내전의 결과 '+r.skip+'건은 받지 않았습니다.':'')+(r.bad?' '+r.bad+'건은 등록하지 못했습니다.':'')+(r.old?' 지난 모집 때 보낸 신청 '+r.old+'건은 건너뛰었습니다.':'');
+  return {ok,rok,rdup,bad,skip,old,cx};}
+const ingestMsg=r=>[r.ok?'신청 '+r.ok+'명':'',r.rok?'경기 결과 '+r.rok+'건':''].filter(Boolean).join(', ')+(r.ok||r.rok?'을 등록했습니다.':'')+(r.cx?' 신청 취소 '+r.cx+'명을 반영했습니다.':'')+(r.rok?' 결과는 곧 자동으로 기록되고, 문제가 있으면 “확인이 필요한 리플레이”에 나옵니다.':'')+(r.rdup?' 이미 들어온 결과 '+r.rdup+'건은 건너뛰었습니다.':'')+(r.skip?' 팀이 편성되지 않았거나 지워진 내전의 결과 '+r.skip+'건은 받지 않았습니다.':'')+(r.bad?' '+r.bad+'건은 등록하지 못했습니다.':'')+(r.old?' 지난 모집 때 보낸 신청 '+r.old+'건은 건너뛰었습니다.':'');
 /* 구글 폼 응답 자동 가져오기: 주인·편집자 화면이 열려 있는 동안 1분마다 시트를 읽어 새 줄만 등록 */
 let GFN=null,GFREADY=false,gfBusy=false,gfT=null;
 function gfSay(t){const el=document.getElementById('gfst');if(el)el.textContent=t||'';}
@@ -3246,7 +3256,7 @@ async function gfPull(){
     const from=GFN==null?0:Math.min(GFN,rows.length),fresh=rows.slice(from).join('\n');
     let res=null;if(fresh.trim())res=await ingestCodes(fresh);
     if(rows.length!==GFN){GFN=rows.length;DB.doc('sgmeta/gf').set({n:rows.length,at:Date.now()}).catch(()=>{});}
-    gfSay('구글 폼 응답 '+rows.length+'건 · '+hm()+' 확인'+(res&&(res.ok||res.rok)?' · 새로 '+ingestMsg(res):''));}
+    gfSay('구글 폼 응답 '+rows.length+'건 · '+hm()+' 확인'+(res&&(res.ok||res.rok||res.cx)?' · 새로 '+ingestMsg(res):''));}
   catch(e){const c=e&&e.code;gfSay(c==='not_granted'||c==='consent_required'||c==='server_not_connected'?'구글 폼 응답을 읽으려면 Google Sheets 연결을 허용해 주세요.':'구글 폼 응답을 읽지 못했습니다'+(c?' ('+c+')':'')+'. 1분 뒤 다시 시도합니다.');}
   finally{gfBusy=false;}}
 function gfLoop(){clearTimeout(gfT);gfPull();gfT=setTimeout(gfLoop,document.hidden?60000:10000);}
@@ -3422,7 +3432,17 @@ async function sgAuto(){
 /* 로그인 없는 신청: 사람이 읽는 줄 + 기계용 #S1:코드 (base64url JSON) */
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return JSON.parse(decodeURIComponent(escape(atob(t))));};
-function suCode(o){const S=suInfo();return '[내전 신청] '+(S.title||'다음 내전')+'\n이름: '+o.n+(o.g?' ('+o.g+')':'')+' · 라인: '+sgLines(o)+(o.t?' · 티어: '+o.t:'')+' · 시간: '+hName(o.h)+' · 방식: '+mName(o.m)+(o.p&&o.m!=='1'?' ('+pName(o.p)+')':'')+(o.f?' · 라인 고정':'')+(o.memo?'\n메모: '+o.memo:'')+'\n#S1:'+b64e({v:1,ev:S.ev,n:o.n,g:o.g,t:o.t,r1:o.r1,r2:o.r2,h:o.h,m:o.m,p:o.p||'',f:o.f?1:0,memo:o.memo,at:Date.now()});}
+function suCode(o){const S=suInfo();return '[내전 신청] '+(S.title||'다음 내전')+'\n이름: '+o.n+(o.g?' ('+o.g+')':'')+' · 라인: '+sgLines(o)+(o.t?' · 티어: '+o.t:'')+' · 시간: '+hName(o.h)+' · 방식: '+mName(o.m)+(o.p&&o.m!=='1'?' ('+pName(o.p)+')':'')+(o.f?' · 라인 고정':'')+(o.memo?'\n메모: '+o.memo:'')+'\n#S1:'+b64e({v:1,ev:S.ev,n:o.n,g:o.g,t:o.t,r1:o.r1,r2:o.r2,h:o.h,m:o.m,p:o.p||'',f:o.f?1:0,memo:o.memo,k:suKey(),at:Date.now()});}
+/* 로그인 없는 신청 취소: #C1 코드(신청 때 보낸 기기 키 k 를 같이 보내 다른 사람이 취소하지 못하게) */
+function cxCode(o){const S=suInfo();return '[내전 신청 취소] '+(S.title||'다음 내전')+'\n이름: '+o.n+(o.g?' ('+o.g+')':'')+'\n#C1:'+b64e({v:1,ev:o.ev||S.ev,n:o.n,g:o.g||'',k:suKey(),at:Date.now()});}
+function cxParse(txt){const out=[];(String(txt||'').match(/#C1:[A-Za-z0-9_-]+/g)||[]).forEach(m=>{try{const o=b64d(m.slice(4));if(o&&o.n)out.push({ev:String(o.ev||''),n:String(o.n).slice(0,20),g:String(o.g||'').slice(0,40),k:String(o.k||'').slice(0,40),at:+o.at||0});}catch(_){}});return out;}
+/* 이 기기에서 보낸 내 신청(공개 화면) */
+function suKey(){try{let k=localStorage.getItem('lol-suk');if(!k){k=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem('lol-suk',k);}return k;}catch(_){return '';}}
+function suLocal(){try{const o=JSON.parse(localStorage.getItem('lol-mysu')||'null');return o&&o.n&&o.ev===suInfo().ev?o:null;}catch(_){return null;}}
+function suLocalSet(o){try{if(o)localStorage.setItem('lol-mysu',JSON.stringify(o));else localStorage.removeItem('lol-mysu');}catch(_){}}
+/* 이미 팀이 짜인 방(끝나지 않은)에 들어가 있는지 */
+function suInRoom(M){const q=((SNAP&&SNAP.sl)||[]).find(x=>nid(x.n)===nid(M.n)),ns=[M.n,q&&q.q].filter(Boolean).map(nid);
+  return ((SNAP&&SNAP.rooms)||[]).some(r=>!r.end&&(+r.t||0)>=(+M.at||0)-6e5&&r.pick&&(r.pick.L||[]).some(x=>ns.includes(nid(x[0]))||ns.includes(nid(x[4]))));}
 function sgParse(txt){const out=[];(String(txt||'').match(/#S1:[A-Za-z0-9_-]+/g)||[]).forEach(m=>{try{const o=b64d(m.slice(4));if(o&&o.n&&o.r1)out.push(o);}catch(_){}});return out;}
 function rcParse(txt){const out=[];(String(txt||'').match(/#R1:[A-Za-z0-9_-]+/g)||[]).forEach(m=>{try{const o=b64d(m.slice(4));
   if(o&&o.rid&&Array.isArray(o.ps)&&o.ps.length===10)out.push({rid:String(o.rid).slice(0,40),t:+o.t||Date.now(),room:o.room||null,file:String(o.file||'').slice(0,80),len:+o.len||0,end:+o.end||0,
@@ -3458,11 +3478,15 @@ async function suInit(){
     if(X.db){try{const m=await X.db.doc('sgmeta/info').get();if(m&&m.exists){const d=cl(m.data());if(d&&d.ev)SULIVE={ev:d.ev,title:d.title||'',open:d.open!==false};}}catch(_){}}
     if(X.db&&X.id){try{const c=await X.db.doc('signup/'+X.id).get();SUX.mine=c&&c.exists?cl(c.data()):null;}catch(_){}}
   }catch(_){}
+  if(!(SUX.db&&SUX.id))SUX.mine=suLocal();
   SUX.ready=true;const el=document.getElementById('hxsu');if(el&&!(el.querySelector('.hx-sup')||{}).hidden)return;drawSu();}
-function drawSu(){const el=document.getElementById('hxsu');if(!el)return;const S=suInfo(),M=SUX.mine&&SUX.mine.ev===S.ev&&SUX.mine.n?SUX.mine:null;
+function drawSu(){const el=document.getElementById('hxsu');if(!el)return;const S=suInfo(),pub=!(SUX.db&&SUX.id);let M=SUX.mine&&SUX.mine.ev===S.ev&&SUX.mine.n?SUX.mine:null;
+  /* 공개 화면: 이 기기 기록이 있어도 신청자 목록에서 빠졌으면(운영진이 지움 등) 보이지 않음 */
+  if(pub&&M&&Date.now()-(+M.at||0)>12e4&&!suList().some(x=>nid(x.n)===nid(M.n)))M=null;
+  const inRm=pub&&M&&suInRoom(M);
   const head='<div class="hx-suh"><div class="hx-tt"><span class="hx-eb">내전 신청</span><h2>'+esc(S.title||'다음 내전')+'</h2></div><span class="hx-mode'+(S.open?' on':'')+'">'+(S.open?'모집 중':'마감')+'</span></div>';
   let body;
-  if(M)body='<div class="hx-sud"><span class="hx-suok">신청 완료</span><span class="hx-sui"><b>'+esc(M.n)+'</b>'+(M.g?'<small>'+esc(M.g)+'</small>':'')+' · '+esc(sgLines(M)||'-')+(M.t?' · '+esc(M.t):'')+(M.memo?'<br><small style="margin:0">'+esc(M.memo)+'</small>':'')+'</span>'+(S.open?'<button class="hx-rpb" data-suedit>수정</button>':'')+'<button class="hx-rpb ghost" data-sucancel>신청 취소</button></div>';
+  if(M)body='<div class="hx-sud"><span class="hx-suok">신청 완료</span><span class="hx-sui"><b>'+esc(M.n)+'</b>'+(M.g?'<small>'+esc(M.g)+'</small>':'')+' · '+esc(sgLines(M)||'-')+(M.t?' · '+esc(M.t):'')+(M.memo?'<br><small style="margin:0">'+esc(M.memo)+'</small>':'')+'</span>'+(S.open&&!inRm?'<button class="hx-rpb" data-suedit>수정</button>':'')+(inRm?'<span class="hx-rpn">팀이 이미 짜였어요. 빠지려면 운영진에게 말해 주세요.</span>':'<button class="hx-rpb ghost" data-sucancel>신청 취소</button>')+'</div>';
   else if(!S.open)body='<div class="hx-sud"><span class="hx-rpn">모집이 마감되었습니다. 다음 모집을 기다려 주세요.</span></div>';
   else body='<div class="hx-sud"><button class="hx-rpb" data-suopen>신청하기</button><span class="hx-rpn">이름, 시작 시간, 경기 방식, 라인을 고르고 “신청하기”를 누르면 바로 신청됩니다(티어·라인 고정은 선택).</span></div>';
   el.innerHTML=head+body+'<div class="hx-rpp hx-sup" hidden></div><div class="hx-rpm" data-sum></div>'+suListHtml();}
@@ -3471,13 +3495,16 @@ function drawSu(){const el=document.getElementById('hxsu');if(!el)return;const S
 const psuId=o=>'c-'+sgHash(nid(o.g)||nid(o.n));
 let PSU=[],psuOn=false,psuRT=null;
 function psuPut(txt){if(typeof firebase==='undefined')return;const S=suInfo();
+  cxParse(txt).forEach(o=>{if(o.ev&&o.ev!==S.ev)return;const id=psuId(o),e={ev:o.ev||S.ev,n:o.n,x:1,at:o.at||Date.now()};
+    PSU=PSU.filter(x=>x._id!==id).concat([Object.assign({_id:id},e)]);psuDraw();
+    firebase.firestore().doc('pubsu/'+id).set({j:JSON.stringify(e),t:firebase.firestore.FieldValue.serverTimestamp()}).catch(err=>console.warn('pubsu',err&&err.code));});
   sgParse(txt).forEach(o=>{if(o.ev&&o.ev!==S.ev)return;
     const e={ev:o.ev||S.ev,n:String(o.n).slice(0,20),l:sgLines({r1:o.r1,r2:r2Clean(o.r2,o.r1)}),t:String(o.t||'').slice(0,20),h:hClean(o.h)||'any',m:mOk(o.m)?o.m:'any',p:pOk(o.p)?o.p:'any',f:o.f?1:0,at:+o.at||Date.now()};
     PSU=PSU.filter(x=>x._id!==psuId(o)).concat([Object.assign({_id:psuId(o)},e)]);psuDraw();
     firebase.firestore().doc('pubsu/'+psuId(o)).set({j:JSON.stringify(e),t:firebase.firestore.FieldValue.serverTimestamp()}).catch(err=>console.warn('pubsu',err&&err.code));});}
 window.addEventListener('fb-inbox',e=>{if(SNAPMODE)psuPut(e.detail);});
 /* 저장본 신청자 + 아직 저장본에 안 들어간 신청(같은 이름이면 새 내용으로 바꿈) */
-function suList(){const S=suInfo(),L=((SNAP&&SNAP.sl)||[]).slice(),P=PSU.filter(x=>x&&x.ev===S.ev&&x.n).sort((a,b)=>(a.at||0)-(b.at||0));if(!P.length)return L;
+function suList(){const S=suInfo(),P0=PSU.filter(x=>x&&x.ev===S.ev&&x.n),X=new Set(P0.filter(x=>x.x).map(x=>nid(x.n))),L=((SNAP&&SNAP.sl)||[]).filter(x=>!X.has(nid(x.n))),P=P0.filter(x=>!x.x).sort((a,b)=>(a.at||0)-(b.at||0));if(!P.length)return L;
   const used=new Set(),out=L.map(x=>{const y=P.find(p=>nid(p.n)===nid(x.n));if(!y)return x;used.add(y);return Object.assign({},x,y);});
   return out.concat(P.filter(p=>!used.has(p)).map(p=>Object.assign({q:''},p)));}
 function psuDraw(){const x=document.querySelector('#hxsu .hx-sl');if(x)x.outerHTML=suListHtml();}
@@ -3517,7 +3544,7 @@ function suVal(pane){const F=pane._F||{},val=k=>String((pane.querySelector('[dat
   const err=!suInfo().open?'모집이 마감되었습니다.':!o.g||gBad?(!gn0?'라이엇 닉네임을 적어 주세요.':'라이엇 태그(# 뒤)를 적어 주세요.'):!o.n?'이름을 적어 주세요.':tBad?'티어를 “다이아2”, “골드4”, “마스터 300”처럼 적어 주세요.':!o.h?'내전 시작 시간을 골라 주세요.':!o.m?'희망 경기 방식을 골라 주세요.':(o.m==='3'||o.m==='5')&&!o.p?'피어리스 여부를 골라 주세요.':!o.r1?'주 라인을 골라 주세요.':gBad?'라이엇 ID는 “이름#태그” 형식으로 적어 주세요.':'';
   return {o,err,gBad,tBad};}
 function suHref(pane){const a=pane.querySelector('a[data-susub]');if(!a)return;const v=suVal(pane);a.href=v.err?'#':gfUrl(suCode(v.o));}
-async function suClick(e){const b=e.target.closest&&e.target.closest('button,a[data-susub]');if(!b||!b.closest('#hxsu'))return;
+async function suClick(e){const b=e.target.closest&&e.target.closest('button,a[data-susub],a[data-sucancel]');if(!b||!b.closest('#hxsu'))return;
   const el=document.getElementById('hxsu'),pane=el.querySelector('.hx-sup');
   if(b.dataset.sv!==undefined){const w=b.closest('[data-sk]');if(!w||!pane._F)return;
     if(w.dataset.sk==='r2'){let cur=String(pane._F.r2||'').split('|').filter(Boolean);const v=b.dataset.sv;if(!v)cur=[];else if(cur.includes(v))cur=cur.filter(x=>x!==v);else cur=v==='전라인'?['전라인']:cur.filter(x=>x!=='전라인').concat([v]);pane._F.r2=cur.join('|');
@@ -3533,6 +3560,11 @@ async function suClick(e){const b=e.target.closest&&e.target.closest('button,a[d
     try{await navigator.clipboard.writeText(ta.value);ok=true;}catch(_){try{ta.focus();ta.select();ok=document.execCommand('copy');}catch(__){}}
     if(!ok){ta.focus();ta.select();}m.className='hx-rpm'+(ok?' ok':'');m.textContent=ok?'복사했습니다. 카톡방에 붙여 넣어 주세요.':'자동 복사가 막혀 있어요. 선택된 글자를 길게 눌러 복사해 주세요.';return;}
   if(b.dataset.sux!==undefined){pane.hidden=true;pane.innerHTML='';pane._F=null;return;}
+  if(b.dataset.sucancel!==undefined&&!(SUX.db&&SUX.id)){const M=SUX.mine;if(!M)return;
+    /* 공개 화면: 처음 누르면 취소 링크로 바꾸고, 그 링크를 누르면 접수함으로 #C1 을 보낸다(shim 이 가로챔) */
+    if(b.tagName!=='A'){const a=document.createElement('a');a.className=b.className;a.dataset.sucancel='';a.href=gfUrl(cxCode(M));a.target='_blank';a.rel='noopener';a.setAttribute('role','button');a.textContent='한 번 더 누르면 취소';
+      b.replaceWith(a);setTimeout(()=>{if(a.isConnected)a.replaceWith(b);},5000);return;}
+    const nm=M.n;suLocalSet(null);setTimeout(()=>{SUX.mine=null;drawSu();suSay(nm+' 님 신청 취소를 보냈어요. 신청자 목록에서 바로 빠져요.','ok');},400);return;}
   if(b.dataset.sucancel!==undefined){
     if(!b.dataset.arm){b.dataset.arm='1';b.textContent='한 번 더 누르면 취소';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='신청 취소';}},5000);return;}
     b.disabled=true;
@@ -3544,7 +3576,7 @@ async function suClick(e){const b=e.target.closest&&e.target.closest('button,a[d
   if(b.dataset.susub!==undefined&&pane._F){const m=pane.querySelector('.hx-rpm'),V=suVal(pane),o=V.o;
     pane.querySelector('[data-sf="n"]').classList.toggle('cebad',!o.n);{const gb=V.gBad||!o.g,gn=pane.querySelector('[data-sf="gn"]'),gt=pane.querySelector('[data-sf="gt"]');gn.classList.toggle('cebad',gb&&!String(gn.value).split('#')[0].trim());gt.classList.toggle('cebad',gb&&!!String(gn.value).split('#')[0].trim());}pane.querySelector('[data-sf="t"]').classList.toggle('cebad',V.tBad);
     if(V.err){e.preventDefault();m.className='hx-rpm bad';m.textContent=V.err;return;}
-    if(b.tagName==='A'){b.href=gfUrl(suCode(o));const nm=o.n;setTimeout(()=>{pane.hidden=true;pane.innerHTML='';pane._F=null;suSay(nm+' 님 신청을 보냈어요. 아래 신청자 목록에 바로 나와요. 10명이 모이면 팀이 자동으로 짜여 이 화면에 나옵니다.','ok');},400);return;}
+    if(b.tagName==='A'){b.href=gfUrl(suCode(o));const nm=o.n,mine=Object.assign({},o,{ev:suInfo().ev,at:(SUX.mine&&nid(SUX.mine.n)===nid(o.n)&&SUX.mine.at)||Date.now()});suLocalSet(mine);setTimeout(()=>{SUX.mine=mine;drawSu();pane.hidden=true;pane.innerHTML='';pane._F=null;suSay(nm+' 님 신청을 보냈어요. 아래 신청자 목록에 바로 나와요. 10명이 모이면 팀이 자동으로 짜여 이 화면에 나옵니다.','ok');},400);return;}
     b.disabled=true;m.className='hx-rpm';m.textContent='신청하는 중…';
     try{const X=await suConn();
       if(!X.db||!X.id){const S0=suInfo();if(!S0.open){b.disabled=false;m.className='hx-rpm bad';m.textContent='모집이 마감되었습니다.';return;}pane.innerHTML=codeBox('이 페이지에 바로 저장할 수 없는 계정이라 등록되지 않았어요.','신청',suCode(o),'data-sux');return;}
