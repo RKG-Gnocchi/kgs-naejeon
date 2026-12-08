@@ -492,6 +492,23 @@ body.snap .banrow input.cebad{border-color:#b8323f;background:#fbe7e9}
 .hx-rpm{font-size:13.5px;margin-top:10px;color:#5b616b}.hx-rpm.bad{color:#b8323f}.hx-rpm.ok{color:#0f5c39;margin-top:0}
 body.snap .cbox{background:#fffffe;border-color:#e4e2dc;color:#2a2e35}body.snap .copt:hover,body.snap .copt.on{background:#e4eefb;color:#fff}
 @media (max-width:640px){.hx-rpg{grid-template-columns:1fr}}
+/* 포인트 스티커 */
+/* 색은 어두운 화면 자동 변환에서 빼려고 data-theme 이 들어간 선택자에 둠 */
+.stk:not([data-theme]){border:4px solid #fff;background:radial-gradient(circle at 32% 28%,#fff6c2 0,#ffd84d 38%,#f5a400 100%);color:#5a3a00;box-shadow:0 6px 18px rgba(0,0,0,.22),inset 0 -3px 0 rgba(0,0,0,.08)}
+.stk:not([data-theme])::after{background:linear-gradient(135deg,transparent 50%,#e9e4d4 50%)}
+.stk{position:fixed;z-index:9000;width:76px;height:76px;border-radius:50%;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:inherit;padding:0;transform:rotate(-9deg);animation:stkf 2.6s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+.stk b{font-size:26px;line-height:1;font-weight:900;letter-spacing:-.02em}.stk small{font-size:11px;font-weight:700;margin-top:2px}
+.stk:hover{filter:brightness(1.05)}.stk:focus-visible{outline:3px solid #23272e;outline-offset:3px}
+.stk::after{content:'';position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:0 0 50% 0;opacity:.9}
+@keyframes stkf{0%,100%{transform:translateY(0) rotate(-9deg)}50%{transform:translateY(-7px) rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.stk{animation:none}}
+.stkp{position:fixed;z-index:9001;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px,calc(100vw - 24px));
+  background:#fffffe;color:#2a2e35;border:1px solid #e4e2dc;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:18px 18px 14px}
+.stkp h3{margin:0 0 6px;font-size:16px;color:#16191e}.stkp p{margin:0 0 10px;font-size:13.5px;color:#5b616b;line-height:1.5}
+.stkp .to-fr{display:flex;gap:8px;margin-bottom:8px}.stkp select,.stkp input{flex:1;min-width:0;font:inherit;font-size:14px;padding:9px 10px;border:1px solid #e4e2dc;border-radius:10px;background:#f6f5f1;color:#2a2e35}
+.stkp .stk-m{min-height:1.2em;margin:4px 0 0}.stkp .stk-m.bad{color:#b8323f}.stkp .stk-m.ok{color:#0f5c39;font-weight:700}
+.stkp .hx-rpa{justify-content:flex-end;margin-top:10px}
 .hx-win{display:flex;align-items:center;gap:10px;margin-bottom:14px}.hx-win span{font-size:13.5px;color:#5b616b;margin-right:4px}
 .hx-win button{font:inherit;font-size:14px;font-weight:700;padding:8px 20px;border:1px solid #e4e2dc;background:transparent;color:#2a2e35;cursor:pointer}
 .hx-win button.b.on{background:#e4eefb;border-color:#1f5fbf;color:#fff}.hx-win button.r.on{background:#fbe7e9;border-color:#b8323f;color:#fff}
@@ -1845,7 +1862,7 @@ function autoPubTick(){apAT=null;AUTOPUB=0;if(pubBusy){schedulePub(3000);return;
 function pubMsg(t){['pubmsg','sgpubmsg'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=t||'';});}
 async function autoPublish(force){
   if(pubBusy||SNAPMODE||!DB||!OWNER)return;
-  if(!SGREADY||!PUBREADY||!SGLREADY||!ROOMSREADY||!TOTOREADY){schedulePub(3000);return;}
+  if(!SGREADY||!PUBREADY||!SGLREADY||!ROOMSREADY||!TOTOREADY||!(STKREADY||STKERR)){schedulePub(3000);return;}
   const SR=snapRooms(),key=sgHash(snapKey(SR,ICONS,snapSu(),snapSl(),snapRv(SR))+JSON.stringify(sgSnap())+JSON.stringify(ttSnap())+JSON.stringify(totoSnap())+relKey()+'|code:'+(typeof SRC==='string'?SRC.length:0)),bt=document.getElementById('pubnow');
   /* 반영 안 된 변경이 생기면 5초 뒤 자동 반영(버튼으로 즉시 반영도 가능) */
   if(!force){const dirty=key!==PUBKEY;if(bt){bt.classList.toggle('go',dirty);bt.textContent=dirty?'공개 화면 지금 갱신 (반영 안 된 변경 있음)':'공개 화면 지금 갱신';}
@@ -2568,6 +2585,10 @@ const totoResetTxt=()=>'1달 단위로 포인트 리셋됨 · 매달 1일 0시(�
 const totoWinTxt=()=>'단판 '+TOTO.winb[1]+'P · 3판 2선승 '+TOTO.winb[3]+'P · 5판 3선승 '+TOTO.winb[5]+'P';
 const TOTO={start:Date.UTC(2026,11,3,15),base:1000,day:100,win:20*6e4,lead:0,play:300,winb:{1:100,3:500,5:2000},min:10,voidAfter:3*864e5};
 let ROOMSREADY=false,TOTOB={},TOTOREADY=false,TOTOC=null,RARC={},RARCREADY=false;
+/* 포인트 스티커: 공개 화면을 열 때 10% 확률로 스티커가 뜨고, 누르면 토토 포인트 31P(이름·날짜로 정해지는 5% 확률로 310P). 1인당 하루(한국 시각) 한 번.
+   공개 화면 → 접수함(#K1, 이름+라이엇 태그) → 주인 화면이 meta/totostk 에 저장 → 토토 계산에 더함 */
+const STK={from:Date.UTC(2026,11,7,16),p:0.1,v:31,big:310,bigN:20};let TOTOSK={},STKREADY=false,STKERR=false;
+const stkVal=(n,d)=>{let h=parseInt(sgHash(nid(n)+'|'+d+'|stk'),36)>>>0;h^=h>>>16;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;h=Math.imul(h,0xc2b2ae35)>>>0;h^=h>>>16;return (h>>>0)%STK.bigN===0?STK.big:STK.v;};
 const toDay=t=>new Date(t+9*36e5).toISOString().slice(0,10);
 const toHM=t=>{const k=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0');return (k.getUTCMonth()+1)+'/'+k.getUTCDate()+' '+p(k.getUTCHours())+':'+p(k.getUTCMinutes());};
 const toNum=n=>(+n||0).toLocaleString('ko-KR');
@@ -2597,10 +2618,17 @@ function totoForm(vals){if(!OWNER||!DB||!TOTOREADY||!ROOMSREADY||SNAPMODE)return
   if(!Object.keys(add).length)return;TOTOB=Object.assign({},TOTOB,add);TOTOC=null;
   DB.doc('meta/toto').set({b:TOTOB}).catch(()=>{});try{totoDraw();}catch(_){}schedulePub(1500);}
 
+function stkForm(vals){if(!OWNER||!DB||!STKREADY||SNAPMODE)return;const add={},seen=new Set(Object.values(TOTOSK).map(o=>nid(o.n)+'|'+o.d));
+  (vals||[]).forEach(x=>{const txt=String((x&&x[1])||''),mm=txt.match(/#K1:([A-Za-z0-9_-]+)/);if(!mm)return;const id='k'+sgHash(mm[1]);if(TOTOSK[id]||add[id])return;
+    let o=null;try{o=b64d(mm[1]);}catch(_){}if(!o||!o.n)return;const t=sheetT(x&&x[0])||0;if(!t||t<STK.from)return;
+    const q=pd(String(o.n).trim());if(!q)return;const gt=String(q.g||'').split('#')[1]||'';if(!gt||nid(gt)!==nid(String(o.tag||'').replace(/^#/,'')))return;
+    const n=String(q.n).trim(),d0=String(o.d||''),d=(d0===toDay(t)||d0===toDay(t-6e5))?d0:toDay(t),k=nid(n)+'|'+d;if(seen.has(k))return;seen.add(k);add[id]={n,t,d,v:stkVal(n,d)};});
+  if(!Object.keys(add).length)return;TOTOSK=Object.assign({},TOTOSK,add);TOTOC=null;
+  DB.doc('meta/totostk').set({k:TOTOSK}).catch(()=>{});try{totoDraw();}catch(_){}schedulePub(1500);}
 /* 장부 계산: 시작 1000P + 내전 열린 날마다 100P, 베팅은 접수 시각 순서로 검사, 결과가 나오면 걸린 포인트 비율로 정산 */
 function totoCalc(){
   const gl=(games||[]).filter(g=>g&&g.room&&(g.w||[]).length).slice().sort((a,b)=>(a.t||0)-(b.t||0));
-  const sig=Object.keys(TOTOB).length+'|'+JSON.stringify(TOTOB).length+'|'+gl.length+'|'+(gl.length?gl[gl.length-1].t:0)+'|'+(rooms||[]).map(r=>r.id+':'+(r.pickAt||0)).join(',')+'|'+toDay(Date.now());
+  const sig=Object.keys(TOTOB).length+'|'+JSON.stringify(TOTOB).length+'|'+gl.length+'|'+(gl.length?gl[gl.length-1].t:0)+'|'+(rooms||[]).map(r=>r.id+':'+(r.pickAt||0)).join(',')+'|'+toDay(Date.now())+'|'+Object.keys(TOTOSK).length;
   if(TOTOC&&TOTOC.sig===sig)return TOTOC;
   const now=Date.now(),D=new Set();
   (games||[]).forEach(g=>{if((g.t||0)>=TOTO.start)D.add(toDay(g.t));});(rooms||[]).forEach(r=>{const t=+r.pickAt||0;if(r.pick&&t>=TOTO.start)D.add(toDay(t));});
@@ -2620,6 +2648,7 @@ function totoCalc(){
     K[rk]={room:b.room,pa:b.pa,dl:dlOf(b),rn:b.rn,m:b.m,A:b.A,B:b.B,res:r,L:[],done:false};
     if(r)ev.push({t:r.t,k:2,rk});else if((cp&&cp>b.pa)||now-b.pa>TOTO.voidAfter)ev.push({t:cp>b.pa?cp:Math.max(b.pa+TOTO.voidAfter,dlOf(b)),k:3,rk});});
   bets.forEach(b=>ev.push({t:b.t,k:1,b}));
+  Object.values(TOTOSK).forEach(x=>{if(x&&x.n&&+x.t>=STK.from)ev.push({t:+x.t,k:5,n:x.n,v:+x.v||0});});
   /* 출전 보너스: 내전마다 뛴 사람 전원 +300P(첫 경기 기록 시각), 이긴 팀 +단판 100P·3판 2선승 500P·5판 3선승 2000P(승부가 난 경기 시각, 시점별 금액은 totoWinB). 단판은 경기마다, 3판 2선승·5판 3선승은 방 하나가 내전 하나 */
   {const seen={},won={},wc={};(games||[]).filter(g=>g&&(g.t||0)>=TOTO.start&&(g.w||[]).length).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(g=>{const ser=g.room&&isSer(+g.m||1),key=ser?g.room:('g'+(g.id||g.t));
     const nm=a=>(a||[]).map(x=>String(x||'').trim()).filter(Boolean);
@@ -2632,6 +2661,7 @@ function totoCalc(){
     if(e.k===-1){G=0;Object.keys(dl).forEach(n=>{dl[n]=0;});Object.values(st).forEach(s=>{s.gwm=0;});return;}
     if(e.k===0){G+=TOTO.day;return;}
     if(e.k===4){dl[e.n]=(dl[e.n]||0)+e.v;PB[e.n]=(PB[e.n]||0)+e.v;return;}
+    if(e.k===5){dl[e.n]=(dl[e.n]||0)+e.v;return;}
     if(e.k===1){const b=e.b,n=b.n,bad=why=>inv.push({n,rn:b.rn||'',s:b.s,p:b.p,t:b.t,why});
       if(b.x)return bad(b.x);if(b.t<b.pa)return bad('팀 확정 전 접수');if(b.t>dlOf(b))return bad('마감 후 접수');
       const rk=b.room+'@'+b.pa,R=K[rk];if(!R||R.done)return bad('결과 확정 후 접수');
@@ -2658,7 +2688,8 @@ function totoSnap(){if(!TOTOREADY)return null;const C=totoCalc(),r={};
   Object.values(C.K).filter(R=>R.L.length&&Date.now()-R.pa<=7*864e5&&!r[R.room]).sort((a,b)=>b.pa-a.pa).forEach(R=>{if(r[R.room])return;const o={dl:R.dl,n:R.rn||'내전',A:R.A||[],B:R.B||[],t:R.pa};
     R.L.forEach(y=>{o[y.s]=(o[y.s]||0)+y.p;o['n'+y.s]=(o['n'+y.s]||0)+1;});if(R.res&&R.out==='done')o.w=R.res.w;if(R.out==='back'||R.out==='void')o.v=1;r[R.room]=o;});
   const AB=Object.assign({},C.xb,C.bal),lb=Object.keys(AB).map(n=>{const s=C.st[n]||{c:0,w:0,pf:0};return [n,AB[n],s.c,s.w,s.pf];}).sort((a,b)=>b[1]-a[1]||b[3]-a[3]);
-  return {g:C.g,r,lb,x:C.xb};}
+  const td=toDay(Date.now()),sk=Object.values(TOTOSK).filter(x=>x&&x.d===td).map(x=>x.n);
+  return Object.assign({g:C.g,r,lb,x:C.xb},sk.length?{sk}:{});}
 
 /* 주인 화면: 내전 방 탭 아래 토토 현황 */
 function totoDraw(){if(SNAPMODE)return;const box=document.getElementById('totoadm');if(!box)return;
@@ -2709,10 +2740,41 @@ document.addEventListener('click',e=>{const t=e.target,f=t.closest&&t.closest('.
   const a=t.closest('[data-tosend]');if(!a)return;const v=totoCheck(f);
   if(v.err){e.preventDefault();m.className='to-m bad';m.textContent=v.err;return;}
   a.href=v.url;setTimeout(()=>{if(f.isConnected){m.className='to-m ok';m.textContent='베팅을 보냈어요! 새 탭에 완료 화면이 떴다면 접수 끝이에요. 운영진 화면이 확인하면 이 화면의 걸린 포인트에 반영돼요.';f._at=0;}},400);});
+/* 포인트 스티커(공개 화면): 열 때 10% 확률로 화면 어딘가에 뜸. 누르면 이름·라이엇 태그를 넣고 받기 → 접수함(#K1) */
+function stkShow(force){if(!SNAPMODE||document.getElementById('stk'))return;const T=SNAP&&SNAP.to;if(!T)return;const td=toDay(Date.now());
+  let done='';try{done=localStorage.getItem('stkd')||'';}catch(_){}if(!force&&(done===td||Math.random()>=STK.p))return;
+  const b=document.createElement('button');b.type='button';b.id='stk';b.className='stk';b.setAttribute('aria-label','포인트 스티커 받기');b.innerHTML='<b>P</b><small>스티커</small>';
+  const vw=Math.max(320,window.innerWidth),vh=Math.max(400,window.innerHeight);b.style.left=Math.round(12+Math.random()*(vw-100))+'px';b.style.top=Math.round(90+Math.random()*(vh-200))+'px';
+  document.body.appendChild(b);}
+function stkPanel(){if(document.getElementById('stkp'))return;const P=(typeof bdP==='function'?bdP():[]).slice().sort((a,b)=>String(a.n).localeCompare(String(b.n),'ko'));
+  const d=document.createElement('div');d.id='stkp';d.className='stkp';d.setAttribute('role','dialog');d.setAttribute('aria-label','포인트 스티커');
+  d.innerHTML='<h3>포인트 스티커를 찾았어요!</h3><p>이름과 라이엇 태그를 넣고 받으면 내전 토토 포인트 '+STK.v+'P가 들어가요. 운이 좋으면(5%) '+STK.big+'P! 한 사람당 하루 한 번이에요.</p>'+
+    '<div class="to-fr"><select data-skn aria-label="내 이름"><option value="">내 이름 고르기</option>'+P.map(p=>'<option>'+esc(p.n)+'</option>').join('')+'</select>'+
+    '<input data-sktag placeholder="라이엇 태그 (# 뒤)" aria-label="라이엇 태그" autocomplete="off"></div><p class="stk-m" data-skm></p>'+
+    '<div class="hx-rpa"><button type="button" data-skx>닫기</button><a class="hx-go hx-link" href="#" target="_blank" rel="noopener" data-sksend>받기</a></div>';
+  document.body.appendChild(d);const sel=d.querySelector('[data-skn]');if(sel)sel.focus();}
+function stkCheck(d){const n=(d.querySelector('[data-skn]')||{}).value||'',tag=String((d.querySelector('[data-sktag]')||{}).value||'').trim().replace(/^#/,''),T=SNAP&&SNAP.to;
+  if(!n)return {err:'이름을 골라 주세요.'};const q=(typeof bdP==='function'?bdP():[]).find(x=>x.n===n),gt=String((q&&q.g)||'').split('#')[1]||'';
+  if(!gt)return {err:'참가자 풀에 라이엇 ID가 없어 받을 수 없어요. 운영진에게 알려 주세요.'};
+  if(!tag)return {err:'라이엇 ID의 # 뒤 태그를 적어 주세요.'};if(nid(tag)!==nid(gt))return {err:'태그가 참가자 풀에 등록된 라이엇 ID와 달라요.'};
+  if(T&&(T.sk||[]).some(x=>nid(x)===nid(n)))return {err:'오늘은 이미 스티커를 받았어요. 내일 또 찾아보세요!'};
+  const td=toDay(Date.now()),v=stkVal(n,td);
+  return {n,v,url:gfUrl('[포인트 스티커] '+n+' · '+v+'P\n#K1:'+b64e({v:1,n,tag,d:td,at:Date.now()}))};}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+  if(t.closest('#stk')){stkPanel();return;}
+  const d=t.closest('#stkp');if(!d)return;
+  if(t.closest('[data-skx]')){d.remove();return;}
+  const a=t.closest('[data-sksend]');if(!a)return;const m=d.querySelector('[data-skm]'),v=stkCheck(d);
+  if(v.err){e.preventDefault();m.className='stk-m bad';m.textContent=v.err;return;}
+  a.href=v.url;try{localStorage.setItem('stkd',toDay(Date.now()));}catch(_){}
+  setTimeout(()=>{const s=document.getElementById('stk');if(s)s.remove();if(!d.isConnected)return;
+    d.innerHTML='<h3>'+(v.v>=STK.big?'대박! '+v.v+'P 스티커예요!':v.v+'P 스티커를 받았어요!')+'</h3><p>'+esc(v.n)+' 님 토토 포인트에 '+v.v+'P가 들어가요. 운영진 화면이 확인하면 순위에 반영돼요.</p><div class="hx-rpa"><button type="button" data-skx>닫기</button></div>';},400);});
+document.addEventListener('input',e=>{const d=e.target.closest&&e.target.closest('#stkp');if(!d)return;const m=d.querySelector('[data-skm]');if(m){m.textContent='';m.className='stk-m';}});
+setTimeout(()=>{try{stkShow(/[?&]stk=1\b/.test(location.search));}catch(_){}},2000);
 function totoLb(){const T=SNAP&&SNAP.to,l=T&&T.lb;if(!l||!l.length)return '';
   return '<div class="to-lbw"><h2>토토 순위</h2><ol class="to-rk">'+
     l.map(x=>'<li><b>'+esc(x[0])+'</b><span>'+toNum(x[1])+'P</span><small>'+x[3]+'/'+x[2]+' 적중 · '+(x[4]>=0?'+':'')+toNum(x[4])+'</small></li>').join('')+'</ol>'+
-    '<span class="hx-rbn"><b>'+totoResetTxt()+'</b><br>매달 1일 '+TOTO.base+'P로 시작해 내전이 열린 날마다 '+TOTO.day+'P씩, 내전에 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 이긴 쪽은 걸린 포인트 전체를 건 비율대로 나눠 가져요. 베팅했거나 출전 포인트를 받은 사람이 모두 나와요. 둘 다 없는 사람은 기본 '+toNum(T.g)+'P예요.</span></div>';}
+    '<span class="hx-rbn"><b>'+totoResetTxt()+'</b><br>매달 1일 '+TOTO.base+'P로 시작해 내전이 열린 날마다 '+TOTO.day+'P씩, 내전에 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 공개 화면에 가끔 뜨는 포인트 스티커를 누르면 '+STK.v+'P(5% 확률로 '+STK.big+'P)를 받아요(하루 한 번). 이긴 쪽은 걸린 포인트 전체를 건 비율대로 나눠 가져요. 베팅했거나 출전 포인트를 받은 사람이 모두 나와요. 둘 다 없는 사람은 기본 '+toNum(T.g)+'P예요.</span></div>';}
 
 /* 토토 마감 시각이 지나면 공개 화면을 바로 갱신해 배당을 연다 */
 let TOTODL0=Date.now();setInterval(()=>{if(SNAPMODE||!OWNER||!TOTOREADY||!ROOMSREADY)return;const now=Date.now();let hit=false;(rooms||[]).forEach(r=>{if(!r.pick)return;const d=toDL(gsOf(r),+r.pickAt||+r.t||0);if(d>TOTODL0&&d<=now)hit=true;});TOTODL0=now;if(hit)setTimeout(()=>{try{autoPublish('reveal');}catch(_){}},2000);},15000);
@@ -3179,7 +3241,7 @@ async function gfPull(){
   try{const M=await claude.use('mcp');if(!M){gfSay('구글 폼 응답을 읽으려면 이 페이지에 Google Sheets 연결을 허용해 주세요.');return;}
     const r=await M.callTool('Google Sheets','get_values',{spreadsheetId:GSHEET,range:GRANGE});
     let pl=r&&r.payload;if(typeof pl==='string'){try{pl=JSON.parse(pl);}catch(_){pl=null;}}
-    const rows=((pl&&pl.values)||[]).map(x=>String((x&&x[1])||''));sgForm(rows);repForm(rows);suflForm(rows);try{totoForm((pl&&pl.values)||[]);}catch(_){}
+    const rows=((pl&&pl.values)||[]).map(x=>String((x&&x[1])||''));sgForm(rows);repForm(rows);suflForm(rows);try{totoForm((pl&&pl.values)||[]);}catch(_){}try{stkForm((pl&&pl.values)||[]);}catch(_){}
     const from=GFN==null?0:Math.min(GFN,rows.length),fresh=rows.slice(from).join('\n');
     let res=null;if(fresh.trim())res=await ingestCodes(fresh);
     if(rows.length!==GFN){GFN=rows.length;DB.doc('sgmeta/gf').set({n:rows.length,at:Date.now()}).catch(()=>{});}
@@ -3576,6 +3638,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   DB.doc('meta/base').onSnapshot(s=>{base=s.exists?(cl(s.data()).m||{}):{};sync();},()=>{});
   DB.doc('meta/rep').onSnapshot(s=>{REP=s.exists?(cl(s.data()).m||{}):{};REPAT=s.exists?(cl(s.data()).at||{}):{};REPREADY=true;try{drawProf();drawPGrid();}catch(_){}schedulePub(1500);},()=>{REPREADY=true;});
   (function totoListen(){DB.doc('meta/toto').onSnapshot(s=>{TOTOB=s.exists?(cl(s.data()).b||{}):{};TOTOREADY=true;TOTOC=null;try{totoDraw();}catch(_){}schedulePub(1500);},()=>{setTimeout(()=>{DB.doc('meta/toto').get().then(s=>{if(s&&s.exists){TOTOB=cl(s.data()).b||{};TOTOC=null;}TOTOREADY=true;try{totoDraw();}catch(_){}schedulePub(1500);}).catch(()=>{});totoListen();},15000);});})();
+  DB.doc('meta/totostk').onSnapshot(s=>{TOTOSK=s.exists?(cl(s.data()).k||{}):{};STKREADY=true;TOTOC=null;try{totoDraw();}catch(_){}schedulePub(1500);},()=>{STKERR=true;});
   DB.doc('meta/rarc').onSnapshot(s=>{RARC=s.exists?(cl(s.data()).m||{}):{};RARCREADY=true;TOTOC=null;try{totoDraw();}catch(_){}},()=>{RARCREADY=true;});
   DB.doc('meta/ttc').onSnapshot(s=>{TTCM=s.exists?(cl(s.data()).m||{}):{};TTC=null;try{drawProf();drawPGrid();}catch(_){}schedulePub(1500);},()=>{});
   DB.doc('meta/kal').onSnapshot(s=>{KAL=s.exists?(cl(s.data()).m||{}):{};KALREADY=true;kalRec();},()=>{KALREADY=true;});
