@@ -1823,7 +1823,7 @@ document.getElementById('ilist').addEventListener('click',e=>{const b=e.target.c
 const PH='__SN'+'AP__',PS='__SR'+'C__';
 const SKEL='<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const setSnap=S=>(S&&S.team)?{b:S.b||0,r:S.r||0,h:(S.hist||[]).map(x=>x.bw?1:0),c:(S.hist||[]).map(x=>x.c&&(x.c.b||[]).concat(x.c.r||[]).some(Boolean)?{b:x.c.b,r:x.c.r}:null)}:null;
-const snapRooms=()=>rooms.filter(r=>r.pick).map(r=>{const o={id:r.id,n:r.n||'',t:r.t,mode:r.mode||1,pick:r.pick};if(r.nb)o.nb=1;if(isSer(r.mode||1)){const ss=setSnap(r.set);if(ss)o.s=ss;}return o;}).sort((a,b)=>b.t-a.t);
+const snapRooms=()=>rooms.filter(r=>r.pick).map(r=>{const o={id:r.id,n:r.n||'',t:r.t,mode:r.mode||1,pick:r.pick};if(r.nb)o.nb=1;if(rmEnded(r))o.end=1;if(isSer(r.mode||1)){const ss=setSnap(r.set);if(ss)o.s=ss;}return o;}).sort((a,b)=>b.t-a.t);
 const snapKey=(a,ic,su,sl,rv)=>JSON.stringify([(a||[]).map(r=>[r.t,r.pick||null,r.s||null].concat(r.nb?[1]:[])),ic||{},su||null,sl||[]].concat(rv?[rv]:[]));
 const snapRv=rs=>{const rv=rvSnap(rs),rb=rbSnap(),tm=tmSnap(rs),tb=tbSnap(),en=enSnap(rs),eb=ebSnap();return Object.keys(rv).length||rb||Object.keys(tm).length||tb||Object.keys(en).length||eb?{rv,rb,tm,tb,en,eb}:null;};
 /* 공개 화면에 보여 줄 현재 모집 신청자: 이름·라인·티어만 (라이엇 ID·메모는 빼고) */
@@ -2081,7 +2081,7 @@ function snapMode(){
   const n=document.getElementById('snapnote');if(!n)return;n.hidden=false;n.className='';
   const rs=(SNAP&&SNAP.rooms||[]).filter(r=>Date.now()-r.t<=7*864e5),at=esc((SNAP&&SNAP.at)||'')+' 기준';
   const head=(title,chips)=>'<header class="hx-top"><div class="hx-tt"><span class="hx-eb">기사단 내전</span><h1>'+title+'</h1></div><div class="hx-meta">'+chips+'<span class="hx-at">'+at+'</span></div></header>';
-  n.innerHTML='<section class="hx-su" id="hxsu" aria-label="내전 신청"></section>'+(rs.length?rs.map(r=>{const S=r.s,done=setDone(S,r.mode);
+  const rl=rs.filter(r=>!r.end);n.innerHTML='<section class="hx-su" id="hxsu" aria-label="내전 신청"></section>'+(rl.length?rl.map(r=>{const S=r.s,done=setDone(S,r.mode);
       const mode='<span class="hx-mode">'+(isSer(r.mode)?serName(r.mode):'단판')+(r.nb?' · 노밴':'')+'</span>';
       const state=isSer(r.mode)?'<span class="hx-state">'+(!S?'1판 시작 전':done?(S.b>S.r?'블루':'레드')+' 승 · '+S.b+' : '+S.r:'블루 '+S.b+' : '+S.r+' 레드 · 진행 중')+'</span>':'';
       const gl=S&&S.h&&S.h.length?'<div class="hx-games">'+S.h.map((w,i)=>'<span class="'+(w?'b':'r')+'">'+(i+1)+'판 '+(w?'블루':'레드')+' 승</span>').join('')+'</div>':'';
@@ -2997,6 +2997,24 @@ async function sgMidCheck(){if(sgMidBusy||SNAPMODE||!DB||!CAN||!SGREADY)return;c
   try{sgHead();drawSignup();const t=document.getElementById('sgt');if(t)t.value='';}catch(_){}schedulePub(1500);
   }finally{sgMidBusy=false;}}
 setInterval(sgMidCheck,60000);
+/* 방 자동 종료: 팀이 확정된 방의 승부가 끝나면(단판 1판 기록, 3판 2선 2승, 5판 3선 3승) 그 방을 공개 화면 “이번 내전”에서 내리고,
+   그 방이 지금 모집에서 만든 방이면 새 모집을 연다(이전 신청은 “지난 모집 신청”으로). 방마다 한 번(팀 구성이 바뀌면 다시). 주인·편집자 화면에서 처리 */
+const RMEND_FROM=Date.UTC(2026,11,7,16);let rmEndBusy=false;
+const rmPa=r=>+r.pickAt||+r.t||0,rmEnded=r=>!!(r&&r.pick&&r.end&&+r.end.pa===rmPa(r));
+function rmFin(r){if(!r||!r.pick)return 0;const pa=rmPa(r),m=+r.mode||1,gl=(games||[]).filter(g=>g.room===r.id&&(+g.t||0)>=pa),last=gl.length?Math.max(...gl.map(g=>+g.t||0)):0;
+  if(isSer(m))return setDone(r.set,m)?(last||Date.now()):0;return last;}
+async function rmEndCheck(){if(rmEndBusy||SNAPMODE||!DB||!CAN||!SGREADY||!ROOMSREADY||!rReady.g)return;
+  const L=(rooms||[]).filter(r=>r.pick&&!rmEnded(r)).map(r=>[r,rmFin(r)]).filter(x=>x[1]);if(!L.length)return;
+  rmEndBusy=true;try{const cand=[];
+    for(const [r,fin] of L){const pa=rmPa(r);try{await DB.doc('rooms/'+r.id).update({end:{at:fin,pa}});}catch(_){continue;}r.end={at:fin,pa};if(fin>=RMEND_FROM)cand.push(r);}
+    if(cand.length){let cur=null;try{const x=await DB.doc('sgmeta/info').get();cur=x&&x.exists?x.data():null;}catch(_){cur=undefined;}
+      const st=cur&&cur.ev?(sgEvT(cur.ev)||+cur.at||0):0;
+      if(cur!==undefined&&cand.some(r=>(+r.t||0)>=st)){const now=Date.now();SG={ev:'e'+now.toString(36),title:'',open:true,at:now};sgSel.clear();
+        await DB.doc('sgmeta/info').set({ev:SG.ev,title:'',open:true,at:now,auto:2}).catch(()=>{});
+        try{sgHead();drawSignup();const t=document.getElementById('sgt');if(t)t.value='';}catch(_){}
+        try{const el=document.getElementById('sgmsg');if(el)el.textContent='“'+cand.map(r=>r.n||'내전').join('”, “')+'” 경기가 끝나 새 모집을 자동으로 시작했습니다. 이전 신청은 “지난 모집 신청”으로 넘어갔습니다.';}catch(_){}}}
+    try{drawRooms();}catch(_){}schedulePub(1500);}finally{rmEndBusy=false;}}
+setInterval(rmEndCheck,5000);
 const nid=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
 const sgLines=s=>[s.r1,s.r2].filter(Boolean).join('|');
 function sgPool(s){if(s.pl){const q=pool.find(p=>nid(p.n)===nid(s.pl));if(q)return q;}const g=nid(s.g),n=nid(s.n);return (g&&pool.find(p=>nid(p.g)===g))||(n&&pool.find(p=>nid(p.n)===n))||null;}
@@ -3488,9 +3506,9 @@ const fmtD=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return (d.getM
 function drawRooms(){
   const el=document.getElementById('rooms');if(!el)return;
   el.innerHTML=rooms.length?rooms.map(r=>{const left=Math.max(0,Math.ceil((r.t+TTL-Date.now())/864e5)),S=r.set;
-    const st=isSer(r.mode)?(S&&S.team?' · '+serName(r.mode)+' '+S.b+':'+S.r+(setDone(S,r.mode)?' (종료)':' (진행 중)'):' · '+serName(r.mode)):' · 단판';
+    const st=isSer(r.mode)?(S&&S.team?' · '+serName(r.mode)+' '+S.b+':'+S.r+(setDone(S,r.mode)?' (종료)':' (진행 중)'):' · '+serName(r.mode)):' · 단판';const en=rmEnded(r)?' · 경기 끝남(공개 화면에서 내림)':'';
     const nm=(r.rows||[]).filter(x=>x.n).length;
-    return `<div class="rm${RM&&RM.id===r.id?' on':''}" data-r="${esc(r.id)}"><span class="rt">${esc(r.n||'내전')}<small>${st} · 참가자 ${nm}/10 · ${left}일 뒤 삭제</small></span>${CAN?`<button class="sm" data-rd="${esc(r.id)}">삭제</button>`:''}</div>`;}).join(''):'<div class="sc" style="padding:10px">열려 있는 방이 없습니다. “새 내전 열기”를 눌러 시작하세요.</div>';}
+    return `<div class="rm${RM&&RM.id===r.id?' on':''}" data-r="${esc(r.id)}"><span class="rt">${esc(r.n||'내전')}<small>${st}${en} · 참가자 ${nm}/10 · ${left}일 뒤 삭제</small></span>${CAN?`<button class="sm" data-rd="${esc(r.id)}">삭제</button>`:''}</div>`;}).join(''):'<div class="sc" style="padding:10px">열려 있는 방이 없습니다. “새 내전 열기”를 눌러 시작하세요.</div>';}
 function updateView(){
   document.getElementById('roomView').hidden=!!DB&&!RM;
   document.getElementById('rh').textContent=RM?'이번 내전 참가자 (10명) · '+(RM.n||'내전'):'이번 내전 참가자 (10명)';}
