@@ -31,3 +31,11 @@
 
 ## 비용
 Firebase 무료(Spark) 한도 안: 하루 읽기 5만·쓰기 2만. 관리자 화면은 실시간 구독이라 처음 열 때만 문서 수만큼 읽음.
+
+## 내전 로봇 (관리자 화면을 안 켜도 자동 처리)
+`.github/workflows/bot.yml` 이 5분마다 GitHub Actions 에서 사이트를 열고 로봇 계정으로 로그인해 몇 분 동안 주인 화면을 띄워 둔다.
+그동안 공개 화면 신청·리플 등록 처리, 경기 자동 기록, 방 종료 후 새 모집, 자동 방 만들기, 공개 화면 갱신이 돈다. (예약 실행은 보통 5~15분씩 늦음)
+1. Firebase → Authentication → 로그인 방법 → **이메일/비밀번호** 사용 → 사용자 탭에서 로봇 계정 추가(예: `내지메일+bot@gmail.com`).
+2. Firestore `cfg/roles` 의 **owner** 배열에 로봇 이메일(소문자) 추가.
+3. GitHub 저장소 → Settings → Secrets and variables → Actions → `BOT_EMAIL`, `BOT_PASSWORD` 등록.
+4. Actions 탭 → “내전 로봇” → Run workflow 로 한 번 실행 → 로봇 이메일로 온 **인증 메일** 링크 누르기 → 다시 실행해서 “관리자 화면 열림” 확인.
