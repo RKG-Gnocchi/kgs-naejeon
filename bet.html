@@ -43,7 +43,7 @@ tr.r1 td.rk{color:#a8832f}
 .dl{font-weight:800;font-size:16px;white-space:nowrap}.dl.up{color:var(--up)}.dl.dn{color:var(--dn)}
 .wl small{color:var(--mute);margin-left:4px}
 .l10{display:flex;gap:2px}.l10 i{width:9px;height:16px;background:var(--line)}.l10 i.w{background:var(--up)}.l10 i.l{background:var(--dn)}
-.nw{white-space:nowrap}.show-m{display:none!important}
+.nw{white-space:nowrap}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
 .flag{font-size:11px;color:var(--dn);border:1px solid #e7aeb5;padding:0 6px;border-radius:999px;margin-left:6px;white-space:nowrap}
 /* 차트 */
 .lg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -73,6 +73,7 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
 .note{font-size:12.5px;color:var(--mute);margin:6px 0 0}
 .af{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 .af label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);min-width:0}
+.af select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0;min-width:0;width:100%}
 .af input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0;min-width:0;width:100%}
 .af .w2{grid-column:1/-1}.af label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--txt);font-size:14px}.af label.ck input{width:auto}
 .ah{margin:20px 0 8px;font-size:15px;color:var(--ink)}.ah small{font-weight:400;color:var(--mute);font-size:12.5px}
@@ -104,16 +105,16 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
   <div class="rules" id="rules"></div>
 
   <section class="card">
-    <div class="ch"><h2>순위</h2><small>시작 대비 LP 변동 순 · 줄을 누르면 그래프에서 강조돼요</small></div>
+    <div class="ch"><h2>순위</h2><small><span id="lbsub">시작 대비 LP 변동 순</span> · 줄을 누르면 그래프에서 강조돼요</small></div>
     <div style="overflow-x:auto"><table>
-      <thead><tr><th>#</th><th>이름</th><th class="hide-m">지금 티어</th><th>LP 변동</th><th>승패</th><th class="hide-m">승률</th><th class="hide-m">최근 10판</th></tr></thead>
+      <thead><tr><th>#</th><th>이름</th><th class="hide-m">지금 티어</th><th id="thsc">LP 변동</th><th>승패</th><th class="hide-m">승률</th><th class="hide-m">최근 10판</th></tr></thead>
       <tbody id="lb"></tbody>
     </table></div>
   </section>
 
   <section class="card">
     <div class="ch"><h2>점수 추이</h2>
-      <div class="seg" id="mode"><button type="button" data-m="d" class="on">변동(LP)</button><button type="button" data-m="a">티어 위치</button></div></div>
+      <div class="seg" id="mode"><button type="button" data-m="d" class="on">변동(LP)</button><button type="button" data-m="w">승−패</button><button type="button" data-m="a">티어 위치</button></div></div>
     <div class="lg" id="lg"></div>
     <div class="cv" id="cvl"><svg id="line"></svg><div class="tip" id="tipl"></div></div>
     <p class="note">티어는 점수로 바꿔 이어 그려요(한 구간 = 100LP, 한 티어 = 400). 승급·강등해도 선이 끊기지 않아요.</p>
@@ -155,6 +156,7 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
         <label><span>최소 판 수</span><input name="min" type="number" min="0" max="500"></label>
         <label><span>최대 인원</span><input name="max" type="number" min="1" max="50"></label>
         <label class="w2"><span>걸린 것</span><input name="stake" maxlength="60"></label>
+        <label><span>승부 기준</span><select name="mode"><option value="lp">LP 변동</option><option value="wl">승패 (승−패)</option></select></label>
         <label class="ck"><input name="open" type="checkbox"> 참가 등록 받기</label>
         <div class="w2"><button type="submit" class="btn">설정 저장</button></div>
       </form>
@@ -226,7 +228,7 @@ const kstOut=v=>v?Date.parse(v.length===16?v+':00+09:00':v+'+09:00'):0;
 async function admPost(o){const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a:'admin',pw:ADMPW},o))});return r.json();}
 function admSay(t,c){const m=$('admmsg');m.className='msg'+(c?' '+c:'');m.textContent=t||'';}
 function admDraw(){const on=!!ADMPW;$('admlogin').hidden=on;$('admbody').hidden=!on;if(!on)return;
-  const f=$('admrule');if(!f.contains(document.activeElement)&&!f._dirty){f.elements.title.value=RULE.title||'';f.elements.from.value=kstIn(RULE.from);f.elements.to.value=kstIn(RULE.to);f.elements.min.value=RULE.min;f.elements.max.value=RULE.max||20;f.elements.stake.value=RULE.stake||'';f.elements.open.checked=RULE.open!==false;}
+  const f=$('admrule');if(!f.contains(document.activeElement)&&!f._dirty){f.elements.title.value=RULE.title||'';f.elements.from.value=kstIn(RULE.from);f.elements.to.value=kstIn(RULE.to);f.elements.min.value=RULE.min;f.elements.max.value=RULE.max||20;f.elements.stake.value=RULE.stake||'';f.elements.open.checked=RULE.open!==false;f.elements.mode.value=RULE.mode==='wl'?'wl':'lp';}
   $('admcnt').textContent=P.length+'명 / 최대 '+(RULE.max||20)+'명';
   $('admlist').innerHTML=P.length?P.map(p=>'<li data-n="'+esc(p.n)+'"><b>'+esc(p.n)+'</b><small>'+esc(p.g)+' · '+esc(p.now?nowTxt(p)+' '+p.now.lp+'LP':'언랭')+'</small><button type="button" data-ren>이름 바꾸기</button><button type="button" class="x" data-del>빼기</button></li>').join(''):'<li><small>아직 참가자가 없어요.</small></li>';}
 function regState(){const off=API&&RULE.open===false,f=$('reg');[...f.elements].forEach(x=>x.disabled=off);if(off){$('rmsg').className='msg';$('rmsg').textContent='지금은 참가 등록을 받지 않아요.';}else if($('rmsg').textContent==='지금은 참가 등록을 받지 않아요.')$('rmsg').textContent='';}
@@ -237,49 +239,55 @@ const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({
 const pad=n=>String(n).padStart(2,'0'),md=t=>{const d=new Date(t+9*36e5);return (d.getUTCMonth()+1)+'/'+d.getUTCDate();},hm=t=>{const d=new Date(t+9*36e5);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());};
 const ago=t=>{const s=Math.max(0,(Date.now()-t)/1e3);return s<60?'방금':s<3600?Math.floor(s/60)+'분 전':s<86400?Math.floor(s/3600)+'시간 전':Math.floor(s/86400)+'일 전';};
 const sgn=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
-let SEL=null,HIDE=new Set(),MODE='d',LAST=NOW0;
+let SEL=null,HIDE=new Set(),MODE='d',MODEPICK=false,LAST=NOW0;
+/* 승부 기준: lp = 시작 대비 LP 변동, wl = 승패(승−패). 같으면 다른 쪽으로 가른다 */
+const WLM=()=>RULE.mode==='wl',net=p=>W(p)-L(p),score=p=>WLM()?net(p):delta(p),tie=p=>WLM()?delta(p):net(p);
 
 function drawRules(){const left=Math.max(0,Math.ceil((RULE.to-Date.now())/DAY));
-  $('rules').innerHTML=[['기간',md(RULE.from)+' ~ '+md(RULE.to-1)],['남은 기간',left?left+'일':'종료'],['승부 기준','LP 변동 · 최소 '+RULE.min+'판'],['걸린 것',RULE.stake]].map(([a,b])=>'<div><b>'+a+'</b><span>'+esc(b)+'</span></div>').join('');}
-const ranked=()=>P.slice().sort((a,b)=>(!!a.unr-!!b.unr)||((b.games.length>=RULE.min)-(a.games.length>=RULE.min))||delta(b)-delta(a));
+  $('rules').innerHTML=[['기간',md(RULE.from)+' ~ '+md(RULE.to-1)],['남은 기간',left?left+'일':'종료'],['승부 기준',(WLM()?'승패(승−패)':'LP 변동')+' · 최소 '+RULE.min+'판'],['걸린 것',RULE.stake]].map(([a,b])=>'<div><b>'+a+'</b><span>'+esc(b)+'</span></div>').join('');}
+const ranked=()=>P.slice().sort((a,b)=>(!!a.unr-!!b.unr)||((b.games.length>=RULE.min)-(a.games.length>=RULE.min))||score(b)-score(a)||tie(b)-tie(a));
 function drawBoard(){const R=ranked();
-  $('lb').innerHTML=R.map((p,i)=>{const o0=tierOf(cur(p)),o=p.now!==undefined?(p.now?{t:nowTxt(p),d:'',lp:p.now.lp}:{t:'언랭(배치 전)',d:'',lp:''}):o0,d=delta(p),w=W(p),l=L(p),n=w+l,few=n<RULE.min,l10=p.games.slice(-10);
+  $('lb').innerHTML=R.map((p,i)=>{const o0=tierOf(cur(p)),o=p.now!==undefined?(p.now?{t:nowTxt(p),d:'',lp:p.now.lp}:{t:'언랭(배치 전)',d:'',lp:''}):o0,d=delta(p),sc=score(p),w=W(p),l=L(p),n=w+l,few=n<RULE.min,l10=p.games.slice(-10);
     return '<tr data-p="'+esc(p.n)+'" class="'+(i===0&&!few?'r1':'')+(SEL===p.n?' sel':'')+'"><td class="rk">'+(i+1)+'</td>'+
       '<td class="nm"><b><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+'</b><small>'+esc(p.g)+'</small><small class="show-m">'+esc(o.t+(o.d?' '+o.d:''))+(o.lp!==''?' '+o.lp+'LP':'')+'</small></td>'+
       '<td class="tier hide-m">'+esc(o.t+(o.d?' '+o.d:''))+(o.lp!==''?'<small>'+o.lp+'LP</small>':'')+'</td>'+
-      '<td><span class="dl '+(d>0?'up':d<0?'dn':'')+'">'+sgn(d)+'</span></td>'+
+      '<td><span class="dl '+(sc>0?'up':sc<0?'dn':'')+'">'+sgn(sc)+'</span><small class="sub2">'+(WLM()?'LP '+sgn(d):'승−패 '+sgn(w-l))+'</small></td>'+
       '<td class="wl"><span class="nw">'+w+'승 '+l+'패</span>'+(few?'<span class="flag">'+(RULE.min-n)+'판 더</span>':'')+'<small class="show-m">'+(n?Math.round(w/n*100)+'%':'')+'</small></td>'+
       '<td class="hide-m">'+(n?Math.round(w/n*100)+'%':'-')+'</td>'+
       '<td class="hide-m"><span class="l10">'+Array.from({length:10},(_,k)=>{const g=l10[k-(10-l10.length)];return '<i class="'+(g?(g.w?'w':'l'):'')+'" title="'+(g?(g.w?'승 ':'패 ')+sgn(g.d)+'LP · '+md(g.t)+' '+hm(g.t):'')+'"></i>';}).join('')+'</span></td></tr>';}).join('');}
 
 /* ---------- 꺾은선: 변동 또는 티어 위치 ---------- */
+/* 그래프 시리즈: d = 시작 대비 LP, w = 누적 승−패, a = 티어 위치(점수) */
+function ser(p){let k=0,nw=0;return p.pts.map(([t,s])=>{while(k<p.games.length&&p.games[k].t<=t){nw+=p.games[k].w?1:-1;k++;}return [t,MODE==='d'?s-p.s0:MODE==='w'?nw:s];});}
 function drawLine(){const svg=$('line'),box=$('cvl'),Wd=Math.max(320,box.clientWidth),H=Math.round(Math.min(380,Math.max(240,Wd*.42))),m={l:MODE==='a'?78:44,r:14,t:12,b:26};
-  svg.setAttribute('viewBox','0 0 '+Wd+' '+H);const V=P.filter(p=>!HIDE.has(p.n)&&!p.unr);
-  const val=(p,s)=>MODE==='d'?s-p.s0:s,tEnd=Math.min(Math.max(Date.now(),START+DAY),RULE.to);
-  let lo=Infinity,hi=-Infinity;V.forEach(p=>p.pts.forEach(([,s])=>{const v=val(p,s);lo=Math.min(lo,v);hi=Math.max(hi,v);}));
-  if(!isFinite(lo)){lo=0;hi=100;}
-  if(MODE==='d'){const a=Math.max(50,Math.abs(lo),Math.abs(hi))*1.1;lo=-a;hi=a;}else{lo=Math.floor(lo/100)*100-50;hi=Math.ceil(hi/100)*100+50;}
+  svg.setAttribute('viewBox','0 0 '+Wd+' '+H);const V=P.filter(p=>!HIDE.has(p.n)&&!p.unr),S=new Map(V.map(p=>[p,ser(p)])),tEnd=Math.min(Math.max(Date.now(),START+DAY),RULE.to);
+  let lo=Infinity,hi=-Infinity;S.forEach(a=>a.forEach(([,v])=>{lo=Math.min(lo,v);hi=Math.max(hi,v);}));
+  if(!isFinite(lo)){lo=0;hi=MODE==='a'?100:10;}
+  if(MODE==='d'){const a=Math.max(50,Math.abs(lo),Math.abs(hi))*1.1;lo=-a;hi=a;}
+  else if(MODE==='w'){const a=Math.max(4,Math.abs(lo),Math.abs(hi))*1.15;lo=-a;hi=a;}
+  else{lo=Math.floor(lo/100)*100-50;hi=Math.ceil(hi/100)*100+50;}
   const x=t=>m.l+(t-START)/(tEnd-START)*(Wd-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
   let g='';
   /* 가로 눈금 */
-  if(MODE==='d'){const st=hi>300?100:hi>120?50:25;for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+='<line x1="'+m.l+'" x2="'+(Wd-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?'#9aa0a8':'#e4e2dc')+'"'+(v===0?'':' stroke-dasharray="2 3"')+'/><text x="'+(m.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="#5b616b">'+sgn(v)+'</text>';}
+  if(MODE!=='a'){const st=MODE==='w'?(hi>40?10:hi>16?5:hi>8?2:1):(hi>300?100:hi>120?50:25);for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+='<line x1="'+m.l+'" x2="'+(Wd-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?'#9aa0a8':'#e4e2dc')+'"'+(v===0?'':' stroke-dasharray="2 3"')+'/><text x="'+(m.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="#5b616b">'+sgn(v)+'</text>';}
   else{for(let v=Math.ceil(lo/100)*100;v<=hi;v+=100){const big=v%400===0||v>=APEX;g+='<line x1="'+m.l+'" x2="'+(Wd-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(big?'#c9c6be':'#e4e2dc')+'"'+(big?'':' stroke-dasharray="2 3"')+'/>'+(v<=hi-30?'<text x="'+(m.l-6)+'" y="'+(y(v+50)+4)+'" text-anchor="end" font-size="11" fill="#5b616b">'+tierTxt(v)+'</text>':'');}}
   /* 날짜 눈금 */
   const days=Math.ceil((tEnd-START)/DAY),every=days>10&&Wd<600?3:days>7?2:1;
   for(let d=0;d<=days;d+=every){const t=START+d*DAY;if(t>tEnd)break;g+='<text x="'+x(t)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="#5b616b">'+md(t)+'</text>';}
-  /* 선 */
-  const pts=[];V.forEach(p=>{const a=p.pts.concat([[Math.min(Date.now(),RULE.to),cur(p)]]);const dim=SEL&&SEL!==p.n;
-    g+='<polyline fill="none" stroke="'+p.c+'" stroke-width="'+(SEL===p.n?3:1.8)+'" stroke-linejoin="round" opacity="'+(dim?.18:1)+'" points="'+a.map(([t,s])=>x(t).toFixed(1)+','+y(val(p,s)).toFixed(1)).join(' ')+'"/>';
-    const e=a[a.length-1];g+='<circle cx="'+x(e[0])+'" cy="'+y(val(p,e[1]))+'" r="'+(SEL===p.n?4.5:3)+'" fill="'+p.c+'" opacity="'+(dim?.25:1)+'"/>';
-    p.games.forEach(gm=>pts.push({p,gm,X:x(gm.t),Y:y(val(p,p.pts.find(q=>q[0]===gm.t)[1]))}));});
+  /* 선(승−패는 계단 모양) */
+  const pts=[];V.forEach(p=>{const A=S.get(p),a=A.concat([[Math.min(Date.now(),RULE.to),A[A.length-1][1]]]),dim=SEL&&SEL!==p.n;
+    const xy=MODE==='w'?a.flatMap(([t,v],i)=>i?[[t,a[i-1][1]],[t,v]]:[[t,v]]):a;
+    g+='<polyline fill="none" stroke="'+p.c+'" stroke-width="'+(SEL===p.n?3:1.8)+'" stroke-linejoin="round" opacity="'+(dim?.18:1)+'" points="'+xy.map(([t,v])=>x(t).toFixed(1)+','+y(v).toFixed(1)).join(' ')+'"/>';
+    const e=a[a.length-1];g+='<circle cx="'+x(e[0])+'" cy="'+y(e[1])+'" r="'+(SEL===p.n?4.5:3)+'" fill="'+p.c+'" opacity="'+(dim?.25:1)+'"/>';
+    const at=new Map(A.map(([t,v])=>[t,v]));p.games.forEach(gm=>pts.push({p,gm,X:x(gm.t),Y:y(at.get(gm.t))}));});
   g+='<line id="hx" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="#23272e" stroke-dasharray="3 3" opacity="0"/><circle id="hc" r="5" fill="none" stroke-width="2" opacity="0"/>';
   svg.innerHTML=g;svg._pts=pts;svg._sc=Wd/svg.getBoundingClientRect().width;}
 function lineHover(e){const svg=$('line'),r=svg.getBoundingClientRect(),sc=svg._sc||1,mx=(e.clientX-r.left)*sc,my=(e.clientY-r.top)*sc,tip=$('tipl');
   let best=null,bd=1e9;(svg._pts||[]).forEach(o=>{if(SEL&&SEL!==o.p.n)return;const d=Math.hypot(o.X-mx,(o.Y-my)*.6);if(d<bd){bd=d;best=o;}});
   const hx=svg.querySelector('#hx'),hc=svg.querySelector('#hc');
   if(!best||bd>40){tip.style.display='none';hx.setAttribute('opacity',0);hc.setAttribute('opacity',0);return;}
-  const {p,gm}=best,s=p.pts.find(q=>q[0]===gm.t)[1];hx.setAttribute('x1',best.X);hx.setAttribute('x2',best.X);hx.setAttribute('opacity',.35);hc.setAttribute('cx',best.X);hc.setAttribute('cy',best.Y);hc.setAttribute('stroke',p.c);hc.setAttribute('opacity',1);
-  tip.innerHTML='<b>'+esc(p.n)+'</b> · '+(gm.w?'승':'패')+' '+sgn(gm.d)+'LP<br>'+md(gm.t)+' '+hm(gm.t)+' · '+tierTxt(s)+' '+tierOf(s).lp+'LP<br>시작 대비 '+sgn(s-p.s0);
+  const {p,gm}=best,s=p.pts.find(q=>q[0]===gm.t)[1],nw=p.games.filter(g=>g.t<=gm.t).reduce((a,g)=>a+(g.w?1:-1),0);hx.setAttribute('x1',best.X);hx.setAttribute('x2',best.X);hx.setAttribute('opacity',.35);hc.setAttribute('cx',best.X);hc.setAttribute('cy',best.Y);hc.setAttribute('stroke',p.c);hc.setAttribute('opacity',1);
+  tip.innerHTML='<b>'+esc(p.n)+'</b> · '+(gm.w?'승':'패')+' '+sgn(gm.d)+'LP<br>'+md(gm.t)+' '+hm(gm.t)+' · '+tierTxt(s)+' '+tierOf(s).lp+'LP<br>시작 대비 '+sgn(s-p.s0)+'LP · 승−패 '+sgn(nw);
   tip.style.left=(best.X/sc)+'px';tip.style.top=(best.Y/sc)+'px';tip.style.display='block';}
 function drawLegend(){$('lg').innerHTML=P.map(p=>'<button type="button" data-p="'+esc(p.n)+'" class="'+(HIDE.has(p.n)?'off':'')+(SEL===p.n?' hl':'')+'"><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+'</button>').join('');}
 
@@ -301,7 +309,7 @@ function drawFeed(newT){const A=[];P.forEach(p=>p.games.forEach(g=>A.push([p,g])
   $('fcnt').textContent='전체 '+A.length+'판';
   $('feed').innerHTML=A.slice(0,30).map(([p,g])=>'<li'+(newT&&g.t>=newT?' class="new"':'')+'><time>'+esc(ago(g.t))+'</time><span><span class="sw" style="background:'+p.c+'"></span><b>'+esc(p.n)+'</b> <span class="'+(g.w?'w':'l')+'">'+(g.w?'승':'패')+' '+sgn(g.d)+'</span> · '+esc(tierTxt(p.pts.find(q=>q[0]===g.t)[1]))+'</span></li>').join('');}
 
-function drawAll(newT){drawRules();drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
+function drawAll(newT){drawRules();$('thsc').textContent=WLM()?'승−패':'LP 변동';$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
 
 /* ---------- 실시간 흉내: 몇 초마다 누군가 한 판 끝냄 (실제 버전은 서버가 몇 분마다 라이엇에서 가져옴) ---------- */
 let LIVE=true,liveT=null;
@@ -315,7 +323,7 @@ $('lb').addEventListener('click',e=>{const r=e.target.closest('tr[data-p]');if(r
 $('bars').addEventListener('click',e=>{const r=e.target.closest('[data-p]');if(r)pick(r.dataset.p);});
 $('lg').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const n=b.dataset.p;
   if(e.shiftKey||e.altKey){pick(n);return;}if(HIDE.has(n))HIDE.delete(n);else HIDE.add(n);if(HIDE.has(SEL))SEL=null;drawLegend();drawLine();});
-$('mode').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;MODE=b.dataset.m;[...$('mode').children].forEach(x=>x.classList.toggle('on',x===b));drawLine();});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;MODE=b.dataset.m;MODEPICK=true;[...$('mode').children].forEach(x=>x.classList.toggle('on',x===b));drawLine();});
 $('line').addEventListener('pointermove',lineHover);$('line').addEventListener('pointerleave',()=>{$('tipl').style.display='none';});
 $('reg').addEventListener('submit',async e=>{e.preventDefault();const n=$('rn').value.trim(),g=$('rg').value.trim(),m=$('rmsg');
   if(API){const bt=$('reg').querySelector('button');if(!n||!g){m.className='msg bad';m.textContent='이름과 라이엇 ID를 적어 주세요.';return;}
@@ -336,7 +344,7 @@ $('admlogin').addEventListener('submit',async e=>{e.preventDefault();const pw=$(
 $('admout').onclick=()=>{ADMPW='';try{sessionStorage.removeItem('bet-pw');}catch(_){}admSay('');admDraw();};
 $('admrule').addEventListener('input',()=>{$('admrule')._dirty=1;});
 $('admrule').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,bt=f.querySelector('button');
-  const rule={title:f.elements.title.value,from:kstOut(f.elements.from.value),to:kstOut(f.elements.to.value),min:f.elements.min.value,max:f.elements.max.value,stake:f.elements.stake.value,open:f.elements.open.checked};
+  const rule={title:f.elements.title.value,from:kstOut(f.elements.from.value),to:kstOut(f.elements.to.value),min:f.elements.min.value,max:f.elements.max.value,stake:f.elements.stake.value,open:f.elements.open.checked,mode:f.elements.mode.value};
   if(!rule.from||!rule.to||rule.to<=rule.from){admSay('시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).','bad');return;}
   bt.disabled=true;admSay('저장하는 중…');
   try{const d=await admPost({op:'rule',rule});admSay(d.msg,d.ok?'ok':'bad');if(d.ok){f._dirty=0;await load();}else if(/비밀번호/.test(d.msg)){ADMPW='';admDraw();}}

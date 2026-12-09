@@ -17,7 +17,8 @@ var CONFIG = {
   min: 10,                             // 순위에 들어가는 최소 판 수
   stake: '꼴찌가 다음 내전 피자',
   maxPlayers: 20,
-  open: true                           // 참가 등록 받기
+  open: true,                          // 참가 등록 받기
+  mode: 'lp'                           // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
 };
 var PLATFORM = 'kr', REGION = 'asia';
 var FB_PROJECT = 'rkg-lol';   // 기사단 내전 사이트의 Firebase 프로젝트(운영진 확인용)
@@ -48,7 +49,7 @@ function rule_() {
   var r = {}; try { r = JSON.parse(prop_('RULE') || '{}') || {}; } catch (_) {}
   return { title: r.title || CONFIG.title, from: +r.from || Date.parse(CONFIG.from), to: +r.to || Date.parse(CONFIG.to),
     min: r.min != null ? +r.min : CONFIG.min, stake: r.stake != null ? r.stake : CONFIG.stake,
-    max: r.max != null ? +r.max : CONFIG.maxPlayers, open: r.open != null ? !!r.open : CONFIG.open };
+    max: r.max != null ? +r.max : CONFIG.maxPlayers, open: r.open != null ? !!r.open : CONFIG.open, mode: r.mode === 'wl' || r.mode === 'lp' ? r.mode : CONFIG.mode };
 }
 
 /* ---------- 라이엇 API ---------- */
@@ -170,7 +171,7 @@ function admin_(b) {
       if (!from || !to || to <= from) return { ok: false, msg: '시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).' };
       var o = { title: String(r.title || '').trim().slice(0, 40) || CONFIG.title, from: from, to: to,
         min: Math.max(0, Math.min(500, Math.round(+r.min || 0))), stake: String(r.stake || '').trim().slice(0, 60),
-        max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open };
+        max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open, mode: r.mode === 'wl' ? 'wl' : 'lp' };
       prop_('RULE', JSON.stringify(o)); msg = '설정을 저장했어요.';
     } else if (op === 'del' || op === 'ren') {
       var sh = sheet_('players', PH), v = sh.getDataRange().getValues(), low = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); }, row = -1;
