@@ -21,6 +21,8 @@ var CONFIG = {
   mode: 'lp',                          // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
   teamScore: 'sum'                     // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
 };
+var VER = '2026-12-10 팀·승부기준';   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
+var CK = 'data-v4';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
 var PLATFORM = 'kr', REGION = 'asia';
 var FB_PROJECT = 'rkg-lol';   // 기사단 내전 사이트의 Firebase 프로젝트(운영진 확인용)
 var KT = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아몬드', MASTER: '마스터', GRANDMASTER: '그랜드마스터', CHALLENGER: '챌린저' }, KR = { IV: '4', III: '3', II: '2', I: '1' };
@@ -93,13 +95,13 @@ function poll() {
     });
     if (out.length) { var sh = sheet_('snaps', SH); sh.getRange(sh.getLastRow() + 1, 1, out.length, SH.length).setValues(out); }
     prop_('LAST_POLL', now); prop_('LAST_ERR', err || null);
-    CacheService.getScriptCache().remove('data');
+    CacheService.getScriptCache().remove(CK);
   } finally { lock.releaseLock(); }
 }
 
 /* ---------- bet.html 이 읽는 JSON ---------- */
 function data_() {
-  var c = CacheService.getScriptCache(), hit = c.get('data'); if (hit) return hit;
+  var c = CacheService.getScriptCache(), hit = c.get(CK); if (hit) return hit;
   var RU = rule_(), from = RU.from, P = players_(), S = snaps_(), by = {};
   S.forEach(function (s) { (by[s.puuid] = by[s.puuid] || []).push(s); });
   var players = P.map(function (p) {
@@ -108,9 +110,9 @@ function data_() {
     var k = 0; for (var i = 0; i < A.length; i++) if (A[i].t <= from) k = i;
     return { n: p.n, g: p.g, at: p.at, t: p.t, s: A.slice(k).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
   });
-  var out = JSON.stringify({ ok: true, rule: RU, admin: !!prop_('ADMIN_PW'),
+  var out = JSON.stringify({ ok: true, ver: VER, rule: RU, admin: !!prop_('ADMIN_PW'),
     status: { at: +prop_('LAST_POLL') || 0, err: prop_('LAST_ERR') || '' }, players: players, now: Date.now() });
-  try { c.put('data', out, 60); } catch (_) {}
+  try { c.put(CK, out, 60); } catch (_) {}
   return out;
 }
 function json_(o) { return ContentService.createTextOutput(typeof o === 'string' ? o : JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -139,7 +141,7 @@ function doPost(e) {
     var id = acc.gameName + '#' + acc.tagLine, x = solo_(acc.puuid), now = Date.now();
     sheet_('players', PH).appendRow([n, id, acc.puuid, now]);
     sheet_('snaps', SH).appendRow([now, acc.puuid, x.tier, x.rank, x.lp, x.w, x.l]);
-    CacheService.getScriptCache().remove('data');
+    CacheService.getScriptCache().remove(CK);
     return json_({ ok: true, msg: n + ' 님(' + id + ')을 등록했어요. ' + (x.tier ? '지금 ' + tierTxt_(x) : '아직 솔로 랭크 배치 전이에요') + '.' });
   } catch (err) { return json_({ ok: false, msg: err.message || String(err) }); }
   finally { try { lock.releaseLock(); } catch (_) {} }
@@ -190,7 +192,7 @@ function admin_(b) {
         sh.getRange(row + 1, 1).setValue(nn); msg = '“' + b.n + '” → “' + nn + '”(으)로 바꿨어요.';
       }
     } else return { ok: false, msg: '알 수 없는 관리 요청이에요.' };
-    c.remove('data'); if (!b.tok) c.remove('pwbad');
+    c.remove(CK); if (!b.tok) c.remove('pwbad');
     return { ok: true, msg: msg };
   } finally { lock.releaseLock(); }
 }
@@ -203,4 +205,6 @@ function setup() {
   poll();
 }
 /* 키가 잘 들어갔는지 확인: 실행하면 로그에 내 계정 정보가 나온다(라이엇 ID 를 바꿔서 실행) */
+/* 편집기에서 실행: 지금 저장된 코드의 버전과 규칙이 로그에 나옴 */
+function checkVersion() { Logger.log(VER + ' / ' + JSON.stringify(rule_())); }
 function testKey() { Logger.log(JSON.stringify(account_('Hide on bush#KR1'))); }
