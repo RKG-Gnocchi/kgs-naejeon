@@ -53,6 +53,8 @@ tr.r1 td.rk{color:#a8832f}
 .tmr .mem{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--mute)}.tmr .mem b{color:var(--txt);font-weight:700}
 .al input.tmi{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--line);background:var(--bg);width:110px}
 @media (max-width:760px){.tmr{grid-template-columns:24px minmax(0,1fr) auto}.tmr .bar{grid-column:1/-1;grid-row:3}.tmr .mem{grid-column:1/-1}}
+.empty{padding:18px 12px;text-align:center;color:var(--mute);font-size:13.5px;line-height:1.6}
+td.empty{cursor:default}.feed li.empty{display:block;border:0}
 .nw{white-space:nowrap}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
 .flag{font-size:11px;color:var(--dn);border:1px solid #e7aeb5;padding:0 6px;border-radius:999px;margin-left:6px;white-space:nowrap}
 /* 차트 */
@@ -225,7 +227,7 @@ const WLM=()=>RULE.mode==='wl',net=p=>W(p)-L(p),score=p=>WLM()?net(p):delta(p),t
 function drawRules(){const left=Math.max(0,Math.ceil((RULE.to-Date.now())/DAY));
   $('rules').innerHTML=[['기간',md(RULE.from)+' ~ '+md(RULE.to-1)],['남은 기간',left?left+'일':'종료'],['승부 기준',(WLM()?'승패(승−패)':'LP 변동')+' · 최소 '+RULE.min+'판'],['걸린 것',RULE.stake]].map(([a,b])=>'<div><b>'+a+'</b><span>'+esc(b)+'</span></div>').join('');}
 const ranked=()=>P.slice().sort((a,b)=>(!!a.unr-!!b.unr)||((b.games.length>=RULE.min)-(a.games.length>=RULE.min))||score(b)-score(a)||tie(b)-tie(a));
-function drawBoard(){const R=ranked();
+function drawBoard(){const R=ranked();if(!R.length){$('lb').innerHTML='<tr><td colspan="7" class="empty">아직 참가자가 없어요. 아래 “참가 등록”에서 라이엇 ID로 참여해 주세요.</td></tr>';return;}
   $('lb').innerHTML=R.map((p,i)=>{const o0=tierOf(cur(p)),o=p.now!==undefined?(p.now?{t:nowTxt(p),d:'',lp:p.now.lp}:{t:'언랭(배치 전)',d:'',lp:''}):o0,d=delta(p),sc=score(p),w=W(p),l=L(p),n=w+l,few=n<RULE.min,l10=p.games.slice(-10);
     return '<tr data-p="'+esc(p.n)+'" class="'+(i===0&&!few?'r1':'')+(SEL===p.n?' sel':'')+'"><td class="rk">'+(i+1)+'</td>'+
       '<td class="nm"><b><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+(p.t?'<span class="tm" style="--tc:'+tcol(p.t)+'">'+esc(p.t)+'</span>':'')+'</b><small>'+esc(p.g)+'</small><small class="show-m">'+esc(o.t+(o.d?' '+o.d:''))+(o.lp!==''?' '+o.lp+'LP':'')+'</small></td>'+
@@ -259,6 +261,7 @@ function drawLine(){const svg=$('line'),box=$('cvl'),Wd=Math.max(320,box.clientW
     g+='<polyline fill="none" stroke="'+p.c+'" stroke-width="'+(SEL===p.n?3:1.8)+'" stroke-linejoin="round" opacity="'+(dim?.18:1)+'" points="'+xy.map(([t,v])=>x(t).toFixed(1)+','+y(v).toFixed(1)).join(' ')+'"/>';
     const e=a[a.length-1];g+='<circle cx="'+x(e[0])+'" cy="'+y(e[1])+'" r="'+(SEL===p.n?4.5:3)+'" fill="'+p.c+'" opacity="'+(dim?.25:1)+'"/>';
     const at=new Map(A.map(([t,v])=>[t,v]));p.games.forEach(gm=>pts.push({p,gm,X:x(gm.t),Y:y(at.get(gm.t))}));});
+  if(!V.length||!P.some(p=>p.games.length))g+='<text x="'+((m.l+Wd-m.r)/2)+'" y="'+(m.t+(H-m.t-m.b)/2-12)+'" text-anchor="middle" font-size="13" fill="#5b616b">'+(P.length?'아직 기록된 판이 없어요':'아직 참가자가 없어요')+'</text>';
   g+='<line id="hx" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="#23272e" stroke-dasharray="3 3" opacity="0"/><circle id="hc" r="5" fill="none" stroke-width="2" opacity="0"/>';
   svg.innerHTML=g;svg._pts=pts;svg._sc=Wd/svg.getBoundingClientRect().width;}
 function lineHover(e){const svg=$('line'),r=svg.getBoundingClientRect(),sc=svg._sc||1,mx=(e.clientX-r.left)*sc,my=(e.clientY-r.top)*sc,tip=$('tipl');
@@ -271,7 +274,7 @@ function lineHover(e){const svg=$('line'),r=svg.getBoundingClientRect(),sc=svg._
 function drawLegend(){[...$('view').children].forEach(x=>x.classList.toggle('on',(x.dataset.v==='t')===TV));if(TV&&MODE!=='a'){$('lg').innerHTML=teams().map(x=>'<button type="button" data-p="팀:'+esc(x.t)+'" class="'+(HIDE.has('팀:'+x.t)?'off':'')+'"><span class="sw" style="background:'+x.c+'"></span>'+esc(x.t)+'</button>').join('');return;}$('lg').innerHTML=P.map(p=>'<button type="button" data-p="'+esc(p.n)+'" class="'+(HIDE.has(p.n)?'off':'')+(SEL===p.n?' hl':'')+'"><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+'</button>').join('');}
 
 /* ---------- 승패 막대(가운데 0) ---------- */
-function drawBars(){const svg=$('bars'),Wd=Math.max(300,$('cvb').clientWidth),R=ranked(),rh=28,m={l:92,r:12,t:6,b:6},H=m.t+m.b+R.length*rh;
+function drawBars(){const svg=$('bars'),Wd=Math.max(300,$('cvb').clientWidth),R=ranked();if(!R.length){svg.setAttribute('viewBox','0 0 '+Wd+' 60');svg.innerHTML='<text x="'+Wd/2+'" y="34" text-anchor="middle" font-size="13" fill="#5b616b">아직 참가자가 없어요</text>';return;}const rh=28,m={l:92,r:12,t:6,b:6},H=m.t+m.b+R.length*rh;
   svg.setAttribute('viewBox','0 0 '+Wd+' '+H);const mx=Math.max(1,...R.map(p=>Math.max(W(p),L(p)))),cx=m.l+(Wd-m.l-m.r)/2,u=(Wd-m.l-m.r)/2/mx;
   let g='<line x1="'+cx+'" x2="'+cx+'" y1="0" y2="'+H+'" stroke="#c9c6be"/>';
   R.forEach((p,i)=>{const y=m.t+i*rh,w=W(p),l=L(p),dim=SEL&&SEL!==p.n?.3:1;
@@ -286,7 +289,7 @@ function drawBars(){const svg=$('bars'),Wd=Math.max(300,$('cvb').clientWidth),R=
 /* ---------- 피드 ---------- */
 function drawFeed(newT){const A=[];P.forEach(p=>p.games.forEach(g=>A.push([p,g])));A.sort((a,b)=>b[1].t-a[1].t);
   $('fcnt').textContent='전체 '+A.length+'판';
-  $('feed').innerHTML=A.slice(0,30).map(([p,g])=>'<li'+(newT&&g.t>=newT?' class="new"':'')+'><time>'+esc(ago(g.t))+'</time><span><span class="sw" style="background:'+p.c+'"></span><b>'+esc(p.n)+'</b> <span class="'+(g.w?'w':'l')+'">'+(g.w?'승':'패')+' '+sgn(g.d)+'</span> · '+esc(tierTxt(p.pts.find(q=>q[0]===g.t)[1]))+'</span></li>').join('');}
+  $('feed').innerHTML=A.length?'':'<li class="empty">아직 끝난 판이 없어요. 참가자가 솔랭을 하면 10분 안에 여기에 나와요.</li>';if(A.length)$('feed').innerHTML=A.slice(0,30).map(([p,g])=>'<li'+(newT&&g.t>=newT?' class="new"':'')+'><time>'+esc(ago(g.t))+'</time><span><span class="sw" style="background:'+p.c+'"></span><b>'+esc(p.n)+'</b> <span class="'+(g.w?'w':'l')+'">'+(g.w?'승':'패')+' '+sgn(g.d)+'</span> · '+esc(tierTxt(p.pts.find(q=>q[0]===g.t)[1]))+'</span></li>').join('');}
 
 /* ---------- 팀: 같은 팀 이름끼리. 팀 점수 = 팀원 점수(승부 기준) 합계 또는 평균(언랭은 평균에서 뺌) ---------- */
 const TCOL=['#4a90e2','#e8336d','#2fa86c','#d9a21a','#7a4fd0','#1aa3b8','#ff7a1a','#8a6d3b','#23272e','#9aa0a8'];
@@ -298,7 +301,7 @@ const AVG=()=>RULE.ts==='avg',agg=(a,n)=>AVG()?(n?a/n:0):a,r1=v=>Math.round(v*10
 function teams(){return teamNames().map(t=>{const M=P.filter(p=>p.t===t),R=M.filter(p=>!p.unr),n=R.length;
   return {t,c:tcol(t),M,n,sc:r1(agg(R.reduce((s,p)=>s+score(p),0),n)),ti:r1(agg(R.reduce((s,p)=>s+tie(p),0),n)),w:M.reduce((s,p)=>s+W(p),0),l:M.reduce((s,p)=>s+L(p),0),lp:R.reduce((s,p)=>s+delta(p),0)};})
   .sort((a,b)=>b.sc-a.sc||b.ti-a.ti);}
-function drawTeams(){const T=teams();$('teamcard').hidden=!T.length;$('view').hidden=!T.length;if(!T.length){TV=false;return;}
+function drawTeams(){const T=teams();$('teamcard').hidden=false;$('view').hidden=!T.length;if(!T.length){TV=false;$('tmsub').textContent='';$('tml').innerHTML='<div class="empty">'+(P.length?'아직 팀이 없어요. 운영진이 참가자에게 팀을 정하면 여기에 팀 순위가 나와요.':'아직 참가자도 팀도 없어요. 참가자가 등록하고 운영진이 팀을 정하면 여기에 팀 순위가 나와요.')+'</div>';return;}
   $('tmsub').textContent=(WLM()?'승−패':'LP 변동')+' '+(AVG()?'팀원 평균':'팀원 합계')+' 순';
   const mx=Math.max(1,...T.map(x=>Math.abs(x.sc)));
   $('tml').innerHTML=T.map((x,i)=>{const pc=Math.abs(x.sc)/mx*50;
