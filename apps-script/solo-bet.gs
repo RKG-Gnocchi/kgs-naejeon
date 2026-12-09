@@ -9,14 +9,15 @@
  * 개인 키(Personal API Key)는 만료되지 않는다. 개발용 키를 쓸 때는 24시간마다 새 키로 RIOT_KEY 만 바꾸면 된다.
  */
 
-/* ---------- 규칙: 여기만 고치면 bet.html 에도 그대로 반영 ---------- */
+/* ---------- 규칙 기본값: 처음 한 번만 쓰이고, 그 뒤로는 bet.html 의 [관리]에서 바꾼 값(스크립트 속성 RULE)을 씀 ---------- */
 var CONFIG = {
   title: '12월 솔랭 챌린지',
   from: '2026-12-10T00:00:00+09:00',   // 시작(한국 시각)
   to: '2026-12-24T00:00:00+09:00',     // 끝(이 시각 직전까지)
   min: 10,                             // 순위에 들어가는 최소 판 수
   stake: '꼴찌가 다음 내전 피자',
-  maxPlayers: 20
+  maxPlayers: 20,
+  open: true                           // 참가 등록 받기
 };
 var PLATFORM = 'kr', REGION = 'asia';
 var KT = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아몬드', MASTER: '마스터', GRANDMASTER: '그랜드마스터', CHALLENGER: '챌린저' }, KR = { IV: '4', III: '3', II: '2', I: '1' };
@@ -41,6 +42,13 @@ function snaps_() {
   });
 }
 function prop_(k, v) { var P = PropertiesService.getScriptProperties(); if (v === undefined) return P.getProperty(k); if (v === null) P.deleteProperty(k); else P.setProperty(k, String(v)); }
+
+function rule_() {
+  var r = {}; try { r = JSON.parse(prop_('RULE') || '{}') || {}; } catch (_) {}
+  return { title: r.title || CONFIG.title, from: +r.from || Date.parse(CONFIG.from), to: +r.to || Date.parse(CONFIG.to),
+    min: r.min != null ? +r.min : CONFIG.min, stake: r.stake != null ? r.stake : CONFIG.stake,
+    max: r.max != null ? +r.max : CONFIG.maxPlayers, open: r.open != null ? !!r.open : CONFIG.open };
+}
 
 /* ---------- 라이엇 API ---------- */
 function riot_(url) {
@@ -89,7 +97,7 @@ function poll() {
 /* ---------- bet.html 이 읽는 JSON ---------- */
 function data_() {
   var c = CacheService.getScriptCache(), hit = c.get('data'); if (hit) return hit;
-  var from = Date.parse(CONFIG.from), P = players_(), S = snaps_(), by = {};
+  var RU = rule_(), from = RU.from, P = players_(), S = snaps_(), by = {};
   S.forEach(function (s) { (by[s.puuid] = by[s.puuid] || []).push(s); });
   var players = P.map(function (p) {
     var A = (by[p.puuid] || []).sort(function (a, b) { return a.t - b.t; });
@@ -97,7 +105,7 @@ function data_() {
     var k = 0; for (var i = 0; i < A.length; i++) if (A[i].t <= from) k = i;
     return { n: p.n, g: p.g, at: p.at, s: A.slice(k).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
   });
-  var out = JSON.stringify({ ok: true, rule: { title: CONFIG.title, from: from, to: Date.parse(CONFIG.to), min: CONFIG.min, stake: CONFIG.stake, max: CONFIG.maxPlayers },
+  var out = JSON.stringify({ ok: true, rule: RU, admin: !!prop_('ADMIN_PW'),
     status: { at: +prop_('LAST_POLL') || 0, err: prop_('LAST_ERR') || '' }, players: players, now: Date.now() });
   try { c.put('data', out, 60); } catch (_) {}
   return out;
@@ -110,14 +118,17 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.a === 'admin') return json_(admin_(b));
     if (b.a !== 'reg') return json_({ ok: false, msg: '알 수 없는 요청이에요.' });
+    var RU = rule_();
+    if (!RU.open) return json_({ ok: false, msg: '지금은 참가 등록을 받지 않아요.' });
     var n = String(b.n || '').trim().slice(0, 20), g = String(b.g || '').trim().replace(/\s*#\s*/, '#').slice(0, 40);
     if (!n) return json_({ ok: false, msg: '이름을 적어 주세요.' });
     if (!/^[^#]{2,16}#[^#]{2,5}$/.test(g)) return json_({ ok: false, msg: '라이엇 ID를 “닉네임#태그” 형식으로 적어 주세요.' });
-    if (Date.now() >= Date.parse(CONFIG.to)) return json_({ ok: false, msg: '챌린지가 끝났어요.' });
+    if (Date.now() >= RU.to) return json_({ ok: false, msg: '챌린지가 끝났어요.' });
     if (!lock.tryLock(20000)) return json_({ ok: false, msg: '잠시 뒤 다시 눌러 주세요.' });
     var P = players_(), low = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); };
-    if (P.length >= CONFIG.maxPlayers) return json_({ ok: false, msg: '참가 인원(' + CONFIG.maxPlayers + '명)이 다 찼어요.' });
+    if (P.length >= RU.max) return json_({ ok: false, msg: '참가 인원(' + RU.max + '명)이 다 찼어요.' });
     if (P.some(function (p) { return low(p.n) === low(n); })) return json_({ ok: false, msg: '이미 등록된 이름이에요.' });
     var acc = account_(g);
     if (!acc || !acc.puuid) return json_({ ok: false, msg: '라이엇 ID “' + g + '”를 찾지 못했어요. 닉네임과 태그를 확인해 주세요.' });
@@ -129,6 +140,39 @@ function doPost(e) {
     return json_({ ok: true, msg: n + ' 님(' + id + ')을 등록했어요. ' + (x.tier ? '지금 ' + tierTxt_(x) : '아직 솔로 랭크 배치 전이에요') + '.' });
   } catch (err) { return json_({ ok: false, msg: err.message || String(err) }); }
   finally { try { lock.releaseLock(); } catch (_) {} }
+}
+
+/* ---------- 관리(bet.html [관리]): 스크립트 속성 ADMIN_PW 와 같은 비밀번호일 때만 ---------- */
+function admin_(b) {
+  var pw = prop_('ADMIN_PW'), c = CacheService.getScriptCache(), bad = +(c.get('pwbad') || 0);
+  if (!pw) return { ok: false, msg: '관리자 비밀번호(ADMIN_PW)가 스크립트 속성에 없어요. Apps Script 프로젝트 설정에서 먼저 넣어 주세요.' };
+  if (bad >= 5) return { ok: false, msg: '비밀번호를 여러 번 틀렸어요. 10분 뒤 다시 시도해 주세요.' };
+  if (String(b.pw || '') !== pw) { c.put('pwbad', String(bad + 1), 600); return { ok: false, msg: '비밀번호가 틀렸어요.' }; }
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, msg: '잠시 뒤 다시 눌러 주세요.' };
+  try {
+    var op = b.op, msg = '';
+    if (op === 'check') msg = '관리 모드로 들어왔어요.';
+    else if (op === 'rule') {
+      var r = b.rule || {}, from = +r.from, to = +r.to;
+      if (!from || !to || to <= from) return { ok: false, msg: '시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).' };
+      var o = { title: String(r.title || '').trim().slice(0, 40) || CONFIG.title, from: from, to: to,
+        min: Math.max(0, Math.min(500, Math.round(+r.min || 0))), stake: String(r.stake || '').trim().slice(0, 60),
+        max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open };
+      prop_('RULE', JSON.stringify(o)); msg = '설정을 저장했어요.';
+    } else if (op === 'del' || op === 'ren') {
+      var sh = sheet_('players', PH), v = sh.getDataRange().getValues(), low = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); }, row = -1;
+      for (var i = 1; i < v.length; i++) if (low(v[i][0]) === low(b.n)) { row = i; break; }
+      if (row < 0) return { ok: false, msg: '“' + b.n + '” 참가자를 찾지 못했어요.' };
+      if (op === 'del') { sh.deleteRow(row + 1); msg = '“' + b.n + '” 님을 뺐어요.'; }
+      else {
+        var nn = String(b.nn || '').trim().slice(0, 20); if (!nn) return { ok: false, msg: '새 이름을 적어 주세요.' };
+        for (var j = 1; j < v.length; j++) if (j !== row && low(v[j][0]) === low(nn)) return { ok: false, msg: '이미 있는 이름이에요.' };
+        sh.getRange(row + 1, 1).setValue(nn); msg = '“' + b.n + '” → “' + nn + '”(으)로 바꿨어요.';
+      }
+    } else return { ok: false, msg: '알 수 없는 관리 요청이에요.' };
+    c.remove('data'); c.remove('pwbad');
+    return { ok: true, msg: msg };
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- 처음 한 번 실행: 시트 만들기 + 10분 트리거 ---------- */
