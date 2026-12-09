@@ -6,7 +6,7 @@
  *  - bet.html 의 참가 등록(POST)을 받아 라이엇 ID → PUUID 를 찾아 'players' 시트에 넣는다.
  *
  * 라이엇 API 키는 코드에 넣지 말고 [프로젝트 설정 → 스크립트 속성]에 RIOT_KEY 로 넣는다.
- * 개발용 키는 24시간마다 만료되니 developer.riotgames.com 에서 새 키를 받아 RIOT_KEY 만 바꾸면 된다.
+ * 개인 키(Personal API Key)는 만료되지 않는다. 개발용 키를 쓸 때는 24시간마다 새 키로 RIOT_KEY 만 바꾸면 된다.
  */
 
 /* ---------- 규칙: 여기만 고치면 bet.html 에도 그대로 반영 ---------- */
@@ -50,7 +50,7 @@ function riot_(url) {
   var c = r.getResponseCode();
   if (c === 200) return JSON.parse(r.getContentText());
   if (c === 404) return null;
-  var e = new Error(c === 401 || c === 403 ? '라이엇 API 키가 만료됐거나 잘못됐어요. 개발용 키는 24시간마다 새로 받아 RIOT_KEY 를 바꿔 주세요.'
+  var e = new Error(c === 401 || c === 403 ? '라이엇 API 키가 만료됐거나 잘못됐어요. developer.riotgames.com 에서 키를 확인해 스크립트 속성 RIOT_KEY 를 바꿔 주세요.'
     : c === 429 ? '라이엇 API 호출 한도를 넘었어요. 잠시 뒤 다시 시도합니다.' : '라이엇 API 오류 (' + c + ')');
   e.code = c; throw e;
 }
