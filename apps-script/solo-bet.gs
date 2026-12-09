@@ -18,7 +18,8 @@ var CONFIG = {
   stake: '꼴찌가 다음 내전 피자',
   maxPlayers: 20,
   open: true,                          // 참가 등록 받기
-  mode: 'lp'                           // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
+  mode: 'lp',                          // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
+  teamScore: 'sum'                     // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
 };
 var PLATFORM = 'kr', REGION = 'asia';
 var FB_PROJECT = 'rkg-lol';   // 기사단 내전 사이트의 Firebase 프로젝트(운영진 확인용)
@@ -26,7 +27,7 @@ var KT = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골�
 function tierTxt_(x) { return (KT[x.tier] || x.tier) + (/MASTER|CHALLENGER/.test(x.tier) ? '' : ' ' + (KR[x.rank] || x.rank)) + ' ' + x.lp + 'LP'; }
 
 /* ---------- 시트 ---------- */
-var PH = ['name', 'riotId', 'puuid', 'registeredAt'];
+var PH = ['name', 'riotId', 'puuid', 'registeredAt', 'team'];
 var SH = ['time', 'puuid', 'tier', 'rank', 'lp', 'wins', 'losses'];
 function sheet_(name, head) {
   var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(name);
@@ -36,7 +37,7 @@ function sheet_(name, head) {
 function rows_(name, head) { var v = sheet_(name, head).getDataRange().getValues(); v.shift(); return v; }
 function players_() {
   return rows_('players', PH).filter(function (r) { return r[2]; })
-    .map(function (r) { return { n: String(r[0]), g: String(r[1]), puuid: String(r[2]), at: +r[3] || 0 }; });
+    .map(function (r) { return { n: String(r[0]), g: String(r[1]), puuid: String(r[2]), at: +r[3] || 0, t: String(r[4] || '').trim() }; });
 }
 function snaps_() {
   return rows_('snaps', SH).map(function (r) {
@@ -49,7 +50,7 @@ function rule_() {
   var r = {}; try { r = JSON.parse(prop_('RULE') || '{}') || {}; } catch (_) {}
   return { title: r.title || CONFIG.title, from: +r.from || Date.parse(CONFIG.from), to: +r.to || Date.parse(CONFIG.to),
     min: r.min != null ? +r.min : CONFIG.min, stake: r.stake != null ? r.stake : CONFIG.stake,
-    max: r.max != null ? +r.max : CONFIG.maxPlayers, open: r.open != null ? !!r.open : CONFIG.open, mode: r.mode === 'wl' || r.mode === 'lp' ? r.mode : CONFIG.mode };
+    max: r.max != null ? +r.max : CONFIG.maxPlayers, open: r.open != null ? !!r.open : CONFIG.open, mode: r.mode === 'wl' || r.mode === 'lp' ? r.mode : CONFIG.mode, ts: r.ts === 'avg' || r.ts === 'sum' ? r.ts : CONFIG.teamScore };
 }
 
 /* ---------- 라이엇 API ---------- */
@@ -105,7 +106,7 @@ function data_() {
     var A = (by[p.puuid] || []).sort(function (a, b) { return a.t - b.t; });
     /* 기준점: 시작 직전 마지막 기록(없으면 시작 뒤 첫 기록)부터 */
     var k = 0; for (var i = 0; i < A.length; i++) if (A[i].t <= from) k = i;
-    return { n: p.n, g: p.g, at: p.at, s: A.slice(k).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
+    return { n: p.n, g: p.g, at: p.at, t: p.t, s: A.slice(k).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
   });
   var out = JSON.stringify({ ok: true, rule: RU, admin: !!prop_('ADMIN_PW'),
     status: { at: +prop_('LAST_POLL') || 0, err: prop_('LAST_ERR') || '' }, players: players, now: Date.now() });
@@ -171,13 +172,18 @@ function admin_(b) {
       if (!from || !to || to <= from) return { ok: false, msg: '시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).' };
       var o = { title: String(r.title || '').trim().slice(0, 40) || CONFIG.title, from: from, to: to,
         min: Math.max(0, Math.min(500, Math.round(+r.min || 0))), stake: String(r.stake || '').trim().slice(0, 60),
-        max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open, mode: r.mode === 'wl' ? 'wl' : 'lp' };
+        max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open, mode: r.mode === 'wl' ? 'wl' : 'lp', ts: r.ts === 'avg' ? 'avg' : 'sum' };
       prop_('RULE', JSON.stringify(o)); msg = '설정을 저장했어요.';
-    } else if (op === 'del' || op === 'ren') {
+    } else if (op === 'del' || op === 'ren' || op === 'team') {
       var sh = sheet_('players', PH), v = sh.getDataRange().getValues(), low = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); }, row = -1;
       for (var i = 1; i < v.length; i++) if (low(v[i][0]) === low(b.n)) { row = i; break; }
       if (row < 0) return { ok: false, msg: '“' + b.n + '” 참가자를 찾지 못했어요.' };
       if (op === 'del') { sh.deleteRow(row + 1); msg = '“' + b.n + '” 님을 뺐어요.'; }
+      else if (op === 'team') {
+        var tm = String(b.team || '').trim().slice(0, 20);
+        if (String(v[0][4] || '') !== 'team') sh.getRange(1, 5).setValue('team');
+        sh.getRange(row + 1, 5).setValue(tm); msg = tm ? '“' + b.n + '” 님을 “' + tm + '” 팀에 넣었어요.' : '“' + b.n + '” 님을 팀에서 뺐어요.';
+      }
       else {
         var nn = String(b.nn || '').trim().slice(0, 20); if (!nn) return { ok: false, msg: '새 이름을 적어 주세요.' };
         for (var j = 1; j < v.length; j++) if (j !== row && low(v[j][0]) === low(nn)) return { ok: false, msg: '이미 있는 이름이에요.' };
