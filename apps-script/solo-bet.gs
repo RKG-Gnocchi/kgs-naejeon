@@ -1,0 +1,142 @@
+/* 솔랭 챌린지 서버 — Google Apps Script (구글 시트에 붙어 있는 스크립트)
+ *
+ * 하는 일
+ *  - 10분마다 참가자 솔로 랭크(티어·LP·승패)를 라이엇 API에서 읽어 'snaps' 시트에 쌓는다(바뀐 경우만).
+ *  - bet.html 이 GET 으로 읽어 가는 JSON(규칙·참가자·기록)을 내준다.
+ *  - bet.html 의 참가 등록(POST)을 받아 라이엇 ID → PUUID 를 찾아 'players' 시트에 넣는다.
+ *
+ * 라이엇 API 키는 코드에 넣지 말고 [프로젝트 설정 → 스크립트 속성]에 RIOT_KEY 로 넣는다.
+ * 개발용 키는 24시간마다 만료되니 developer.riotgames.com 에서 새 키를 받아 RIOT_KEY 만 바꾸면 된다.
+ */
+
+/* ---------- 규칙: 여기만 고치면 bet.html 에도 그대로 반영 ---------- */
+var CONFIG = {
+  title: '12월 솔랭 챌린지',
+  from: '2026-12-10T00:00:00+09:00',   // 시작(한국 시각)
+  to: '2026-12-24T00:00:00+09:00',     // 끝(이 시각 직전까지)
+  min: 10,                             // 순위에 들어가는 최소 판 수
+  stake: '꼴찌가 다음 내전 피자',
+  maxPlayers: 20
+};
+var PLATFORM = 'kr', REGION = 'asia';
+var KT = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아몬드', MASTER: '마스터', GRANDMASTER: '그랜드마스터', CHALLENGER: '챌린저' }, KR = { IV: '4', III: '3', II: '2', I: '1' };
+function tierTxt_(x) { return (KT[x.tier] || x.tier) + (/MASTER|CHALLENGER/.test(x.tier) ? '' : ' ' + (KR[x.rank] || x.rank)) + ' ' + x.lp + 'LP'; }
+
+/* ---------- 시트 ---------- */
+var PH = ['name', 'riotId', 'puuid', 'registeredAt'];
+var SH = ['time', 'puuid', 'tier', 'rank', 'lp', 'wins', 'losses'];
+function sheet_(name, head) {
+  var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(name);
+  if (!s) { s = ss.insertSheet(name); s.appendRow(head); s.setFrozenRows(1); }
+  return s;
+}
+function rows_(name, head) { var v = sheet_(name, head).getDataRange().getValues(); v.shift(); return v; }
+function players_() {
+  return rows_('players', PH).filter(function (r) { return r[2]; })
+    .map(function (r) { return { n: String(r[0]), g: String(r[1]), puuid: String(r[2]), at: +r[3] || 0 }; });
+}
+function snaps_() {
+  return rows_('snaps', SH).map(function (r) {
+    return { t: +r[0] || 0, puuid: String(r[1]), tier: String(r[2] || ''), rank: String(r[3] || ''), lp: +r[4] || 0, w: +r[5] || 0, l: +r[6] || 0 };
+  });
+}
+function prop_(k, v) { var P = PropertiesService.getScriptProperties(); if (v === undefined) return P.getProperty(k); if (v === null) P.deleteProperty(k); else P.setProperty(k, String(v)); }
+
+/* ---------- 라이엇 API ---------- */
+function riot_(url) {
+  var key = prop_('RIOT_KEY');
+  if (!key) { var e0 = new Error('라이엇 API 키(RIOT_KEY)가 스크립트 속성에 없어요.'); e0.code = 'NO_KEY'; throw e0; }
+  var r = UrlFetchApp.fetch(url, { headers: { 'X-Riot-Token': key.trim() }, muteHttpExceptions: true });
+  var c = r.getResponseCode();
+  if (c === 200) return JSON.parse(r.getContentText());
+  if (c === 404) return null;
+  var e = new Error(c === 401 || c === 403 ? '라이엇 API 키가 만료됐거나 잘못됐어요. 개발용 키는 24시간마다 새로 받아 RIOT_KEY 를 바꿔 주세요.'
+    : c === 429 ? '라이엇 API 호출 한도를 넘었어요. 잠시 뒤 다시 시도합니다.' : '라이엇 API 오류 (' + c + ')');
+  e.code = c; throw e;
+}
+function account_(riotId) {
+  var i = riotId.lastIndexOf('#'), name = riotId.slice(0, i).trim(), tag = riotId.slice(i + 1).trim();
+  return riot_('https://' + REGION + '.api.riotgames.com/riot/account/v1/accounts/by-riot-id/' + encodeURIComponent(name) + '/' + encodeURIComponent(tag));
+}
+function solo_(puuid) {
+  var a = riot_('https://' + PLATFORM + '.api.riotgames.com/lol/league/v4/entries/by-puuid/' + encodeURIComponent(puuid)) || [];
+  for (var i = 0; i < a.length; i++) if (a[i].queueType === 'RANKED_SOLO_5x5')
+    return { tier: a[i].tier, rank: a[i].rank, lp: a[i].leaguePoints, w: a[i].wins, l: a[i].losses };
+  return { tier: '', rank: '', lp: 0, w: 0, l: 0 };   // 언랭(배치 전)
+}
+
+/* ---------- 10분마다: 바뀐 사람만 기록 ---------- */
+function poll() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
+  try {
+    var P = players_(), S = snaps_(), last = {}, out = [], now = Date.now(), err = '';
+    S.forEach(function (s) { last[s.puuid] = s; });
+    P.forEach(function (p) {
+      if (err) return;
+      try {
+        var x = solo_(p.puuid), o = last[p.puuid];
+        if (!o || o.tier !== x.tier || o.rank !== x.rank || o.lp !== x.lp || o.w !== x.w || o.l !== x.l)
+          out.push([now, p.puuid, x.tier, x.rank, x.lp, x.w, x.l]);
+      } catch (e) { err = e.message; }
+      Utilities.sleep(60);
+    });
+    if (out.length) { var sh = sheet_('snaps', SH); sh.getRange(sh.getLastRow() + 1, 1, out.length, SH.length).setValues(out); }
+    prop_('LAST_POLL', now); prop_('LAST_ERR', err || null);
+    CacheService.getScriptCache().remove('data');
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- bet.html 이 읽는 JSON ---------- */
+function data_() {
+  var c = CacheService.getScriptCache(), hit = c.get('data'); if (hit) return hit;
+  var from = Date.parse(CONFIG.from), P = players_(), S = snaps_(), by = {};
+  S.forEach(function (s) { (by[s.puuid] = by[s.puuid] || []).push(s); });
+  var players = P.map(function (p) {
+    var A = (by[p.puuid] || []).sort(function (a, b) { return a.t - b.t; });
+    /* 기준점: 시작 직전 마지막 기록(없으면 시작 뒤 첫 기록)부터 */
+    var k = 0; for (var i = 0; i < A.length; i++) if (A[i].t <= from) k = i;
+    return { n: p.n, g: p.g, at: p.at, s: A.slice(k).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
+  });
+  var out = JSON.stringify({ ok: true, rule: { title: CONFIG.title, from: from, to: Date.parse(CONFIG.to), min: CONFIG.min, stake: CONFIG.stake, max: CONFIG.maxPlayers },
+    status: { at: +prop_('LAST_POLL') || 0, err: prop_('LAST_ERR') || '' }, players: players, now: Date.now() });
+  try { c.put('data', out, 60); } catch (_) {}
+  return out;
+}
+function json_(o) { return ContentService.createTextOutput(typeof o === 'string' ? o : JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function doGet() { try { return json_(data_()); } catch (e) { return json_({ ok: false, msg: e.message }); } }
+
+/* ---------- 참가 등록 ---------- */
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.a !== 'reg') return json_({ ok: false, msg: '알 수 없는 요청이에요.' });
+    var n = String(b.n || '').trim().slice(0, 20), g = String(b.g || '').trim().replace(/\s*#\s*/, '#').slice(0, 40);
+    if (!n) return json_({ ok: false, msg: '이름을 적어 주세요.' });
+    if (!/^[^#]{2,16}#[^#]{2,5}$/.test(g)) return json_({ ok: false, msg: '라이엇 ID를 “닉네임#태그” 형식으로 적어 주세요.' });
+    if (Date.now() >= Date.parse(CONFIG.to)) return json_({ ok: false, msg: '챌린지가 끝났어요.' });
+    if (!lock.tryLock(20000)) return json_({ ok: false, msg: '잠시 뒤 다시 눌러 주세요.' });
+    var P = players_(), low = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); };
+    if (P.length >= CONFIG.maxPlayers) return json_({ ok: false, msg: '참가 인원(' + CONFIG.maxPlayers + '명)이 다 찼어요.' });
+    if (P.some(function (p) { return low(p.n) === low(n); })) return json_({ ok: false, msg: '이미 등록된 이름이에요.' });
+    var acc = account_(g);
+    if (!acc || !acc.puuid) return json_({ ok: false, msg: '라이엇 ID “' + g + '”를 찾지 못했어요. 닉네임과 태그를 확인해 주세요.' });
+    if (P.some(function (p) { return p.puuid === acc.puuid; })) return json_({ ok: false, msg: '이미 등록된 라이엇 계정이에요.' });
+    var id = acc.gameName + '#' + acc.tagLine, x = solo_(acc.puuid), now = Date.now();
+    sheet_('players', PH).appendRow([n, id, acc.puuid, now]);
+    sheet_('snaps', SH).appendRow([now, acc.puuid, x.tier, x.rank, x.lp, x.w, x.l]);
+    CacheService.getScriptCache().remove('data');
+    return json_({ ok: true, msg: n + ' 님(' + id + ')을 등록했어요. ' + (x.tier ? '지금 ' + tierTxt_(x) : '아직 솔로 랭크 배치 전이에요') + '.' });
+  } catch (err) { return json_({ ok: false, msg: err.message || String(err) }); }
+  finally { try { lock.releaseLock(); } catch (_) {} }
+}
+
+/* ---------- 처음 한 번 실행: 시트 만들기 + 10분 트리거 ---------- */
+function setup() {
+  sheet_('players', PH); sheet_('snaps', SH);
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'poll') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('poll').timeBased().everyMinutes(10).create();
+  poll();
+}
+/* 키가 잘 들어갔는지 확인: 실행하면 로그에 내 계정 정보가 나온다(라이엇 ID 를 바꿔서 실행) */
+function testKey() { Logger.log(JSON.stringify(account_('Hide on bush#KR1'))); }
