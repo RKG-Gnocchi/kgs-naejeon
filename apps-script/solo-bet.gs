@@ -21,7 +21,8 @@ var CONFIG = {
   mode: 'lp',                          // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
   teamScore: 'sum'                     // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
 };
-var VER = '2026-12-10 팀 자동 짜기';   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
+var VER = '2026-12-11 정산';
+var GRACE = 10 * 60 * 1000;          // 끝 시각 뒤 이만큼 안에 잡힌 기록까지 정산에 넣음(10분마다 확인하므로)   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
 var CK = 'data-v4';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
 var PLATFORM = 'kr', REGION = 'asia';
 var FB_PROJECT = 'rkg-lol';   // 기사단 내전 사이트의 Firebase 프로젝트(운영진 확인용)
@@ -83,6 +84,7 @@ function poll() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
   try {
     var P = players_(), S = snaps_(), last = {}, out = [], now = Date.now(), err = '';
+    if (now > rule_().to + GRACE) { prop_('LAST_POLL', now); prop_('LAST_ERR', null); return; }   // 끝난 챌린지는 더 기록하지 않음
     S.forEach(function (s) { last[s.puuid] = s; });
     P.forEach(function (p) {
       if (err) return;
@@ -108,9 +110,9 @@ function data_() {
     var A = (by[p.puuid] || []).sort(function (a, b) { return a.t - b.t; });
     /* 기준점: 시작 직전 마지막 기록(없으면 시작 뒤 첫 기록)부터 */
     var k = 0; for (var i = 0; i < A.length; i++) if (A[i].t <= from) k = i;
-    return { n: p.n, g: p.g, at: p.at, t: p.t, s: A.slice(k).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
+    return { n: p.n, g: p.g, at: p.at, t: p.t, s: A.slice(k).filter(function (s, i) { return i === 0 || s.t <= RU.to + GRACE; }).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
   });
-  var out = JSON.stringify({ ok: true, ver: VER, rule: RU, admin: !!prop_('ADMIN_PW'),
+  var out = JSON.stringify({ ok: true, ver: VER, grace: GRACE, rule: RU, admin: !!prop_('ADMIN_PW'),
     status: { at: +prop_('LAST_POLL') || 0, err: prop_('LAST_ERR') || '' }, players: players, now: Date.now() });
   try { c.put(CK, out, 60); } catch (_) {}
   return out;

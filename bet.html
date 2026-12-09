@@ -56,6 +56,9 @@ tr.r1 td.rk{color:#a8832f}
 .empty{padding:18px 12px;text-align:center;color:var(--mute);font-size:13.5px;line-height:1.6}
 td.empty{cursor:default}.feed li.empty{display:block;border:0}
 .tc{color:var(--tr,var(--txt));font-weight:700}.tc::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tr,#9aa0a8);margin-right:5px;vertical-align:1px}
+.fin{border:2px solid var(--acc)}.finr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.finr>div{padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:2px}.finr span{font-size:12px;color:var(--mute);font-weight:700}.finr b{font-size:18px;color:var(--ink)}.finr small{color:var(--mute);font-size:12.5px}
+.finr .fw{border-left:4px solid #c9a227}.finr .fl{border-left:4px solid var(--dn)}.finr .ft{border-left:4px solid #4a90e2}.fs{margin:12px 0 0;font-size:14.5px}
 .nw{white-space:nowrap}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
 .flag{font-size:11px;color:var(--dn);border:1px solid #e7aeb5;padding:0 6px;border-radius:999px;margin-left:6px;white-space:nowrap}
 /* 차트 */
@@ -115,6 +118,11 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
   </header>
 
   <div class="rules" id="rules"></div>
+
+  <section class="card fin" id="fincard" hidden>
+    <div class="ch"><h2 id="finttl">최종 결과</h2><small id="finsub"></small></div>
+    <div id="finbody"></div>
+  </section>
 
   <section class="card" id="teamcard" hidden>
     <div class="ch"><h2>팀 순위</h2><small id="tmsub"></small></div>
@@ -198,7 +206,7 @@ const RT=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND'],KT={IR
 const scOf=r=>{const i=RT.indexOf(r[1]);return i<0?APEX+(+r[3]||0):i*400+(RD[r[2]]||0)*100+(+r[3]||0);};
 const nowTxt=p=>p.now?KT[p.now.tier]+(RT.includes(p.now.tier)?' '+(4-(RD[p.now.rank]||0)):''):'언랭(배치 전)';
 function fromApi(d){if(d.rule){RULE=Object.assign({},RULE,d.rule);START=RULE.from;END=RULE.to;}LAST=(d.status&&d.status.at)||d.now||Date.now();
-  P.length=0;(d.players||[]).forEach((x,i)=>{const A=(x.s||[]).filter(r=>r[1]),p={n:x.n,g:x.g,t:String(x.t||''),c:COLORS[i%COLORS.length],wr:.5,pts:[],games:[]};P.push(p);
+  P.length=0;(d.players||[]).forEach((x,i)=>{const A=(x.s||[]).filter((r,j)=>r[1]&&(j===0||r[0]<=RULE.to+GRACE)),p={n:x.n,g:x.g,t:String(x.t||''),c:COLORS[i%COLORS.length],wr:.5,pts:[],games:[]};P.push(p);
     if(!A.length){p.unr=1;p.s0=0;p.pts=[[START,0]];p.now=null;return;}
     const b=A[0];p.s0=scOf(b);p.pts=[[Math.max(START,b[0]),p.s0]];
     for(let k=1;k<A.length;k++){const a=A[k-1],c=A[k],dw=Math.max(0,c[4]-a[4]),dl=Math.max(0,c[5]-a[5]),n=dw+dl,s1=scOf(c),dd=s1-scOf(a);
@@ -318,7 +326,23 @@ let TV=false;
 function teamSeries(){return teams().map(x=>{const R=x.M.filter(p=>!p.unr),SS=R.map(ser),ts=[...new Set(SS.flatMap(a=>a.map(q=>q[0])))].sort((a,b)=>a-b);
   const S=ts.map(t=>{let s=0;SS.forEach(a=>{let v=a[0][1];for(const q of a){if(q[0]<=t)v=q[1];else break;}s+=v;});return [t,r1(agg(s,R.length))];});
   return {n:x.t,c:x.c,team:1,S:S.length?S:[[START,0]],games:[],pts:[]};});}
-function drawAll(newT){drawTeams();drawRules();$('thsc').textContent=WLM()?'승−패':'LP 변동';$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
+/* ---------- 정산: 끝 시각(+10분 안에 잡힌 기록) 이후는 점수에서 뺌. 끝나면 맨 위에 최종 결과 ---------- */
+const GRACE=10*6e4;
+function drawResult(){const now=Date.now(),c=$('fincard');if(now<RULE.to||!P.length){c.hidden=true;return;}c.hidden=false;
+  const done=now>=RULE.to+GRACE,R=ranked(),ok=R.filter(p=>!p.unr&&p.games.length>=RULE.min),few=R.filter(p=>!ok.includes(p)),unit=WLM()?'':'LP';
+  const same=(a,b)=>score(a)===score(b)&&tie(a)===tie(b),firsts=ok.length?ok.filter(p=>same(p,ok[0])):[],lasts=ok.length>1?ok.filter(p=>same(p,ok[ok.length-1])):[];
+  const who=L=>L.map(p=>'<b>'+esc(p.n)+'</b>').join(', '),pt=p=>sgn(score(p))+unit+' · '+W(p)+'승 '+L(p)+'패';
+  $('finttl').textContent=done?'최종 결과':'정산 중';
+  $('finsub').textContent=md(RULE.from)+' ~ '+md(RULE.to-1)+' · '+(WLM()?'승패(승−패)':'LP 변동')+' 기준'+(done?'':' · 끝 시각 뒤 10분까지 잡히는 마지막 판을 기다리는 중이에요');
+  const T=teams();let h='<div class="finr">';
+  h+=firsts.length?'<div class="fw"><span>1등</span>'+who(firsts)+'<small>'+pt(firsts[0])+'</small></div>':'<div class="fw"><span>1등</span><small>최소 '+RULE.min+'판을 채운 사람이 없어요</small></div>';
+  if(lasts.length&&!firsts.includes(lasts[0]))h+='<div class="fl"><span>꼴찌</span>'+who(lasts)+'<small>'+pt(lasts[0])+'</small></div>';
+  if(T.length>1)h+='<div class="ft"><span>우승 팀</span><b>'+esc(T[0].t)+'</b><small>'+sgn(T[0].sc)+unit+' ('+(AVG()?'평균':'합계')+')</small></div>';
+  h+='</div>';
+  if(RULE.stake)h+='<p class="fs">걸린 것: <b>'+esc(RULE.stake)+'</b></p>';
+  if(few.length)h+='<p class="note">판 수 미달(최소 '+RULE.min+'판)로 순위에서 빠진 사람: '+few.map(p=>esc(p.n)+' '+(p.unr?'언랭':p.games.length+'판')).join(', ')+'</p>';
+  $('finbody').innerHTML=h;}
+function drawAll(newT){drawResult();drawTeams();drawRules();$('thsc').textContent=WLM()?'승−패':'LP 변동';$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
 
 /* ---------- 실시간 흉내: 몇 초마다 누군가 한 판 끝냄 (실제 버전은 서버가 몇 분마다 라이엇에서 가져옴) ---------- */
 let LIVE=true,liveT=null;
