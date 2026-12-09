@@ -771,7 +771,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <main>
 <header class="top"><h1>기사단 내전</h1><span class="topm">운영진</span></header>
 <p class="sub">참가자 10명의 티어와 포지션을 넣으면 라인별 환산표, 챔프폭·오프포지션 감점, 상체/바텀 격차를 반영해 5대5 팀 후보를 계산합니다.</p>
-<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="pool" aria-selected="false">참가자 풀<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button></nav>
+<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="pool" aria-selected="false">참가자 풀<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button></nav>
 <div id="snapnote" class="box" hidden></div>
 <section class="tp" data-tab="today" role="tabpanel">
 <div class="rvtabs tvtabs" role="tablist" aria-label="오늘의 내전 보기"><button type="button" role="tab" data-tvb="signup" aria-selected="false">내전 신청<span class="cnt" id="tvcnt" hidden></span></button><button type="button" role="tab" data-tvb="room" aria-selected="true">내전 방</button><button type="button" role="tab" data-tvb="toto" aria-selected="false">내전 토토</button></div>
@@ -996,6 +996,18 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <h2>라인 아이콘</h2>
 <p class="sub">주인에게만 보입니다. 여기 올린 이미지가 로그인 없는 사람과 초대받지 않은 사람이 보는 확정 화면의 라인 아이콘으로 쓰입니다. 정사각형 PNG나 SVG를 권장하며, 올리지 않은 라인은 기본 아이콘으로 나옵니다.</p>
 <div class="box" id="ilist" style="padding:12px 14px"></div>
+</div>
+</section>
+<section class="tp" data-tab="cal" role="tabpanel">
+<div id="calsec" hidden>
+<h2>달력</h2>
+<p class="sub">내전이 열린 날(경기 기록)과 솔랭 챌린지 기간이 자동으로 표시돼요. 날짜를 누르면 그날 내용을 보고 메모를 적을 수 있어요. 메모는 운영진에게만 보여요.</p>
+<div class="box calbox">
+<div class="calh"><button type="button" class="sm" id="calprev" aria-label="이전 달">◀</button><b id="calttl"></b><button type="button" class="sm" id="calnext" aria-label="다음 달">▶</button><button type="button" class="sm" id="caltoday">오늘</button><span id="calsum" class="sc"></span></div>
+<div class="calg" id="calg"></div>
+<div class="call"><span><i class="k1"></i>내전</span><span><i class="k2"></i>솔랭 챌린지</span><span><i class="k3"></i>메모</span></div>
+</div>
+<div class="box calbox" id="calday"></div>
 </div>
 </section>
 </main>
@@ -3796,6 +3808,59 @@ document.getElementById('rooms').addEventListener('click',e=>{
 })();
 </script>
 <script>
+/* ---------- 달력: 내전이 열린 날(경기 기록) · 솔랭 챌린지 기간 · 운영진 메모(meta/cal) ---------- */
+(function(){
+const sec=document.getElementById('calsec');if(!sec)return;
+const st=document.createElement('style');st.textContent='.calbox{padding:14px 16px;margin-bottom:12px}.calh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}.calh b{font-size:17px;min-width:110px;text-align:center}.calh .sc{margin-left:auto;color:var(--muted);font-size:13px}'+
+'.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}.calg>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:86px;padding:4px 5px;display:flex;flex-direction:column;gap:3px;cursor:pointer;min-width:0;background:var(--card)}'+
+'.calg>.wd{min-height:0;cursor:default;text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:6px 0;background:transparent}.calg>.wd.su,.calg .su>.dn{color:#c0392b}.calg>.wd.sa,.calg .sa>.dn{color:#2f6fd0}'+
+'.calg>.out{opacity:.4}.calg>.sel{outline:2px solid var(--accent);outline-offset:-2px}.calg .dn{font-size:12.5px;font-weight:700;align-self:flex-start}.calg .td .dn{display:inline-block;background:var(--accent);color:var(--accent-t,#fff);border-radius:999px;padding:0 7px}'+
+'.calg .cg,.calg .cm{font-size:11.5px;line-height:1.35;border-radius:4px;padding:1px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.calg .cg{background:color-mix(in oklab,var(--accent) 16%,transparent);font-weight:700}.calg .cm{background:color-mix(in oklab,#d9a21a 18%,transparent)}'+
+'.calg .cb{height:14px;font-size:10.5px;line-height:14px;color:#fff;background:#7a4fd0;margin:0 -5px;padding:0 5px;white-space:nowrap;overflow:hidden}.calg .cb.s{border-radius:7px 0 0 7px;margin-left:0}.calg .cb.e{border-radius:0 7px 7px 0;margin-right:0}.calg .cb.s.e{border-radius:7px}'+
+'.call{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)}.call i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.call .k1{background:color-mix(in oklab,var(--accent) 40%,transparent)}.call .k2{background:#7a4fd0}.call .k3{background:color-mix(in oklab,#d9a21a 45%,transparent)}'+
+'#calday h3{margin:0 0 8px;font-size:16px}#calday ul{margin:4px 0 10px;padding-left:18px;font-size:13.5px;line-height:1.8}#calday .cmr{display:flex;gap:8px;align-items:center}#calday .cmr button{margin-left:auto}#calday form{display:flex;gap:8px;margin-top:6px}#calday form input{flex:1;min-width:0;font:inherit;font-size:14px}#calday .none{color:var(--muted);font-size:13px}'+
+'@media (max-width:640px){.calg .lb{display:none}.calg>div{min-height:58px;padding:3px}.calg .cg,.calg .cm{font-size:10px;padding:0 3px}.calg .cm{white-space:nowrap}.calg .cb{font-size:0;height:6px;margin:0 -3px}.calg .cb.s{margin-left:0}.calg .cb.e{margin-right:0}}';document.head.appendChild(st);
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),pad=n=>String(n).padStart(2,'0');
+const KST=9*36e5,key=t=>{const d=new Date(t+KST);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());};
+const WD=['일','월','화','수','목','금','토'];
+let Y,M,SEL=key(Date.now()),MEMO={},sig='';{const d=new Date(Date.now()+KST);Y=d.getUTCFullYear();M=d.getUTCMonth();}
+const G=()=>{try{return Array.isArray(games)?games:[];}catch(_){return [];}};
+const RM=()=>{try{return Array.isArray(rooms)?rooms:[];}catch(_){return [];}};
+function byDay(){const o={};G().forEach(g=>{if(!g.t)return;const k=key(+g.t),x=o[k]||(o[k]={n:0,r:{}});x.n++;const rid=g.room||'';x.r[rid]=(x.r[rid]||0)+1;});return o;}
+function bet(k){const R=window.BETRULE;if(!R||!R.from||!R.to)return null;const a=key(R.from),b=key(R.to-1);if(k<a||k>b)return null;return {s:k===a,e:k===b,day:Math.round((Date.parse(k+'T00:00:00+09:00')-Date.parse(a+'T00:00:00+09:00'))/864e5)+1,t:R.title||'솔랭 챌린지'};}
+function draw(){const DY=byDay(),first=new Date(Date.UTC(Y,M,1)),start=-first.getUTCDay(),days=new Date(Date.UTC(Y,M+1,0)).getUTCDate(),cells=Math.ceil((days-start)/7)*7,today=key(Date.now());
+  $('calttl').textContent=Y+'년 '+(M+1)+'월';
+  let h=WD.map((w,i)=>'<div class="wd'+(i===0?' su':i===6?' sa':'')+'">'+w+'</div>').join(''),nd=0,ng=0;
+  for(let c=0;c<cells;c++){const d=new Date(Date.UTC(Y,M,1+start+c)),k=d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate()),out=d.getUTCMonth()!==M,wd=c%7,g=DY[k],b=bet(k),mm=MEMO[k]||[];
+    if(!out&&g){nd++;ng+=g.n;}
+    h+='<div data-k="'+k+'" class="'+[out?'out':'',k===today?'td':'',k===SEL?'sel':'',wd===0?'su':wd===6?'sa':''].filter(Boolean).join(' ')+'"><span class="dn">'+d.getUTCDate()+'</span>'+
+      (b?'<span class="cb'+(b.s||wd===0?' s':'')+(b.e||wd===6?' e':'')+'" title="'+esc(b.t)+'">'+(b.s||wd===0?esc(b.t):'')+'</span>':'')+
+      (g?'<span class="cg" title="내전 '+g.n+'판"><span class="lb">내전 </span>'+g.n+'판</span>':'')+
+      mm.slice(0,2).map(x=>'<span class="cm" title="'+esc(x.x)+'">'+esc(x.x)+'</span>').join('')+(mm.length>2?'<span class="cm">+'+(mm.length-2)+'</span>':'')+'</div>';}
+  $('calg').innerHTML=h;$('calsum').textContent=nd?'이번 달 내전 '+nd+'일 · '+ng+'판':'이번 달 내전 기록 없음';drawDay();}
+function drawDay(){const k=SEL,g=byDay()[k],b=bet(k),mm=MEMO[k]||[],[y,m,d]=k.split('-').map(Number),wd=WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
+  const rn=rid=>{if(!rid)return '방 없이 기록';const r=RM().find(x=>x.id===rid);return r?(r.n||'내전'):'지난 방';};
+  $('calday').innerHTML='<h3>'+m+'월 '+d+'일 ('+wd+')</h3>'+
+    '<b>내전</b>'+(g?'<ul>'+Object.entries(g.r).map(([rid,n])=>'<li>'+esc(rn(rid))+' · '+n+'판</li>').join('')+'</ul>':'<p class="none">이날 기록된 경기가 없어요.</p>')+
+    (b?'<b>솔랭 챌린지</b><ul><li>'+esc(b.t)+' · '+b.day+'일째'+(b.s?' (시작일)':'')+(b.e?' (마지막 날)':'')+'</li></ul>':'')+
+    '<b>메모</b>'+(mm.length?'<ul>'+mm.map((x,i)=>'<li><span class="cmr"><span>'+esc(x.x)+(x.by?' <small class="sc">· '+esc(x.by)+'</small>':'')+'</span><button type="button" class="sm" data-del="'+i+'">지우기</button></span></li>').join('')+'</ul>':'<p class="none">메모가 없어요.</p>')+
+    '<form id="calform" autocomplete="off"><input id="calin" maxlength="60" placeholder="메모 (예: 정기 내전, 솔랭 시상)"><button class="go" type="submit">추가</button></form><span id="calmsg" class="sc"></span>';}
+async function saveMemo(next){try{await DB.doc('meta/cal').set({m:next});MEMO=next;draw();}catch(e){const m=$('calmsg');if(m)m.textContent='저장하지 못했어요 ('+((e&&e.code)||'오류')+').';}}
+$('calg').addEventListener('click',e=>{const c=e.target.closest('[data-k]');if(!c)return;SEL=c.dataset.k;const[y,m]=SEL.split('-').map(Number);if(y!==Y||m-1!==M){Y=y;M=m-1;}draw();});
+$('calprev').onclick=()=>{M--;if(M<0){M=11;Y--;}draw();};$('calnext').onclick=()=>{M++;if(M>11){M=0;Y++;}draw();};
+$('caltoday').onclick=()=>{const d=new Date(Date.now()+KST);Y=d.getUTCFullYear();M=d.getUTCMonth();SEL=key(Date.now());draw();};
+$('calday').addEventListener('submit',e=>{e.preventDefault();const v=$('calin').value.trim();if(!v)return;const by=(()=>{try{const u=firebase.auth().currentUser;return (u&&(u.displayName||u.email))||'';}catch(_){return '';}})();
+  const next=JSON.parse(JSON.stringify(MEMO));(next[SEL]=next[SEL]||[]).push({x:v.slice(0,60),by:String(by).slice(0,30),at:Date.now()});saveMemo(next);});
+$('calday').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(!confirm('이 메모를 지울까요?'))return;const next=JSON.parse(JSON.stringify(MEMO));(next[SEL]||[]).splice(+b.dataset.del,1);if(next[SEL]&&!next[SEL].length)delete next[SEL];saveMemo(next);});
+window.addEventListener('betrule',draw);
+/* 운영진 화면일 때만: 메모 실시간 반영, 경기 기록이 바뀌면 다시 그림 */
+let n=0;(function wait(){try{if(typeof DB!=='undefined'&&DB&&CAN&&!SNAPMODE){sec.hidden=false;
+  DB.doc('meta/cal').onSnapshot(s=>{const d=s&&s.exists?s.data():null;MEMO=(d&&d.m&&typeof d.m==='object')?d.m:{};draw();},()=>{});
+  draw();setInterval(()=>{const g=G(),s2=g.length+'|'+(g.length?g[g.length-1].id:'')+'|'+JSON.stringify(window.BETRULE||{});if(s2!==sig){sig=s2;draw();}},3000);return;}
+  if(typeof SNAPMODE!=='undefined'&&SNAPMODE)return;}catch(_){}if(++n<60)setTimeout(wait,1000);})();
+})();
+</script>
+<script>
 /* ---------- 솔랭 챌린지(bet.html) 설정: 운영진 로그인 토큰을 솔랭 서버(Apps Script)에 보내 확인 ---------- */
 (function(){
 const BETAPI='https://script.google.com/macros/s/AKfycbzin5X9C0Tqx_1nK6n55L2BDfXg3-0J2qQ1PzePg-VZ3JLPXMN78RXXI5uzKMMrk2YpbA/exec';
@@ -3807,7 +3872,7 @@ const kstOut=v=>v?Date.parse(v.length===16?v+':00+09:00':v+'+09:00'):0;
 const KT={IRON:'아이언',BRONZE:'브론즈',SILVER:'실버',GOLD:'골드',PLATINUM:'플래티넘',EMERALD:'에메랄드',DIAMOND:'다이아몬드',MASTER:'마스터',GRANDMASTER:'그랜드마스터',CHALLENGER:'챌린저'},KR={IV:4,III:3,II:2,I:1};
 let D=null,dirty=false;
 const say=(t,bad)=>{const m=$('betmsg');m.textContent=t||'';m.style.color=bad?'#b8323f':'';};
-async function load(){try{const r=await fetch(BETAPI+'?t='+Date.now(),{cache:'no-store'}),d=await r.json();if(!d.ok)throw new Error(d.msg||'서버 오류');D=d;draw();}
+async function load(){try{const r=await fetch(BETAPI+'?t='+Date.now(),{cache:'no-store'}),d=await r.json();if(!d.ok)throw new Error(d.msg||'서버 오류');D=d;draw();window.BETRULE=d.rule;try{window.dispatchEvent(new Event('betrule'));}catch(_){}}
   catch(e){$('betlist').innerHTML='<li><small>솔랭 챌린지 서버를 불러오지 못했어요 ('+esc(e.message||e)+').</small></li>';}}
 function draw(){if(!D)return;const R=D.rule||{},f=$('betrule'),E=f.elements;
   if(!dirty&&!f.contains(document.activeElement)){E.title.value=R.title||'';E.from.value=R.from?kstIn(R.from):'';E.to.value=R.to?kstIn(R.to):'';E.min.value=R.min!=null?R.min:10;E.max.value=R.max||20;E.stake.value=R.stake||'';E.open.checked=R.open!==false;E.mode.value=R.mode==='wl'?'wl':'lp';E.ts.value=R.ts==='avg'?'avg':'sum';}
