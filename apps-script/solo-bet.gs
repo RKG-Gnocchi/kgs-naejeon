@@ -21,7 +21,7 @@ var CONFIG = {
   mode: 'lp',                          // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
   teamScore: 'sum'                     // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
 };
-var VER = '2026-12-10 팀·승부기준';   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
+var VER = '2026-12-10 팀 자동 짜기';   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
 var CK = 'data-v4';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
 var PLATFORM = 'kr', REGION = 'asia';
 var FB_PROJECT = 'rkg-lol';   // 기사단 내전 사이트의 Firebase 프로젝트(운영진 확인용)
@@ -176,6 +176,12 @@ function admin_(b) {
         min: Math.max(0, Math.min(500, Math.round(+r.min || 0))), stake: String(r.stake || '').trim().slice(0, 60),
         max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open, mode: r.mode === 'wl' ? 'wl' : 'lp', ts: r.ts === 'avg' ? 'avg' : 'sum' };
       prop_('RULE', JSON.stringify(o)); msg = '설정을 저장했어요.';
+    } else if (op === 'teams') {
+      var sh2 = sheet_('players', PH), v2 = sh2.getDataRange().getValues(), m = b.m || {}, cnt = 0, low2 = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); }, mm = {};
+      Object.keys(m).forEach(function (k) { mm[low2(k)] = String(m[k] || '').trim().slice(0, 20); });
+      if (String(v2[0][4] || '') !== 'team') sh2.getRange(1, 5).setValue('team');
+      for (var r2 = 1; r2 < v2.length; r2++) { var key = low2(v2[r2][0]); if (key in mm) { sh2.getRange(r2 + 1, 5).setValue(mm[key]); cnt++; } }
+      msg = cnt + '명의 팀을 저장했어요.';
     } else if (op === 'del' || op === 'ren' || op === 'team') {
       var sh = sheet_('players', PH), v = sh.getDataRange().getValues(), low = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); }, row = -1;
       for (var i = 1; i < v.length; i++) if (low(v[i][0]) === low(b.n)) { row = i; break; }

@@ -921,6 +921,13 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 </form>
 <h3 class="beth">참가자 <small id="betcnt"></small></h3>
 <ul class="betl" id="betlist"><li><small>불러오는 중…</small></li></ul>
+<h3 class="beth">팀 자동 짜기 <small>지금 티어 순으로 팀 수만큼씩 묶은 그룹에서 팀마다 한 명씩 가져가고, 그 안에서 팀 평균이 가장 비슷해지게 짜요. 미리 보고 저장해요.</small></h3>
+<div class="betauto">
+<label><span>팀 수</span><input id="bettn" type="number" min="2" max="10" value="2"></label>
+<label class="grow"><span>팀 이름 (쉼표로 구분, 비우면 1팀·2팀…)</span><input id="betnames" maxlength="120" placeholder="예: 블루, 레드"></label>
+<div class="bar"><button type="button" class="go" id="betauto">팀 짜기 미리보기</button><button type="button" id="betclear">팀 모두 비우기</button></div>
+</div>
+<div id="betprev"></div>
 </div>
 </div>
 <div class="rules">
@@ -3793,7 +3800,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
 (function(){
 const BETAPI='https://script.google.com/macros/s/AKfycbzin5X9C0Tqx_1nK6n55L2BDfXg3-0J2qQ1PzePg-VZ3JLPXMN78RXXI5uzKMMrk2YpbA/exec';
 const box=document.getElementById('betsec');if(!box)return;
-const st=document.createElement('style');st.textContent='.betbox{padding:14px 16px}.betf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.betf label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}.betf input,.betf select{font:inherit;font-size:14px;min-width:0;width:100%}.betf .w2{grid-column:1/-1}.betf label.ck{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:inherit}.betf label.ck input{width:auto}.betf .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.beth{margin:18px 0 8px;font-size:15px}.beth small{font-weight:400;color:var(--muted);font-size:12.5px}.betl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:6px}.betl li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}.betl li:last-child{border-bottom:0}.betl li small{color:var(--muted);flex:1 1 auto}.betl button.x{color:#b8323f}.betl input.bettm{font:inherit;font-size:12.5px;width:120px;padding:3px 8px}@media (max-width:640px){.betf{grid-template-columns:minmax(0,1fr)}}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='.betbox{padding:14px 16px}.betf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.betf label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}.betf input,.betf select{font:inherit;font-size:14px;min-width:0;width:100%}.betf .w2{grid-column:1/-1}.betf label.ck{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:inherit}.betf label.ck input{width:auto}.betf .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.beth{margin:18px 0 8px;font-size:15px}.beth small{font-weight:400;color:var(--muted);font-size:12.5px}.betl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:6px}.betl li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}.betl li:last-child{border-bottom:0}.betl li small{color:var(--muted);flex:1 1 auto}.betl button.x{color:#b8323f}.betauto{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.betauto label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}.betauto label input{font:inherit;font-size:14px;width:90px}.betauto label.grow{flex:1 1 220px}.betauto label.grow input{width:100%}.betauto .bar{display:flex;gap:8px}.betpv{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px}.betpv>div{border:1px solid var(--line);border-radius:6px;padding:10px 12px}.betpv b{display:block;margin-bottom:2px}.betpv small{color:var(--muted)}.betpv ul{list-style:none;margin:6px 0 0;padding:0;font-size:13px;line-height:1.7}.betpv .bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.betl input.bettm{font:inherit;font-size:12.5px;width:120px;padding:3px 8px}@media (max-width:640px){.betf{grid-template-columns:minmax(0,1fr)}}';document.head.appendChild(st);
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),pad=n=>String(n).padStart(2,'0');
 const kstIn=t=>{const d=new Date(t+9*36e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());};
 const kstOut=v=>v?Date.parse(v.length===16?v+':00+09:00':v+'+09:00'):0;
@@ -3819,6 +3826,47 @@ $('betrule').addEventListener('submit',async e=>{e.preventDefault();const E=e.ta
   if(!rule.from||!rule.to||rule.to<=rule.from){say('시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).',1);return;}
   bt.disabled=true;say('저장하는 중…');
   try{const d=await post({op:'rule',rule});say(d.msg,!d.ok);if(d.ok){dirty=false;await load();}}catch(err){say('저장하지 못했어요 ('+(err.message||err)+').',1);}finally{bt.disabled=false;}});
+/* ---------- 팀 자동 짜기: 티어 점수(아이언4 0LP = 0, 한 단계 100, 마스터 이상 2800+LP) 평균이 팀마다 비슷하게 ---------- */
+const RT=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND'],RD={IV:0,III:1,II:2,I:3};
+const tsc=z=>{const i=RT.indexOf(z[1]);return i<0?2800+(+z[3]||0):i*400+(RD[z[2]]||0)*100+(+z[3]||0);};
+const ttx=s=>{s=Math.round(s);if(s>=2800)return '마스터+ '+(s-2800)+'LP';const t=Math.floor(s/400),r=s%400;return KT[RT[t]]+' '+(4-Math.floor(r/100))+' '+(r%100)+'LP';};
+let PREV=null;
+function buildTeams(k,names){const P=(D&&D.players)||[],X=P.map(p=>{const z=(p.s||[])[p.s.length-1];return {n:p.n,sc:z&&z[1]?tsc(z):null,tx:z&&z[1]?KT[z[1]]+(RD[z[2]]!=null&&RT.includes(z[1])?' '+(4-RD[z[2]]):''):'언랭'};});
+  /* 티어 순(언랭은 맨 뒤)으로 줄 세워 팀 수만큼씩 그룹을 만들고, 팀마다 그룹에서 한 명씩 → 같은 그룹 안에서만 바꿔 가며 팀 평균을 맞춤 */
+  const avg=T=>{const R=T.filter(x=>x.sc!=null);return R.length?R.reduce((a,x)=>a+x.sc,0)/R.length:0;};
+  const cost=TT=>{const A=TT.filter(T=>T.some(x=>x.sc!=null)).map(avg);if(A.length<2)return 0;const m=A.reduce((a,b)=>a+b,0)/A.length;return Math.max(...A)-Math.min(...A)+A.reduce((a,v)=>a+(v-m)*(v-m),0)/A.length/1000;};
+  let best=null,bc=1e18;
+  for(let rep=0;rep<150;rep++){
+    const S=X.filter(x=>x.sc!=null).sort((a,b)=>b.sc-a.sc+(Math.random()-.5)*30).concat(X.filter(x=>x.sc==null).sort(()=>Math.random()-.5));
+    const TT=Array.from({length:k},()=>[]),pots=[];for(let i=0;i<S.length;i+=k)pots.push(S.slice(i,i+k));
+    pots.forEach((pt,pi)=>{const ord=Array.from({length:k},(_,i)=>i).sort(()=>Math.random()-.5);pt.forEach((x,j)=>{x.pot=pi;TT[ord[j]].push(x);});});
+    let c=cost(TT),imp=true;
+    while(imp){imp=false;
+      for(let a=0;a<k;a++)for(let b=a+1;b<k;b++){
+        for(let x=0;x<TT[a].length;x++){const pa=TT[a][x].pot,y=TT[b].findIndex(z=>z.pot===pa);
+          if(y>=0){const t=TT[a][x];TT[a][x]=TT[b][y];TT[b][y]=t;const c2=cost(TT);if(c2<c-1e-9){c=c2;imp=true;}else{TT[b][y]=TT[a][x];TT[a][x]=t;}}
+          else if(TT[b].length<TT[a].length){const t=TT[a].splice(x,1)[0];TT[b].push(t);const c2=cost(TT);if(c2<c-1e-9){c=c2;imp=true;x--;}else{TT[b].pop();TT[a].splice(x,0,t);}}}}}
+    if(c<bc-1e-9||(Math.abs(c-bc)<1e-9&&Math.random()<.5)){bc=c;best=TT.map(T=>T.slice());}}
+  return best.map((T,i)=>({name:names[i]||((i+1)+'팀'),M:T,avg:avg(T)}));}
+function drawPrev(){const el=$('betprev');if(!PREV){el.innerHTML='';return;}
+  const A=PREV.filter(t=>t.M.some(x=>x.sc!=null)).map(t=>t.avg),gap=A.length>1?Math.max(...A)-Math.min(...A):0;
+  el.innerHTML='<div class="betpv">'+PREV.map(t=>'<div><b>'+esc(t.name)+'</b><small>'+t.M.length+'명 · 평균 '+(t.M.some(x=>x.sc!=null)?esc(ttx(t.avg)):'-')+'</small><ul>'+t.M.slice().sort((a,b)=>(b.sc??-1)-(a.sc??-1)).map(x=>'<li>'+esc(x.n)+' <small>'+esc(x.tx)+'</small></li>').join('')+'</ul></div>').join('')+
+    '<div class="bar"><button type="button" class="go" id="betsave">이대로 저장</button><button type="button" id="betagain">다시 섞기</button><small>팀 평균 차이 '+Math.round(gap)+'점 (한 단계 = 100점)</small></div></div>';}
+async function saveTeams(m){/* 한 번에 저장(새 서버), 안 되면 한 명씩 */
+  let d=await post({op:'teams',m});if(d.ok||!/알 수 없는/.test(d.msg||''))return d;
+  const ks=Object.keys(m);for(let i=0;i<ks.length;i++){say('저장하는 중… '+(i+1)+'/'+ks.length);d=await post({op:'team',n:ks[i],team:m[ks[i]]});if(!d.ok)return d;}
+  return {ok:true,msg:ks.length+'명의 팀을 저장했어요.'};}
+$('betauto').onclick=()=>{const P=(D&&D.players)||[],k=Math.max(2,Math.min(10,Math.round(+$('bettn').value||2)));
+  if(P.length<k){say('참가자('+P.length+'명)가 팀 수('+k+')보다 적어요.',1);return;}
+  const names=$('betnames').value.split(',').map(x=>x.trim().slice(0,20)).filter(Boolean);
+  if(new Set(names).size!==names.length){say('팀 이름이 겹쳐요.',1);return;}
+  PREV=buildTeams(k,names);say('');drawPrev();};
+$('betprev').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='betagain'){$('betauto').click();return;}
+  if(b.id==='betsave'&&PREV){const m={};PREV.forEach(t=>t.M.forEach(x=>{m[x.n]=t.name;}));b.disabled=true;say('저장하는 중…');
+    try{const d=await saveTeams(m);say(d.msg,!d.ok);if(d.ok){PREV=null;drawPrev();await load();}}catch(err){say('저장하지 못했어요 ('+(err.message||err)+').',1);}finally{b.disabled=false;}}});
+$('betclear').onclick=async()=>{const P=(D&&D.players)||[];if(!P.some(p=>p.t)){say('팀이 정해진 사람이 없어요.');return;}if(!confirm('모든 참가자의 팀을 비울까요?'))return;
+  const m={};P.forEach(p=>{if(p.t)m[p.n]='';});say('비우는 중…');try{const d=await saveTeams(m);say(d.ok?'팀을 모두 비웠어요.':d.msg,!d.ok);if(d.ok)await load();}catch(err){say('비우지 못했어요.',1);}};
 $('betlist').addEventListener('change',async e=>{const i=e.target.closest('input[data-tm]');if(!i)return;const n=i.closest('li').dataset.n;i.disabled=true;say('저장하는 중…');
   try{const d=await post({op:'team',n,team:i.value.trim()});say(d.msg,!d.ok);if(d.ok)await load();}catch(err){say('저장하지 못했어요 ('+(err.message||err)+').',1);}finally{i.disabled=false;}});
 $('betlist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const n=b.closest('li').dataset.n;let o;

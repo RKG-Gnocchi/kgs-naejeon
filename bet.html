@@ -55,6 +55,7 @@ tr.r1 td.rk{color:#a8832f}
 @media (max-width:760px){.tmr{grid-template-columns:24px minmax(0,1fr) auto}.tmr .bar{grid-column:1/-1;grid-row:3}.tmr .mem{grid-column:1/-1}}
 .empty{padding:18px 12px;text-align:center;color:var(--mute);font-size:13.5px;line-height:1.6}
 td.empty{cursor:default}.feed li.empty{display:block;border:0}
+.tc{color:var(--tr,var(--txt));font-weight:700}.tc::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tr,#9aa0a8);margin-right:5px;vertical-align:1px}
 .nw{white-space:nowrap}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
 .flag{font-size:11px;color:var(--dn);border:1px solid #e7aeb5;padding:0 6px;border-radius:999px;margin-left:6px;white-space:nowrap}
 /* 차트 */
@@ -227,11 +228,14 @@ const WLM=()=>RULE.mode==='wl',net=p=>W(p)-L(p),score=p=>WLM()?net(p):delta(p),t
 function drawRules(){const left=Math.max(0,Math.ceil((RULE.to-Date.now())/DAY));
   $('rules').innerHTML=[['기간',md(RULE.from)+' ~ '+md(RULE.to-1)],['남은 기간',left?left+'일':'종료'],['승부 기준',(WLM()?'승패(승−패)':'LP 변동')+' · 최소 '+RULE.min+'판'],['걸린 것',RULE.stake]].map(([a,b])=>'<div><b>'+a+'</b><span>'+esc(b)+'</span></div>').join('');}
 const ranked=()=>P.slice().sort((a,b)=>(!!a.unr-!!b.unr)||((b.games.length>=RULE.min)-(a.games.length>=RULE.min))||score(b)-score(a)||tie(b)-tie(a));
+/* 티어 색(롤 티어 상징색에 가깝게, 밝은 배경에서 읽히게) */
+const TRC=[['아이언','#6b6461'],['브론즈','#8c5a3c'],['실버','#7d8b96'],['골드','#b8860b'],['플래티넘','#1f8f86'],['에메랄드','#16955a'],['다이아몬드','#3f6fd6'],['그랜드마스터','#c8323c'],['마스터','#9d4dc4'],['챌린저','#d39a00']];
+const trCol=t=>(TRC.find(([k])=>String(t).startsWith(k))||[0,'#9aa0a8'])[1];
 function drawBoard(){const R=ranked();if(!R.length){$('lb').innerHTML='<tr><td colspan="7" class="empty">아직 참가자가 없어요. 아래 “참가 등록”에서 라이엇 ID로 참여해 주세요.</td></tr>';return;}
   $('lb').innerHTML=R.map((p,i)=>{const o0=tierOf(cur(p)),o=p.now!==undefined?(p.now?{t:nowTxt(p),d:'',lp:p.now.lp}:{t:'언랭(배치 전)',d:'',lp:''}):o0,d=delta(p),sc=score(p),w=W(p),l=L(p),n=w+l,few=n<RULE.min,l10=p.games.slice(-10);
     return '<tr data-p="'+esc(p.n)+'" class="'+(i===0&&!few?'r1':'')+(SEL===p.n?' sel':'')+'"><td class="rk">'+(i+1)+'</td>'+
-      '<td class="nm"><b><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+(p.t?'<span class="tm" style="--tc:'+tcol(p.t)+'">'+esc(p.t)+'</span>':'')+'</b><small>'+esc(p.g)+'</small><small class="show-m">'+esc(o.t+(o.d?' '+o.d:''))+(o.lp!==''?' '+o.lp+'LP':'')+'</small></td>'+
-      '<td class="tier hide-m">'+esc(o.t+(o.d?' '+o.d:''))+(o.lp!==''?'<small>'+o.lp+'LP</small>':'')+'</td>'+
+      '<td class="nm"><b><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+(p.t?'<span class="tm" style="--tc:'+tcol(p.t)+'">'+esc(p.t)+'</span>':'')+'</b><small>'+esc(p.g)+'</small><small class="show-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?' '+o.lp+'LP':'')+'</small></td>'+
+      '<td class="tier hide-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?'<small>'+o.lp+'LP</small>':'')+'</td>'+
       '<td><span class="dl '+(sc>0?'up':sc<0?'dn':'')+'">'+sgn(sc)+'</span><small class="sub2">'+(WLM()?'LP '+sgn(d):'승−패 '+sgn(w-l))+'</small></td>'+
       '<td class="wl"><span class="nw">'+w+'승 '+l+'패</span>'+(few?'<span class="flag">'+(RULE.min-n)+'판 더</span>':'')+'<small class="show-m">'+(n?Math.round(w/n*100)+'%':'')+'</small></td>'+
       '<td class="hide-m">'+(n?Math.round(w/n*100)+'%':'-')+'</td>'+
