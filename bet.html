@@ -10,7 +10,7 @@
 <style>
 /* 기사단 내전 공개 화면과 같은 색 */
 :root{--bg:#f6f5f1;--panel:#fffffe;--ink:#16191e;--txt:#2a2e35;--mute:#5b616b;--line:#e4e2dc;--soft:#efeee9;--acc:#23272e;--up:#0f5c39;--dn:#b8323f;--gold:#c9b48a;color-scheme:light}
-*{box-sizing:border-box}button,input,select,textarea{font-family:inherit}[hidden]{display:none!important}
+*{box-sizing:border-box}body.ld .wrap>:not(header){visibility:hidden}button,input,select,textarea{font-family:inherit}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14.5px;line-height:1.5;-webkit-text-size-adjust:100%}
 .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-bottom:18px}
@@ -113,10 +113,10 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
 <body>
 <div class="wrap">
   <header>
-    <div class="tt"><div class="eb">기사단 · 솔로 랭크 내기</div><h1 id="ttl">12월 솔랭 내기</h1></div>
-    <span class="chip demo" id="demo">가짜 데이터 미리보기</span><span class="chip demo" id="err" hidden></span>
+    <div class="tt"><div class="eb">기사단 · 솔로 랭크 내기</div><h1 id="ttl">&nbsp;</h1></div>
+    <span class="chip demo" id="demo" hidden>가짜 데이터 미리보기</span><span class="chip demo" id="err" hidden></span>
     <span class="chip"><span class="dot" id="ldot"></span><span id="upd">갱신 중…</span></span>
-    <button class="chip" id="live" type="button" style="cursor:pointer">실시간 흉내 끄기</button>
+    <button class="chip" id="live" type="button" style="cursor:pointer" hidden>실시간 흉내 끄기</button>
   </header>
 
   <div class="rules" id="rules"></div>
@@ -216,12 +216,14 @@ function fromApi(d){if(d.rule){RULE=Object.assign({},RULE,d.rule);START=RULE.fro
       for(let j=0;j<n;j++){const w=j<dw;p.games.push({t:c[0],w,d:n===1?dd:j===n-1?dd-Math.round(dd/n)*(n-1):Math.round(dd/n)});}}
     const z=A[A.length-1];p.now={tier:z[1],rank:z[2],lp:+z[3]||0};});}
 let LOADING=false;
+/* 마지막으로 받은 서버 데이터(이 브라우저): 새로고침하면 이걸로 먼저 그리고 최신으로 바꿈 → 미리보기 값이 잠깐 보이지 않음 */
+const CKEY='bet-last:'+API.slice(-24);
 async function load(){if(LOADING)return;LOADING=true;
   try{const r=await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'}),d=await r.json();if(!d.ok)throw new Error(d.msg||'서버 오류');
     const before=P.reduce((s,p)=>s+p.games.length,0),hadAny=P.length>0;fromApi(d);const after=P.reduce((s,p)=>s+p.games.length,0);
     $('err').hidden=!(d.status&&d.status.err);$('err').textContent=(d.status&&d.status.err)||'';$('ttl').textContent=RULE.title;
-    drawAll(hadAny&&after>before?LAST-1:0);regState();}
-  catch(e){$('err').hidden=false;$('err').textContent='불러오지 못했어요: '+(e.message||e);}
+    drawAll(hadAny&&after>before?LAST-1:0);regState();document.body.classList.remove('ld');try{localStorage.setItem(CKEY,JSON.stringify(d));}catch(_){}}
+  catch(e){$('err').hidden=false;$('err').textContent='불러오지 못했어요: '+(e.message||e);if(document.body.classList.contains('ld')){document.body.classList.remove('ld');drawAll();}}
   finally{LOADING=false;}}
 function regState(){const off=API&&RULE.open===false,f=$('reg');[...f.elements].forEach(x=>x.disabled=off);if(off){$('rmsg').className='msg';$('rmsg').textContent='지금은 참가 등록을 받지 않아요.';}else if($('rmsg').textContent==='지금은 참가 등록을 받지 않아요.')$('rmsg').textContent='';}
 const cur=p=>p.pts[p.pts.length-1][1],delta=p=>cur(p)-p.s0,W=p=>p.games.filter(g=>g.w).length,L=p=>p.games.length-W(p);
@@ -375,8 +377,11 @@ $('reg').addEventListener('submit',async e=>{e.preventDefault();const n=$('rn').
   $('rn').value='';$('rg').value='';m.className='msg ok';m.textContent=n+' 님을 등록했어요(미리보기: 시작 티어 '+tierTxt(s0)+'). 순위표와 그래프에 바로 나와요.';drawAll();});
 let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{drawLine();drawBars();},120);});
 setInterval(()=>{$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);},3e4);
-if(API){$('demo').hidden=true;$('live').hidden=true;$('regnote').textContent='등록하면 라이엇에서 계정을 찾아 연결하고, 10분마다 솔로 랭크 기록을 가져와요.';$('upd').textContent='불러오는 중…';drawAll();load();setInterval(load,6e4);}
-else{$('ttl').textContent=RULE.title;drawAll();liveT=setTimeout(tick,4000);}
+if(API){$('regnote').textContent='등록하면 라이엇에서 계정을 찾아 연결하고, 10분마다 솔로 랭크 기록을 가져와요.';let c=null;try{c=JSON.parse(localStorage.getItem(CKEY)||'null');}catch(_){}
+  if(c&&c.ok){try{fromApi(c);$('ttl').textContent=RULE.title;drawAll();regState();}catch(_){c=null;}}
+  if(!(c&&c.ok)){document.body.classList.add('ld');$('upd').textContent='불러오는 중…';}
+  load();setInterval(load,6e4);}
+else{$('demo').hidden=false;$('live').hidden=false;$('ttl').textContent=RULE.title;drawAll();liveT=setTimeout(tick,4000);}
 </script>
 </body>
 </html>
