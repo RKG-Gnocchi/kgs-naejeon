@@ -908,6 +908,24 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <p class="sub">주인에게만 보입니다. 여기 올린 이미지가 로그인 없는 사람과 초대받지 않은 사람이 보는 확정 화면의 라인 아이콘으로 쓰입니다. 정사각형 PNG나 SVG를 권장하며, 올리지 않은 라인은 기본 아이콘으로 나옵니다.</p>
 <div class="box" id="ilist" style="padding:12px 14px"></div>
 </div>
+<div id="betsec" hidden>
+<h2>솔랭 챌린지 설정</h2>
+<p class="sub">솔랭 챌린지 페이지(bet.html)의 기간·규칙·참가자를 여기서 바꿀 수 있어요. 운영진 로그인으로 확인하니 비밀번호는 필요 없어요. 저장하면 챌린지 페이지에 바로 반영됩니다. <a href="bet.html" target="_blank" rel="noopener">챌린지 페이지 열기</a></p>
+<div class="box betbox">
+<form id="betrule" class="betf" autocomplete="off">
+<label class="w2"><span>제목</span><input name="title" maxlength="40"></label>
+<label><span>시작 (한국 시각)</span><input name="from" type="datetime-local"></label>
+<label><span>끝 (이 시각 직전까지)</span><input name="to" type="datetime-local"></label>
+<label><span>최소 판 수</span><input name="min" type="number" min="0" max="500"></label>
+<label><span>최대 인원</span><input name="max" type="number" min="1" max="50"></label>
+<label class="w2"><span>걸린 것</span><input name="stake" maxlength="60"></label>
+<label class="ck"><input name="open" type="checkbox"> 참가 등록 받기</label>
+<div class="w2 bar"><button class="go" type="submit">설정 저장</button><button type="button" id="betreload">새로고침</button><span id="betmsg" class="sc"></span></div>
+</form>
+<h3 class="beth">참가자 <small id="betcnt"></small></h3>
+<ul class="betl" id="betlist"><li><small>불러오는 중…</small></li></ul>
+</div>
+</div>
 <div class="rules">
 <h2>기사단 내전 규칙</h2>
 <p class="sub">팀 밸런스 계산에 실제로 쓰는 기준이에요. 숫자를 바꾸고 싶으면 운영진에게 말해 주세요.</p>
@@ -3766,6 +3784,43 @@ document.getElementById('rooms').addEventListener('click',e=>{
   const h=document.querySelector('header.top');if(h){bt=document.createElement('button');bt.type='button';bt.className='thbtn';h.appendChild(bt);
     bt.addEventListener('click',()=>{try{localStorage.setItem(KEY,isDark()?'light':'dark');}catch(e){}apply();});}
   apply();
+})();
+</script>
+<script>
+/* ---------- 솔랭 챌린지(bet.html) 설정: 운영진 로그인 토큰을 솔랭 서버(Apps Script)에 보내 확인 ---------- */
+(function(){
+const BETAPI='https://script.google.com/macros/s/AKfycbwPtyoSkuuSeHbX4AmvdVgxGdAkGy6onT2bzsefWfZEoDU1gPvYrN5DCmYh-vG4-vagSg/exec';
+const box=document.getElementById('betsec');if(!box)return;
+const st=document.createElement('style');st.textContent='.betbox{padding:14px 16px}.betf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.betf label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}.betf input{font:inherit;font-size:14px;min-width:0;width:100%}.betf .w2{grid-column:1/-1}.betf label.ck{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:inherit}.betf label.ck input{width:auto}.betf .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.beth{margin:18px 0 8px;font-size:15px}.beth small{font-weight:400;color:var(--muted);font-size:12.5px}.betl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:6px}.betl li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}.betl li:last-child{border-bottom:0}.betl li small{color:var(--muted);flex:1 1 auto}.betl button.x{color:#b8323f}@media (max-width:640px){.betf{grid-template-columns:minmax(0,1fr)}}';document.head.appendChild(st);
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),pad=n=>String(n).padStart(2,'0');
+const kstIn=t=>{const d=new Date(t+9*36e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());};
+const kstOut=v=>v?Date.parse(v.length===16?v+':00+09:00':v+'+09:00'):0;
+const KT={IRON:'아이언',BRONZE:'브론즈',SILVER:'실버',GOLD:'골드',PLATINUM:'플래티넘',EMERALD:'에메랄드',DIAMOND:'다이아몬드',MASTER:'마스터',GRANDMASTER:'그랜드마스터',CHALLENGER:'챌린저'},KR={IV:4,III:3,II:2,I:1};
+let D=null,dirty=false;
+const say=(t,bad)=>{const m=$('betmsg');m.textContent=t||'';m.style.color=bad?'#b8323f':'';};
+async function load(){try{const r=await fetch(BETAPI+'?t='+Date.now(),{cache:'no-store'}),d=await r.json();if(!d.ok)throw new Error(d.msg||'서버 오류');D=d;draw();}
+  catch(e){$('betlist').innerHTML='<li><small>솔랭 챌린지 서버를 불러오지 못했어요 ('+esc(e.message||e)+').</small></li>';}}
+function draw(){if(!D)return;const R=D.rule||{},f=$('betrule'),E=f.elements;
+  if(!dirty&&!f.contains(document.activeElement)){E.title.value=R.title||'';E.from.value=R.from?kstIn(R.from):'';E.to.value=R.to?kstIn(R.to):'';E.min.value=R.min!=null?R.min:10;E.max.value=R.max||20;E.stake.value=R.stake||'';E.open.checked=R.open!==false;}
+  const P=D.players||[];$('betcnt').textContent=P.length+'명 / 최대 '+(R.max||20)+'명';
+  $('betlist').innerHTML=P.length?P.map(p=>{const z=(p.s||[])[p.s.length-1],t=z&&z[1]?KT[z[1]]+(KR[z[2]]&&!/MASTER|CHALL/.test(z[1])?' '+KR[z[2]]:'')+' '+z[3]+'LP':'언랭';
+    return '<li data-n="'+esc(p.n)+'"><b>'+esc(p.n)+'</b><small>'+esc(p.g)+' · '+esc(t)+'</small><button type="button" class="sm" data-ren>이름 바꾸기</button><button type="button" class="sm x" data-del>빼기</button></li>';}).join(''):'<li><small>아직 참가자가 없어요. 챌린지 페이지의 “참가 등록”으로 넣어요.</small></li>';}
+async function post(o){const u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(!u)throw new Error('운영진 로그인이 필요해요');
+  const tok=await u.getIdToken();const r=await fetch(BETAPI,{method:'POST',body:JSON.stringify(Object.assign({a:'admin',tok},o))});return r.json();}
+$('betrule').addEventListener('input',()=>{dirty=true;});
+$('betreload').onclick=()=>{dirty=false;say('');load();};
+$('betrule').addEventListener('submit',async e=>{e.preventDefault();const E=e.target.elements,bt=e.target.querySelector('button.go');
+  const rule={title:E.title.value,from:kstOut(E.from.value),to:kstOut(E.to.value),min:E.min.value,max:E.max.value,stake:E.stake.value,open:E.open.checked};
+  if(!rule.from||!rule.to||rule.to<=rule.from){say('시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).',1);return;}
+  bt.disabled=true;say('저장하는 중…');
+  try{const d=await post({op:'rule',rule});say(d.msg,!d.ok);if(d.ok){dirty=false;await load();}}catch(err){say('저장하지 못했어요 ('+(err.message||err)+').',1);}finally{bt.disabled=false;}});
+$('betlist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const n=b.closest('li').dataset.n;let o;
+  if(b.hasAttribute('data-del')){if(!confirm(n+' 님을 솔랭 챌린지 참가자에서 뺄까요?'))return;o={op:'del',n};}
+  else{const nn=prompt('새 이름',n);if(!nn||nn.trim()===n)return;o={op:'ren',n,nn:nn.trim()};}
+  b.disabled=true;say('처리하는 중…');
+  try{const d=await post(o);say(d.msg,!d.ok);if(d.ok)await load();}catch(err){say('처리하지 못했어요 ('+(err.message||err)+').',1);}finally{b.disabled=false;}});
+/* 운영진 화면(로그인·권한 확인 끝)일 때만 보이기 */
+let n=0;(function wait(){try{if(typeof DB!=='undefined'&&DB&&CAN&&!SNAPMODE){box.hidden=false;load();return;}if(typeof SNAPMODE!=='undefined'&&SNAPMODE)return;}catch(_){}if(++n<60)setTimeout(wait,1000);})();
 })();
 </script>
 </body>

@@ -20,6 +20,7 @@ var CONFIG = {
   open: true                           // 참가 등록 받기
 };
 var PLATFORM = 'kr', REGION = 'asia';
+var FB_PROJECT = 'rkg-lol';   // 기사단 내전 사이트의 Firebase 프로젝트(운영진 확인용)
 var KT = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아몬드', MASTER: '마스터', GRANDMASTER: '그랜드마스터', CHALLENGER: '챌린저' }, KR = { IV: '4', III: '3', II: '2', I: '1' };
 function tierTxt_(x) { return (KT[x.tier] || x.tier) + (/MASTER|CHALLENGER/.test(x.tier) ? '' : ' ' + (KR[x.rank] || x.rank)) + ' ' + x.lp + 'LP'; }
 
@@ -142,12 +143,24 @@ function doPost(e) {
   finally { try { lock.releaseLock(); } catch (_) {} }
 }
 
-/* ---------- 관리(bet.html [관리]): 스크립트 속성 ADMIN_PW 와 같은 비밀번호일 때만 ---------- */
+/* ---------- 운영진 확인: 기사단 내전 운영진 페이지의 로그인 토큰으로 Firestore cfg/roles(운영진만 읽기 가능)를 읽어 봄 ---------- */
+function staff_(tok) {
+  var c = CacheService.getScriptCache(), k = 'tk' + String(tok).slice(-60);
+  if (c.get(k)) return true;
+  var r = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/projects/' + FB_PROJECT + '/databases/(default)/documents/cfg/roles',
+    { headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true });
+  var ok = r.getResponseCode() === 200;
+  if (ok) c.put(k, '1', 300);
+  return ok;
+}
+
+/* ---------- 관리: bet.html [관리](비밀번호 ADMIN_PW) 또는 기사단 내전 운영진 페이지(로그인 토큰) ---------- */
 function admin_(b) {
   var pw = prop_('ADMIN_PW'), c = CacheService.getScriptCache(), bad = +(c.get('pwbad') || 0);
-  if (!pw) return { ok: false, msg: '관리자 비밀번호(ADMIN_PW)가 스크립트 속성에 없어요. Apps Script 프로젝트 설정에서 먼저 넣어 주세요.' };
-  if (bad >= 5) return { ok: false, msg: '비밀번호를 여러 번 틀렸어요. 10분 뒤 다시 시도해 주세요.' };
-  if (String(b.pw || '') !== pw) { c.put('pwbad', String(bad + 1), 600); return { ok: false, msg: '비밀번호가 틀렸어요.' }; }
+  if (b.tok) { if (!staff_(b.tok)) return { ok: false, msg: '운영진 로그인을 확인하지 못했어요. 운영진 페이지를 새로고침한 뒤 다시 시도해 주세요.' }; }
+  else if (!pw) return { ok: false, msg: '관리자 비밀번호(ADMIN_PW)가 스크립트 속성에 없어요. Apps Script 프로젝트 설정에서 먼저 넣어 주세요.' };
+  else if (bad >= 5) return { ok: false, msg: '비밀번호를 여러 번 틀렸어요. 10분 뒤 다시 시도해 주세요.' };
+  else if (String(b.pw || '') !== pw) { c.put('pwbad', String(bad + 1), 600); return { ok: false, msg: '비밀번호가 틀렸어요.' }; }
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, msg: '잠시 뒤 다시 눌러 주세요.' };
   try {
     var op = b.op, msg = '';
@@ -170,7 +183,7 @@ function admin_(b) {
         sh.getRange(row + 1, 1).setValue(nn); msg = '“' + b.n + '” → “' + nn + '”(으)로 바꿨어요.';
       }
     } else return { ok: false, msg: '알 수 없는 관리 요청이에요.' };
-    c.remove('data'); c.remove('pwbad');
+    c.remove('data'); if (!b.tok) c.remove('pwbad');
     return { ok: true, msg: msg };
   } finally { lock.releaseLock(); }
 }
