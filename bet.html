@@ -109,7 +109,6 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
     <span class="chip demo" id="demo">가짜 데이터 미리보기</span><span class="chip demo" id="err" hidden></span>
     <span class="chip"><span class="dot" id="ldot"></span><span id="upd">갱신 중…</span></span>
     <button class="chip" id="live" type="button" style="cursor:pointer">실시간 흉내 끄기</button>
-    <button class="chip" id="admbtn" type="button" style="cursor:pointer" hidden>관리</button>
   </header>
 
   <div class="rules" id="rules"></div>
@@ -156,33 +155,6 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
     </form>
     <div class="msg" id="rmsg"></div>
     <p class="note" id="regnote">미리보기에서는 이 브라우저에만 임시로 더해지고, 가짜 기록이 만들어져요. 실제 버전에서는 서버가 라이엇에서 계정을 찾아 연결합니다.</p>
-  </section>
-
-  <section class="card" id="adm" hidden>
-    <div class="ch"><h2>관리</h2><small>바꾼 내용은 저장하면 모든 사람 화면에 바로 반영돼요</small></div>
-    <form class="reg" id="admlogin" autocomplete="off">
-      <input id="admpw" type="password" placeholder="관리자 비밀번호" autocomplete="current-password">
-      <button type="submit">들어가기</button>
-    </form>
-    <div id="admbody" hidden>
-      <form id="admrule" class="af" autocomplete="off">
-        <label class="w2"><span>제목</span><input name="title" maxlength="40"></label>
-        <label><span>시작 (한국 시각)</span><input name="from" type="datetime-local"></label>
-        <label><span>끝 (이 시각 직전까지)</span><input name="to" type="datetime-local"></label>
-        <label><span>최소 판 수</span><input name="min" type="number" min="0" max="500"></label>
-        <label><span>최대 인원</span><input name="max" type="number" min="1" max="50"></label>
-        <label class="w2"><span>걸린 것</span><input name="stake" maxlength="60"></label>
-        <label><span>승부 기준</span><select name="mode"><option value="lp">LP 변동</option><option value="wl">승패 (승−패)</option></select></label>
-        <label><span>팀 점수</span><select name="ts"><option value="sum">팀원 합계</option><option value="avg">팀원 평균</option></select></label>
-        <label class="ck"><input name="open" type="checkbox"> 참가 등록 받기</label>
-        <div class="w2"><button type="submit" class="btn">설정 저장</button></div>
-      </form>
-      <h3 class="ah">참가자 <small id="admcnt"></small></h3>
-      <ul class="al" id="admlist"></ul>
-      <p class="note">새 참가자는 아래 “참가 등록”으로 넣으면 돼요. 빼도 그동안의 기록은 시트에 남아 있어서, 같은 라이엇 ID로 다시 등록하면 이어져요.</p>
-      <button type="button" class="chip" id="admout" style="cursor:pointer;margin-top:6px">관리 나가기</button>
-    </div>
-    <div class="msg" id="admmsg"></div>
   </section>
 
   <section class="card" id="about">
@@ -235,19 +207,9 @@ async function load(){if(LOADING)return;LOADING=true;
   try{const r=await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'}),d=await r.json();if(!d.ok)throw new Error(d.msg||'서버 오류');
     const before=P.reduce((s,p)=>s+p.games.length,0),hadAny=P.length>0;fromApi(d);const after=P.reduce((s,p)=>s+p.games.length,0);
     $('err').hidden=!(d.status&&d.status.err);$('err').textContent=(d.status&&d.status.err)||'';$('ttl').textContent=RULE.title;
-    drawAll(hadAny&&after>before?LAST-1:0);regState();admDraw();}
+    drawAll(hadAny&&after>before?LAST-1:0);regState();}
   catch(e){$('err').hidden=false;$('err').textContent='불러오지 못했어요: '+(e.message||e);}
   finally{LOADING=false;}}
-/* ---------- 관리: 비밀번호는 이 탭에만 기억(sessionStorage) ---------- */
-let ADMPW='';try{ADMPW=sessionStorage.getItem('bet-pw')||'';}catch(_){}
-const kstIn=t=>{const d=new Date(t+9*36e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());};
-const kstOut=v=>v?Date.parse(v.length===16?v+':00+09:00':v+'+09:00'):0;
-async function admPost(o){const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a:'admin',pw:ADMPW},o))});return r.json();}
-function admSay(t,c){const m=$('admmsg');m.className='msg'+(c?' '+c:'');m.textContent=t||'';}
-function admDraw(){const on=!!ADMPW;$('admlogin').hidden=on;$('admbody').hidden=!on;if(!on)return;
-  const f=$('admrule');if(!f.contains(document.activeElement)&&!f._dirty){f.elements.title.value=RULE.title||'';f.elements.from.value=kstIn(RULE.from);f.elements.to.value=kstIn(RULE.to);f.elements.min.value=RULE.min;f.elements.max.value=RULE.max||20;f.elements.stake.value=RULE.stake||'';f.elements.open.checked=RULE.open!==false;f.elements.mode.value=RULE.mode==='wl'?'wl':'lp';f.elements.ts.value=RULE.ts==='avg'?'avg':'sum';}
-  $('admcnt').textContent=P.length+'명 / 최대 '+(RULE.max||20)+'명';
-  $('admlist').innerHTML=P.length?P.map(p=>'<li data-n="'+esc(p.n)+'"><b>'+esc(p.n)+'</b><small>'+esc(p.g)+' · '+esc(p.now?nowTxt(p)+' '+p.now.lp+'LP':'언랭')+'</small><input class="tmi" data-tm list="tmdl" maxlength="20" placeholder="팀 (비우면 없음)" value="'+esc(p.t||'')+'"><button type="button" data-ren>이름 바꾸기</button><button type="button" class="x" data-del>빼기</button></li>').join('')+'<datalist id="tmdl">'+teamNames().map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist>':'<li><small>아직 참가자가 없어요.</small></li>';}
 function regState(){const off=API&&RULE.open===false,f=$('reg');[...f.elements].forEach(x=>x.disabled=off);if(off){$('rmsg').className='msg';$('rmsg').textContent='지금은 참가 등록을 받지 않아요.';}else if($('rmsg').textContent==='지금은 참가 등록을 받지 않아요.')$('rmsg').textContent='';}
 const cur=p=>p.pts[p.pts.length-1][1],delta=p=>cur(p)-p.s0,W=p=>p.games.filter(g=>g.w).length,L=p=>p.games.length-W(p);
 
@@ -378,28 +340,9 @@ $('reg').addEventListener('submit',async e=>{e.preventDefault();const n=$('rn').
   const s0=800+Math.round(Math.random()*1800),p=mkPlayer(n,g,s0,.5,P.length);P.push(p);
   try{const L0=JSON.parse(localStorage.getItem('bet-demo-reg')||'[]');L0.push({n,g,s0});localStorage.setItem('bet-demo-reg',JSON.stringify(L0));}catch(_){}
   $('rn').value='';$('rg').value='';m.className='msg ok';m.textContent=n+' 님을 등록했어요(미리보기: 시작 티어 '+tierTxt(s0)+'). 순위표와 그래프에 바로 나와요.';drawAll();});
-$('admbtn').onclick=()=>{const a=$('adm');a.hidden=!a.hidden;if(!a.hidden){admDraw();a.scrollIntoView({behavior:'smooth',block:'start'});if(!ADMPW)$('admpw').focus();}};
-$('admlogin').addEventListener('submit',async e=>{e.preventDefault();const pw=$('admpw').value;if(!pw)return;ADMPW=pw;admSay('확인하는 중…');
-  try{const d=await admPost({op:'check'});if(!d.ok){ADMPW='';admSay(d.msg,'bad');return;}try{sessionStorage.setItem('bet-pw',pw);}catch(_){}$('admpw').value='';admSay(d.msg,'ok');admDraw();}
-  catch(_){ADMPW='';admSay('서버에 연결하지 못했어요.','bad');}});
-$('admout').onclick=()=>{ADMPW='';try{sessionStorage.removeItem('bet-pw');}catch(_){}admSay('');admDraw();};
-$('admrule').addEventListener('input',()=>{$('admrule')._dirty=1;});
-$('admrule').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,bt=f.querySelector('button');
-  const rule={title:f.elements.title.value,from:kstOut(f.elements.from.value),to:kstOut(f.elements.to.value),min:f.elements.min.value,max:f.elements.max.value,stake:f.elements.stake.value,open:f.elements.open.checked,mode:f.elements.mode.value,ts:f.elements.ts.value};
-  if(!rule.from||!rule.to||rule.to<=rule.from){admSay('시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).','bad');return;}
-  bt.disabled=true;admSay('저장하는 중…');
-  try{const d=await admPost({op:'rule',rule});admSay(d.msg,d.ok?'ok':'bad');if(d.ok){f._dirty=0;await load();}else if(/비밀번호/.test(d.msg)){ADMPW='';admDraw();}}
-  catch(_){admSay('저장하지 못했어요.','bad');}finally{bt.disabled=false;}});
-$('admlist').addEventListener('change',async e=>{const i=e.target.closest('input[data-tm]');if(!i)return;const n=i.closest('li').dataset.n,team=i.value.trim();i.disabled=true;admSay('저장하는 중…');
-  try{const d=await admPost({op:'team',n,team});admSay(d.msg,d.ok?'ok':'bad');if(d.ok)await load();}catch(_){admSay('저장하지 못했어요.','bad');}finally{i.disabled=false;}});
-$('admlist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const n=b.closest('li').dataset.n;let o;
-  if(b.hasAttribute('data-del')){if(!confirm(n+' 님을 참가자에서 뺄까요?'))return;o={op:'del',n};}
-  else{const nn=prompt('새 이름',n);if(!nn||nn.trim()===n)return;o={op:'ren',n,nn:nn.trim()};}
-  b.disabled=true;admSay('처리하는 중…');
-  try{const d=await admPost(o);admSay(d.msg,d.ok?'ok':'bad');if(d.ok)await load();}catch(_){admSay('처리하지 못했어요.','bad');}finally{b.disabled=false;}});
 let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{drawLine();drawBars();},120);});
 setInterval(()=>{$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);},3e4);
-if(API){$('demo').hidden=true;$('live').hidden=true;$('admbtn').hidden=false;$('regnote').textContent='등록하면 라이엇에서 계정을 찾아 연결하고, 10분마다 솔로 랭크 기록을 가져와요.';$('upd').textContent='불러오는 중…';drawAll();load();setInterval(load,6e4);}
+if(API){$('demo').hidden=true;$('live').hidden=true;$('regnote').textContent='등록하면 라이엇에서 계정을 찾아 연결하고, 10분마다 솔로 랭크 기록을 가져와요.';$('upd').textContent='불러오는 중…';drawAll();load();setInterval(load,6e4);}
 else{$('ttl').textContent=RULE.title;drawAll();liveT=setTimeout(tick,4000);}
 </script>
 </body>
