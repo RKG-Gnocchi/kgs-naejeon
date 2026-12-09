@@ -3804,6 +3804,9 @@ async function load(){try{const r=await fetch(BETAPI+'?t='+Date.now(),{cache:'no
   catch(e){$('betlist').innerHTML='<li><small>솔랭 챌린지 서버를 불러오지 못했어요 ('+esc(e.message||e)+').</small></li>';}}
 function draw(){if(!D)return;const R=D.rule||{},f=$('betrule'),E=f.elements;
   if(!dirty&&!f.contains(document.activeElement)){E.title.value=R.title||'';E.from.value=R.from?kstIn(R.from):'';E.to.value=R.to?kstIn(R.to):'';E.min.value=R.min!=null?R.min:10;E.max.value=R.max||20;E.stake.value=R.stake||'';E.open.checked=R.open!==false;E.mode.value=R.mode==='wl'?'wl':'lp';E.ts.value=R.ts==='avg'?'avg':'sum';}
+  /* 서버(Apps Script)가 예전 코드면 승부 기준·팀 점수·팀을 모름 → 저장해도 기본값으로 돌아감 */
+  const old=!('mode' in R)||!('ts' in R);let w=$('betold');if(!w){w=document.createElement('p');w.id='betold';w.className='sub';w.style.cssText='color:#b8323f;font-weight:600;margin:0 0 10px';$('betrule').before(w);}
+  w.hidden=!old;w.textContent=old?'솔랭 서버(Apps Script)가 예전 코드예요. 승부 기준·팀 점수·팀은 저장해도 반영되지 않아요. Apps Script에 새 solo-bet.gs를 붙여 넣고 [배포 → 배포 관리 → 연필 → 버전: 새 버전 → 배포] 해 주세요.':'';
   const P=D.players||[];$('betcnt').textContent=P.length+'명 / 최대 '+(R.max||20)+'명';
   $('betlist').innerHTML=P.length?P.map(p=>{const z=(p.s||[])[p.s.length-1],t=z&&z[1]?KT[z[1]]+(KR[z[2]]&&!/MASTER|CHALL/.test(z[1])?' '+KR[z[2]]:'')+' '+z[3]+'LP':'언랭';
     return '<li data-n="'+esc(p.n)+'"><b>'+esc(p.n)+'</b><small>'+esc(p.g)+' · '+esc(t)+'</small><input class="bettm" data-tm list="bettmdl" maxlength="20" placeholder="팀 (비우면 없음)" value="'+esc(p.t||'')+'"><button type="button" class="sm" data-ren>이름 바꾸기</button><button type="button" class="sm x" data-del>빼기</button></li>';}).join('')+'<datalist id="bettmdl">'+[...new Set(P.map(p=>p.t).filter(Boolean))].map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist>':'<li><small>아직 참가자가 없어요. 챌린지 페이지의 “참가 등록”으로 넣어요.</small></li>';}
