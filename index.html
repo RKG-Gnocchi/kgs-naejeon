@@ -2731,8 +2731,8 @@ const totoBal=n=>{const C=totoCalc();return n in C.bal?C.bal[n]:C.g;};
 function totoSnap(){if(!TOTOREADY)return null;const C=totoCalc(),r={};
   snapRooms().filter(x=>Date.now()-x.t<=7*864e5&&x.pick).forEach(x=>{const rm=(rooms||[]).find(y=>y.id===x.id);const pa=rm?(+rm.pickAt||+rm.t||0):x.t,R=C.K[x.id+'@'+pa],gs=gsOf(rm),o={dl:toDL(gs,pa)};if(gs)o.gs=gs;
     if(R){R.L.forEach(y=>{o[y.s]=(o[y.s]||0)+y.p;o['n'+y.s]=(o['n'+y.s]||0)+1;});if(R.res&&R.out==='done')o.w=R.res.w;if(R.L.length&&(R.out==='back'||R.out==='void'))o.v=1;}
-    /* 마감 전에는 걸린 포인트·배당을 숨기고 참여 인원만 */
-    if(!o.w&&!o.v&&Date.now()<o.dl){const n=(o.nb||0)+(o.nr||0);delete o.b;delete o.r;delete o.nb;delete o.nr;o.h=1;o.n=n;}r[x.id]=o;});
+    /* 걸린 포인트·배당은 마감 전에도 공개 */
+    r[x.id]=o;});
   /* 방이 지워져도 베팅이 있던 내전은 7일 동안 결과를 보여 준다 */
   Object.values(C.K).filter(R=>R.L.length&&Date.now()-R.pa<=7*864e5&&!r[R.room]).sort((a,b)=>b.pa-a.pa).forEach(R=>{if(r[R.room])return;const o={dl:R.dl,n:R.rn||'내전',A:R.A||[],B:R.B||[],t:R.pa};
     R.L.forEach(y=>{o[y.s]=(o[y.s]||0)+y.p;o['n'+y.s]=(o['n'+y.s]||0)+1;});if(R.res&&R.out==='done')o.w=R.res.w;if(R.out==='back'||R.out==='void')o.v=1;r[R.room]=o;});
