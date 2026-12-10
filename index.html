@@ -820,6 +820,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 </div>
 <div class="bar">
   <button class="go" id="go">팀 밸런스 계산</button>
+  <button class="go" id="gor" hidden title="점수와 상관없이 무작위로 5:5. 공개 화면에는 점수를 보이지 않아요">랜덤으로 짜기</button>
   <button id="mt" aria-expanded="false" aria-controls="manual">직접 팀 짜기</button>
   <button id="demo">풀에서 앞 10명 채우기</button>
   <button id="clr">선택 비우기</button>
@@ -1158,7 +1159,7 @@ function mkCard(){
     const body=ROLES.map((_,L)=>{const a=P[k.a[k.pa.indexOf(L)]],b=P[k.b[k.pb.indexOf(L)]];
       return `<tr><th>${ar?L+1:KO[L]}</th><td class="b pl${selOn(i,'a',k.pa.indexOf(L))}" data-k="${i}" data-t="a" data-s="${k.pa.indexOf(L)}">${nm(a,L)}${ar?'':rvTag(a.name,b.name)}</td><td class="n b">${a.S[L]}</td><td class="r pl${selOn(i,'b',k.pb.indexOf(L))}" data-k="${i}" data-t="b" data-s="${k.pb.indexOf(L)}">${nm(b,L)}</td><td class="n r">${b.S[L]}</td></tr>`;}).join('');
     const chip=(t,bad)=>`<span class="chip ${bad?'f':'p'}">${t} ${bad?'✗':'✓'}</span>`;
-    return `<div class="box cand${ar?' ar':''}" data-card="${i}"><div class="ch">${k.man?'직접 짠 구성':'후보 '+(i+1)} ${head}<small>정렬 점수 ${r1(k.sc)}${k.ed?' · 수동 교체됨':''}</small></div><div class="scroll"><table class="tm"><thead><tr><th>${ar?'칼바람':'라인'}</th><th class="b">블루팀</th><th class="b">점수</th><th class="r">레드팀</th><th class="r">점수</th></tr></thead><tbody>${body}<tr class="sum"><th>합계</th><td class="b"></td><td class="n b">${r1(k.x.sum)}</td><td class="r"></td><td class="n r">${r1(k.y.sum)}</td></tr></tbody></table></div><div class="chips">${chip('합계 차 '+r1(k.sd)+' / 한도 '+r1(k.lim),k.fl.sum)}${chip('상체 '+r1(k.x.up)+' : '+r1(k.y.up),k.fl.up)}${chip('바텀 '+r1(k.x.bo)+' : '+r1(k.y.bo),k.fl.bo)}${chip('오프포지션 '+k.x.off+' : '+k.y.off,k.fl.off)}${chip('원챔 계열 '+k.oa+' : '+k.ob,k.fl.one)}</div><div class="act">${act3(i)}${(RM&&DB&&CAN)?(last.pk===i?'<span class="ok">✔ 이 구성으로 확정됨 (로그인 없는 화면에 공개)</span>':`<button data-pk="${i}">이 구성으로 하기</button>`):''}<button data-sw="${i}"${sel.k===i&&sel.a!=null&&sel.b!=null&&!(curSet()&&curSet().team)?'':' disabled'}>선택한 2명 맞바꾸기</button><span class="bad">${k.msg||''}</span><span>블루·레드에서 한 명씩 이름을 눌러 선택</span></div></div>`;};
+    return `<div class="box cand${ar?' ar':''}" data-card="${i}"><div class="ch">${k.man?'직접 짠 구성':k.rnd?'랜덤 구성':'후보 '+(i+1)} ${head}<small>정렬 점수 ${r1(k.sc)}${k.ed?' · 수동 교체됨':''}</small></div><div class="scroll"><table class="tm"><thead><tr><th>${ar?'칼바람':'라인'}</th><th class="b">블루팀</th><th class="b">점수</th><th class="r">레드팀</th><th class="r">점수</th></tr></thead><tbody>${body}<tr class="sum"><th>합계</th><td class="b"></td><td class="n b">${r1(k.x.sum)}</td><td class="r"></td><td class="n r">${r1(k.y.sum)}</td></tr></tbody></table></div><div class="chips">${chip('합계 차 '+r1(k.sd)+' / 한도 '+r1(k.lim),k.fl.sum)}${chip('상체 '+r1(k.x.up)+' : '+r1(k.y.up),k.fl.up)}${chip('바텀 '+r1(k.x.bo)+' : '+r1(k.y.bo),k.fl.bo)}${chip('오프포지션 '+k.x.off+' : '+k.y.off,k.fl.off)}${chip('원챔 계열 '+k.oa+' : '+k.ob,k.fl.one)}</div><div class="act">${act3(i)}${(RM&&DB&&CAN)?(last.pk===i?'<span class="ok">✔ 이 구성으로 확정됨 (로그인 없는 화면에 공개)</span>':`<button data-pk="${i}">이 구성으로 하기</button>`):''}<button data-sw="${i}"${sel.k===i&&sel.a!=null&&sel.b!=null&&!(curSet()&&curSet().team)?'':' disabled'}>선택한 2명 맞바꾸기</button><span class="bad">${k.msg||''}</span><span>블루·레드에서 한 명씩 이름을 눌러 선택</span></div></div>`;};
   return card;}
 function showCands(){document.getElementById('out').innerHTML='<h2>'+(last.man?'직접 짠 팀 구성':'팀 구성 후보')+'</h2>'+last.picks.map(cardF).join('');}
 function buildP(){
@@ -1184,6 +1185,15 @@ document.getElementById('go').onclick=()=>{
   if(!picks.length){out.innerHTML='<div class="err">포지션 고정 조건을 모두 만족하는 팀 구성이 없습니다. 고정을 풀거나 포지션을 늘려 보세요.</div>';return;}
   manOpen=false;drawManual();cardF=mkCard();showCands();candSave();
 };
+document.getElementById('gor').onclick=()=>{
+  const out=document.getElementById('out'),{P,errs}=buildP();
+  if(errs.length){out.innerHTML=errs.map(e=>`<div class="err">${esc(e)}</div>`).join('');return;}
+  const ix=[0,1,2,3,4,5,6,7,8,9];for(let i=ix.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ix[i],ix[j]]=[ix[j],ix[i]];}
+  const a=ix.slice(0,5),b=ix.slice(5),pm=[0,1,2,3,4],sx=T=>{let sum=0,up=0,bo=0;T.forEach((i,L)=>{const v=P[i].S[L];sum+=v;if(L<=2)up+=v;else bo+=v;});return{pm,sum,up,bo,off:0};};
+  const x=sx(a),y=sx(b),e=pairEval(P,a,b,x,y),k=Object.assign({a,b,pa:pm,pb:pm,rnd:1},e,{x,y,nm:[]});
+  last={P,picks:[k],mode:RM?(RM.mode||1):+document.getElementById('gm').value,set:{team:null,b:0,r:0,hist:[]},rm:''};sel={k:null,a:null,b:null};
+  manOpen=false;drawManual();cardF=mkCard();showCands();candSave();
+  out.insertAdjacentHTML('afterbegin','<div class="box" style="margin-bottom:10px">무작위로 짰어요. 공개 화면에는 점수·합계를 보이지 않아요. 다시 누르면 새로 섞어요.</div>');};
 /* ---------- 직접 팀 짜기: 밸런스와 상관없이 블루/레드와 라인을 직접 지정 ---------- */
 let manOpen=false,man={b:['','','','',''],r:['','','','','']};
 function drawManual(){
@@ -1857,11 +1867,11 @@ document.getElementById('glist').addEventListener('click',e=>{const b=e.target.c
 
 /* ---------- 계산이 끝난 후보를 방에 저장 / 읽기 전용으로 그리기 ---------- */
 function candData(k,P){const ar=!!(RM&&RM.map==='aram');
-  return{ar:ar?1:0,ed:!!k.ed,sc:r1(k.sc),nm:ar?(k.nm||[]).filter(x=>/합계|마스터/.test(x)):k.nm,
+  return{ar:ar?1:0,...(k.rnd?{rnd:1}:{}),ed:!!k.ed,sc:r1(k.sc),nm:ar?(k.nm||[]).filter(x=>/합계|마스터/.test(x)):k.nm,
     L:ROLES.map((_,L)=>{const a=P[k.a[k.pa.indexOf(L)]],b=P[k.b[k.pb.indexOf(L)]];
       return[a.name,(a.po||a.off)[L]?1:0,a.one?1:0,a.S[L],b.name,(b.po||b.off)[L]?1:0,b.one?1:0,b.S[L]];}),
     s:[r1(k.x.sum),r1(k.y.sum)],
-    ch:ar?[['합계 차 '+r1(k.sd)+' / 한도 '+r1(k.lim),k.fl.sum?1:0]]:[['합계 차 '+r1(k.sd)+' / 한도 '+r1(k.lim),k.fl.sum?1:0],['상체 '+r1(k.x.up)+' : '+r1(k.y.up),k.fl.up?1:0],['바텀 '+r1(k.x.bo)+' : '+r1(k.y.bo),k.fl.bo?1:0],['오프포지션 '+k.x.off+' : '+k.y.off,k.fl.off?1:0],['원챔 계열 '+k.oa+' : '+k.ob,k.fl.one?1:0]].concat(k.fl.lane==null?[]:[['맞라인 최대 격차 '+r1(k.lg)+' ('+KO[k.ll]+')',k.fl.lane?1:0],['마스터급 '+k.ma+' : '+k.mb,k.fl.ms?1:0]]),hc:hcText(k.sd)};}
+    ch:k.rnd?[['랜덤으로 짠 팀',0]]:ar?[['합계 차 '+r1(k.sd)+' / 한도 '+r1(k.lim),k.fl.sum?1:0]]:[['합계 차 '+r1(k.sd)+' / 한도 '+r1(k.lim),k.fl.sum?1:0],['상체 '+r1(k.x.up)+' : '+r1(k.y.up),k.fl.up?1:0],['바텀 '+r1(k.x.bo)+' : '+r1(k.y.bo),k.fl.bo?1:0],['오프포지션 '+k.x.off+' : '+k.y.off,k.fl.off?1:0],['원챔 계열 '+k.oa+' : '+k.ob,k.fl.one?1:0]].concat(k.fl.lane==null?[]:[['맞라인 최대 격차 '+r1(k.lg)+' ('+KO[k.ll]+')',k.fl.lane?1:0],['마스터급 '+k.ma+' : '+k.mb,k.fl.ms?1:0]]),hc:hcText(k.sd)};}
 function stashLast(){try{if(RM&&last)localStorage.setItem('lol-last',JSON.stringify({room:RM.id,last}));}catch(e){}}
 /* 방에 저장해 둔 계산 결과(후보·확정 구성)를 다시 불러온다. 앱을 껐다 켜거나 다른 기기에서 열어도 이어서 진행 */
 function restoreLast(){try{if(!RM||last)return;let o=null;
@@ -1982,6 +1992,9 @@ function hxView(c,rid){
       (c.ar?'<span class="hx-ic" title="칼바람" style="font-weight:800;font-size:13px">'+(L+1)+'</span>':'<span class="hx-ic" role="img" title="'+KO[L]+'" aria-label="'+KO[L]+'">'+(up?'<img src="'+esc(icSrc(up))+'" alt="" data-l="'+L+'">':LANEICO[L])+'</span>')+
       '<span class="hx-sc">'+sc+'</span></div>';};
   const pass=c.ch.filter(x=>!x[1]).length,diff=Math.abs((+c.s[0]||0)-(+c.s[1]||0)).toFixed(1);
+  if(c.rnd){const rw=(nm,side)=>'<div class="hx-p '+side+'"><span class="hx-nm"><b>'+esc(nm)+'</b></span></div>';
+    return '<div class="hx-board" aria-label="랜덤 팀"><div class="hx-half b"><span class="hx-tl">블루 진영</span></div><div class="hx-vs"><span class="hx-vsl">VS</span><span class="hx-diff">랜덤으로 짠 팀</span></div><div class="hx-half r"><span class="hx-tl">레드 진영</span></div></div>'+
+      '<div class="hx-teams"><div class="hx-col"><h2 class="hx-b">블루 진영</h2>'+c.L.map(x=>rw(x[0],'b')).join('')+'</div><div class="hx-col"><h2 class="hx-r">레드 진영</h2>'+c.L.map(x=>rw(x[4],'r')).join('')+'</div></div>';}
   return '<div class="hx-board" aria-label="팀 합계"><div class="hx-half b"><span class="hx-tl">블루 진영</span><span class="hx-total">'+c.s[0]+'</span></div>'+
       '<div class="hx-vs"><span class="hx-vsl">VS</span><span class="hx-diff">합계 차 '+diff+'</span>'+(hcText(diff)?'<span class="hx-hc">'+esc(hcText(diff))+'</span>':'')+'</div>'+
       '<div class="hx-half r"><span class="hx-total">'+c.s[1]+'</span><span class="hx-tl">레드 진영</span></div></div>'+
@@ -3722,7 +3735,7 @@ function roomSync(){
     RM.rows=patch.rows;RM.fear=patch.fear;RM.nb=patch.nb;RM.mode=patch.mode;DB.doc('rooms/'+RM.id).update(patch).catch(()=>{});},600);}
 document.getElementById('gm').addEventListener('change',()=>{syncFear();drawHist();if(RM){const S=curSet();if(!S||!S.team){RM.mode=+document.getElementById('gm').value;}}roomSync();});
 document.getElementById('fl').addEventListener('change',roomSync);
-document.getElementById('rmap').addEventListener('change',e=>{if(!(RM&&DB&&CAN))return;const v=e.target.value==='aram'?'aram':'';RM.map=v;last=null;document.getElementById('out').innerHTML='<div class="box">'+(v?'칼바람 방으로 바꿨어요. 라인 없이 티어 점수로만 팀을 짜고, 결과는 칼바람 전적으로 따로 기록해요.':'협곡 방으로 바꿨어요.')+' “팀 밸런스 계산”을 다시 눌러 주세요.</div>';DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});drawRooms();});
+document.getElementById('rmap').addEventListener('change',e=>{if(!(RM&&DB&&CAN))return;const v=e.target.value==='aram'?'aram':'';RM.map=v;aramUI();last=null;document.getElementById('out').innerHTML='<div class="box">'+(v?'칼바람 방으로 바꿨어요. 라인 없이 티어 점수로만 팀을 짜고, 결과는 칼바람 전적으로 따로 기록해요.':'협곡 방으로 바꿨어요.')+' “팀 밸런스 계산”을 다시 눌러 주세요.</div>';DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});drawRooms();});
 const fmtD=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes());};
 function drawRooms(){
   const el=document.getElementById('rooms');if(!el)return;
@@ -3730,7 +3743,9 @@ function drawRooms(){
     const st=isSer(r.mode)?(S&&S.team?' · '+serName(r.mode)+' '+S.b+':'+S.r+(setDone(S,r.mode)?' (종료)':' (진행 중)'):' · '+serName(r.mode)):' · 단판';const en=rmEnded(r)?' · 경기 끝남(공개 화면에서 내림)':'';
     const nm=(r.rows||[]).filter(x=>x.n).length;
     return `<div class="rm${RM&&RM.id===r.id?' on':''}" data-r="${esc(r.id)}"><span class="rt">${esc(r.n||'내전')}${r.map==='aram'?' <span class="pill">칼바람</span>':''}<small>${st}${en} · 참가자 ${nm}/10 · ${left}일 뒤 삭제</small></span>${CAN?`<button class="sm" data-rd="${esc(r.id)}">삭제</button>`:''}</div>`;}).join(''):'<div class="sc" style="padding:10px">열려 있는 방이 없습니다. “새 내전 열기”를 눌러 시작하세요.</div>';}
-function updateView(){
+/* 칼바람 방: '점수대로 짜기' + '랜덤으로 짜기' */
+function aramUI(){const ar=!!(RM&&RM.map==='aram'),g=document.getElementById('go'),r=document.getElementById('gor');if(g)g.textContent=ar?'점수대로 짜기':'팀 밸런스 계산';if(r)r.hidden=!ar;}
+function updateView(){aramUI();
   document.getElementById('roomView').hidden=!!DB&&!RM;
   document.getElementById('rh').textContent=RM?'이번 내전 참가자 (10명) · '+(RM.n||'내전'):'이번 내전 참가자 (10명)';}
 function openRoom(id){
