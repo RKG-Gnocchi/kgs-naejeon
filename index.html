@@ -657,7 +657,8 @@ table.sgt{border-collapse:collapse;width:100%;min-width:760px}.sgt th{text-align
 a.hx-go,a.hx-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font:inherit;font-size:14px;font-weight:800;padding:9px 18px;border:1px solid #23272e;background:#23272e;color:#ffffff;cursor:pointer}
 a.hx-go:focus-visible{outline:2px solid #16191e;outline-offset:2px}
 .hx-alt{margin-top:12px;font-size:13px;color:#5b616b}.hx-alt summary{cursor:pointer}.hx-alt textarea{margin-top:8px;min-height:90px}
-.gfst{font-size:13px;color:var(--muted);margin:6px 0 0}
+.gfst{font-size:13px;color:var(--muted);margin:0;flex:1 1 240px}.sgrec{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 8px}
+.sgmiss{border:1px solid color-mix(in oklab,#d9a21a 50%,var(--line));border-radius:8px;padding:10px 12px;margin:0 0 10px;background:color-mix(in oklab,#d9a21a 7%,var(--card))}.sgmiss h4{margin:0 0 6px;font-size:14px}.sgmiss ul{list-style:none;margin:0;padding:0}.sgmiss li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);font-size:13px}.sgmiss li:first-child{border-top:0}.sgmiss li small{color:var(--muted);flex:1 1 200px}.sgmiss .bar{display:flex;gap:8px;align-items:center;margin-top:8px}
 .sgman{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-top:10px}.sgman>b{flex:1 0 100%;font-size:13.5px}.sgman #sgmn,.sgman #sgmg{flex:1 1 150px}.sgman #sgmtr{flex:0 1 130px}.sgman #sgmmemo{flex:2 1 200px}.sgman select{width:auto;flex:0 1 auto;max-width:100%}.sgman label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);white-space:nowrap}
 .sgc{padding:10px 12px;margin-top:8px}.sgc summary{cursor:pointer;font-size:13.5px;font-weight:600}
 .sgc textarea{width:100%;box-sizing:border-box;min-height:90px;margin-top:8px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px}
@@ -792,6 +793,8 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <p class="sub">참여자가 공개 화면에서 신청하면 이 화면이 열려 있는 동안 자동으로 여기에 들어옵니다. 신청하지 못한 사람은 아래 “참가자 직접 등록”으로 넣을 수 있습니다. 모집 제목과 마감 상태는 공개 화면이 갱신될 때 함께 바뀝니다. 신청 내용은 주인과 편집자만 봅니다. 신청자는 내전 시작 시간(오후 8~11시 중 가능한 시간 여러 개, 또는 상관없음)을 고릅니다. 이른 시간대부터 그 시간에 가능한 사람(상관없음 포함)이 10명이 되면, 먼저 신청한 10명으로 방을 자동으로 만들고 밸런스 1순위 후보를 확정해 공개 화면에 올립니다. 남은 사람으로 다른 시간대에 또 10명이 차면 방이 하나 더 생깁니다(확정한 팀은 방에서 바꿀 수 있습니다). 체크한 사람을 지금 열린 방의 빈자리에 직접 넣을 수도 있고, 풀에 없는 사람은 그때 풀에도 추가됩니다.</p>
 <div class="box sgh"><label>모집 제목 <input id="sgt" maxlength="60" placeholder="예: 11/8(토) 21시 내전 (비우면 “다음 내전”)"></label><span id="sgst" class="sgst"></span><button id="sgopen">모집 마감하기</button><button id="sgnew">새 모집 시작</button></div>
 <p id="sgauto" class="sgauto" role="status"></p>
+<div class="sgrec"><span id="gfst" class="gfst" role="status"></span><button type="button" class="sm" id="sgscan" title="최근 36시간 동안 접수함에 들어온 신청 중 지금 목록에 없는 사람을 찾아요">접수함 다시 확인</button></div>
+<div id="sgmiss"></div>
 <div class="box scroll" id="sglist"></div>
 <div class="bar"><button class="go" id="sgput">선택한 사람 이번 방에 넣기</button><span id="sgmsg" class="sc"></span></div>
 <div class="box sgman" id="sgman" hidden><b>참가자 직접 등록</b><input id="sgmn" maxlength="20" placeholder="이름 (비우면 라이엇 ID 이름)" list="sgmpl" autocomplete="off" aria-label="이름"><datalist id="sgmpl"></datalist><input id="sgmg" maxlength="40" placeholder="라이엇 ID * (이름#태그)" autocomplete="off" aria-label="라이엇 ID"><input id="sgmtr" maxlength="20" placeholder="티어 (예: 골드4)" autocomplete="off" aria-label="티어"><select id="sgmr1" aria-label="주 라인"></select><select id="sgmr2" aria-label="부 라인"></select><select id="sgmh" aria-label="시작 시간"></select><select id="sgmm" aria-label="경기 방식"></select><select id="sgmp" aria-label="피어리스"></select><label><input type="checkbox" id="sgmf"> 라인 고정</label><input id="sgmmemo" maxlength="80" placeholder="메모" autocomplete="off" aria-label="메모"><button class="go" id="sgmadd">등록</button><span id="sgmmsg" class="sc"></span></div>
@@ -3290,9 +3293,9 @@ async function ingestCodes(txt){if(!DB||!CAN)return null;
   const uq=(a,k)=>a.filter((x,i)=>a.findIndex(y=>k(y)===k(x))===i),L=uq(sgParse(txt).sort((a,b)=>(+b.at||0)-(+a.at||0)),o=>nid(o.g)||nid(o.n)),RL=uq(rcParse(txt),o=>o.rid),CL=cxParse(txt);
   if(!L.length&&!RL.length&&!CL.length)return null;let ok=0,rok=0,rdup=0,bad=0,skip=0,old=0,cx=0,cxin=[];const cut=sgCut(),WR={};
   for(const o of L){const id='c-'+sgHash(nid(o.g)||nid(o.n));
-    PSUDONE.add(id);if(cut&&+o.at&&+o.at<cut){old++;continue;}
+    if(cut&&+o.at&&+o.at<cut){old++;continue;}
     const d={ev:SG.ev,n:String(o.n).slice(0,20),g:String(o.g||'').slice(0,40),t:String(o.t||'').slice(0,20),r1:SGLA.includes(o.r1)?o.r1:'',r2:r2Clean(o.r2,o.r1),memo:String(o.memo||'').slice(0,80),h:hClean(o.h)||'any',m:mOk(o.m)?o.m:'any',p:pOk(o.p)?o.p:'any',f:o.f?1:0,at:+o.at||Date.now(),up:Date.now(),src:'code',k:String(o.k||'').slice(0,40)};
-    if(!d.r1){bad++;continue;}try{await DB.doc('signup/'+id).set(d);WR[id]=d;ok++;}catch(_){bad++;}}
+    if(!d.r1){bad++;continue;}try{await DB.doc('signup/'+id).set(d);WR[id]=d;ok++;PSUDONE.add(id);}catch(_){bad++;}}
   /* 공개 화면의 신청 취소(#C1): 그 뒤에 다시 신청했으면 무시, 신청 때 받은 기기 키(k)가 다르면 무시, 이미 팀이 짜인 사람은 운영진에게 알림 */
   for(const o of CL){const id='c-'+sgHash(nid(o.g)||nid(o.n)),at=+o.at||0;PSUDONE.add(id);
     if(o.ev!==SG.ev||(cut&&at&&at<cut)){old++;continue;}
@@ -3308,6 +3311,30 @@ async function ingestCodes(txt){if(!DB||!CAN)return null;
     try{await DB.doc('rsub/c-'+it.rid).set({items:[it]});rok++;}catch(_){bad++;}}
   return {ok,rok,rdup,bad,skip,old,cx};}
 const ingestMsg=r=>[r.ok?'신청 '+r.ok+'명':'',r.rok?'경기 결과 '+r.rok+'건':''].filter(Boolean).join(', ')+(r.ok||r.rok?'을 등록했습니다.':'')+(r.cx?' 신청 취소 '+r.cx+'명을 반영했습니다.':'')+(r.rok?' 결과는 곧 자동으로 기록되고, 문제가 있으면 “확인이 필요한 리플레이”에 나옵니다.':'')+(r.rdup?' 이미 들어온 결과 '+r.rdup+'건은 건너뛰었습니다.':'')+(r.skip?' 팀이 편성되지 않았거나 지워진 내전의 결과 '+r.skip+'건은 받지 않았습니다.':'')+(r.bad?' '+r.bad+'건은 등록하지 못했습니다.':'')+(r.old?' 지난 모집 때 보낸 신청 '+r.old+'건은 건너뛰었습니다.':'');
+/* 접수함 다시 확인: 최근 36시간의 신청(#S1)·취소(#C1)를 사람별 마지막 행동으로 모아, 지금 모집 목록에 없는 신청을 보여 주고 바로 등록 */
+let SGMISS=[];
+const hmOf=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0');return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes());};
+async function sgScan(){const el=document.getElementById('sgmiss'),bt=document.getElementById('sgscan');if(!el||!DB||!CAN)return;bt.disabled=true;el.innerHTML='<div class="sgmiss">접수함을 확인하는 중…</div>';
+  try{const M=await claude.use('mcp');if(!M)throw new Error('접수함을 읽을 수 없어요');
+    const r=await M.callTool('Google Sheets','get_values',{spreadsheetId:GSHEET,range:GRANGE});let pl=r&&r.payload;if(typeof pl==='string'){try{pl=JSON.parse(pl);}catch(_){pl=null;}}
+    const txt=((pl&&pl.values)||[]).map(x=>String((x&&x[1])||'')).join('\n'),since=Date.now()-36*36e5,cut=sgCut(),last={};
+    sgParse(txt).forEach(o=>{const at=+o.at||0;if(at<since)return;const id='c-'+sgHash(nid(o.g)||nid(o.n));if(!last[id]||at>=last[id].at)last[id]={k:'s',o,at};});
+    cxParse(txt).forEach(o=>{const at=+o.at||0;if(at<since)return;const id='c-'+sgHash(nid(o.g)||nid(o.n));if(!last[id]||at>=last[id].at)last[id]={k:'c',o,at};});
+    const have=new Set(SGL.filter(s=>s.ev===SG.ev&&s.n).map(s=>s.uid));
+    SGMISS=Object.entries(last).filter(([id,x])=>x.k==='s'&&!have.has(id)).map(([id,x])=>({id,o:x.o,at:x.at,why:cut&&x.at<cut?'지금 모집 시작('+hmOf(cut)+') 전에 보낸 신청이라 “지난 모집”으로 건너뜀':!SGLA.includes(x.o.r1)?'주 라인이 없어 등록하지 못함':'아직 등록되지 않음'})).sort((a,b)=>a.at-b.at);
+    sgMissDraw();}
+  catch(e){el.innerHTML='<div class="sgmiss">접수함을 확인하지 못했어요 ('+esc((e&&(e.message||e.code))||'오류')+').</div>';}
+  finally{bt.disabled=false;}}
+function sgMissDraw(){const el=document.getElementById('sgmiss');if(!el)return;
+  if(!SGMISS.length){el.innerHTML='<div class="sgmiss">최근 36시간 동안 접수함에 들어온 신청이 모두 지금 목록에 있어요.</div>';return;}
+  el.innerHTML='<div class="sgmiss"><h4>목록에 없는 신청 '+SGMISS.length+'건</h4><ul>'+SGMISS.map((x,i)=>'<li><b>'+esc(x.o.n)+'</b>'+(x.o.g?' <span>'+esc(x.o.g)+'</span>':'')+'<small>'+hmOf(x.at)+' 신청 · '+esc(x.why)+'</small><button type="button" class="sm" data-sgadd="'+i+'"'+(SGLA.includes(x.o.r1)?'':' disabled')+'>등록</button></li>').join('')+'</ul><div class="bar"><button type="button" class="go" data-sgadd="all">모두 등록</button><button type="button" class="sm" data-sgadd="close">닫기</button></div></div>';}
+async function sgMissAdd(list){let ok=0;for(const x of list){const o=x.o;if(!SGLA.includes(o.r1))continue;
+    const d={ev:SG.ev,n:String(o.n).slice(0,20),g:String(o.g||'').slice(0,40),t:String(o.t||'').slice(0,20),r1:o.r1,r2:r2Clean(o.r2,o.r1),memo:String(o.memo||'').slice(0,80),h:hClean(o.h)||'any',m:mOk(o.m)?o.m:'any',p:pOk(o.p)?o.p:'any',f:o.f?1:0,at:+o.at||Date.now(),up:Date.now(),src:'code',k:String(o.k||'').slice(0,40)};
+    try{await DB.doc('signup/'+x.id).set(d);PSUDONE.add(x.id);ok++;SGMISS=SGMISS.filter(y=>y!==x);}catch(_){}}
+  sgMissDraw();const m=document.getElementById('sgmsg');if(m)m.textContent=ok?'빠졌던 신청 '+ok+'명을 등록했습니다.':'등록하지 못했습니다.';}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#sgscan,[data-sgadd]');if(!b||SNAPMODE)return;
+  if(b.id==='sgscan'){sgScan();return;}const v=b.dataset.sgadd;if(v==='close'){SGMISS=[];document.getElementById('sgmiss').innerHTML='';return;}
+  b.disabled=true;sgMissAdd(v==='all'?SGMISS.slice():[SGMISS[+v]].filter(Boolean));});
 /* 구글 폼 응답 자동 가져오기: 주인·편집자 화면이 열려 있는 동안 1분마다 시트를 읽어 새 줄만 등록 */
 let GFN=null,GFREADY=false,gfBusy=false,gfT=null;
 function gfSay(t){const el=document.getElementById('gfst');if(el)el.textContent=t||'';}
@@ -3321,7 +3348,7 @@ async function gfPull(){
     const from=GFN==null?0:Math.min(GFN,rows.length),fresh=rows.slice(from).join('\n');
     let res=null;if(fresh.trim())res=await ingestCodes(fresh);
     if(rows.length!==GFN){GFN=rows.length;DB.doc('sgmeta/gf').set({n:rows.length,at:Date.now()}).catch(()=>{});}
-    gfSay('구글 폼 응답 '+rows.length+'건 · '+hm()+' 확인'+(res&&(res.ok||res.rok||res.cx)?' · 새로 '+ingestMsg(res):''));}
+    gfSay('구글 폼 응답 '+rows.length+'건 · '+hm()+' 확인'+(res&&(res.ok||res.rok||res.cx)?' · 새로 '+ingestMsg(res):res&&(res.old||res.bad||res.skip||res.rdup)?' · '+ingestMsg(res).trim()+' 빠진 신청은 “접수함 다시 확인”으로 넣을 수 있어요.':''));}
   catch(e){const c=e&&e.code;gfSay(c==='not_granted'||c==='consent_required'||c==='server_not_connected'?'구글 폼 응답을 읽으려면 Google Sheets 연결을 허용해 주세요.':'구글 폼 응답을 읽지 못했습니다'+(c?' ('+c+')':'')+'. 1분 뒤 다시 시도합니다.');}
   finally{gfBusy=false;}}
 function gfLoop(){clearTimeout(gfT);gfPull();gfT=setTimeout(gfLoop,document.hidden?60000:10000);}
