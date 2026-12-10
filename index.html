@@ -1982,7 +1982,7 @@ function hxView(c,rid){
       (c.ar?'<span class="hx-ic" title="칼바람" style="font-weight:800;font-size:13px">'+(L+1)+'</span>':'<span class="hx-ic" role="img" title="'+KO[L]+'" aria-label="'+KO[L]+'">'+(up?'<img src="'+esc(icSrc(up))+'" alt="" data-l="'+L+'">':LANEICO[L])+'</span>')+
       '<span class="hx-sc">'+sc+'</span></div>';};
   const pass=c.ch.filter(x=>!x[1]).length,diff=Math.abs((+c.s[0]||0)-(+c.s[1]||0)).toFixed(1);
-  return (c.ar?'<div class="hx-ar" style="text-align:center;font-weight:800;margin:0 0 8px">칼바람 내전</div>':'')+'<div class="hx-board" aria-label="팀 합계"><div class="hx-half b"><span class="hx-tl">블루 진영</span><span class="hx-total">'+c.s[0]+'</span></div>'+
+  return '<div class="hx-board" aria-label="팀 합계"><div class="hx-half b"><span class="hx-tl">블루 진영</span><span class="hx-total">'+c.s[0]+'</span></div>'+
       '<div class="hx-vs"><span class="hx-vsl">VS</span><span class="hx-diff">합계 차 '+diff+'</span>'+(hcText(diff)?'<span class="hx-hc">'+esc(hcText(diff))+'</span>':'')+'</div>'+
       '<div class="hx-half r"><span class="hx-total">'+c.s[1]+'</span><span class="hx-tl">레드 진영</span></div></div>'+
     '<div class="hx-teams"><div class="hx-col"><h2 class="hx-b">블루 진영</h2>'+c.L.map((x,L)=>row(L,x[0],x[1],x[2],x[3],'b')).join('')+hxTm(rid,'b')+'</div>'+
@@ -2172,7 +2172,8 @@ function snapMode(){
   const n=document.getElementById('snapnote');if(!n)return;n.hidden=false;n.className='';
   const rs=(SNAP&&SNAP.rooms||[]).filter(r=>Date.now()-r.t<=7*864e5),at=esc((SNAP&&SNAP.at)||'')+' 기준';
   const head=(title,chips)=>'<header class="hx-top"><div class="hx-tt"><span class="hx-eb">기사단 내전</span><h1>'+title+'</h1></div><div class="hx-meta">'+chips+'<span class="hx-at">'+at+'</span></div></header>';
-  const rl=rs.filter(r=>!r.end);n.innerHTML='<section class="hx-su" id="hxsu" aria-label="내전 신청"></section>'+(rl.length?rl.map(r=>{const S=r.s,done=setDone(S,r.mode);
+  const rl=rs.filter(r=>!r.end);
+  const roomH=r=>{const S=r.s,done=setDone(S,r.mode);
       const mode='<span class="hx-mode">'+(isSer(r.mode)?serName(r.mode):'단판')+(r.nb?' · 노밴':'')+'</span>';
       const state=isSer(r.mode)?'<span class="hx-state">'+(!S?'1판 시작 전':done?(S.b>S.r?'블루':'레드')+' 승 · '+S.b+' : '+S.r:'블루 '+S.b+' : '+S.r+' 레드 · 진행 중')+'</span>':'';
       const gl=S&&S.h&&S.h.length?'<div class="hx-games">'+S.h.map((w,i)=>'<span class="'+(w?'b':'r')+'">'+(i+1)+'판 '+(w?'블루':'레드')+' 승</span>').join('')+'</div>':'';
@@ -2180,7 +2181,11 @@ function snapMode(){
       const ban=S&&S.c?[...new Set(S.c.filter(Boolean).flatMap(c=>(c.b||[]).concat(c.r||[])).filter(Boolean))]:[];
       /* 피어리스 기록은 세트 진행 중에만 보이고, 승패가 정해지면(세트 종료) 지운다 */
       const cb=cs&&isSer(r.mode)&&!done?'<div class="hx-champs"><div class="hx-ch"><b>피어리스 · 사용된 챔피언 '+ban.length+'</b></div>'+cs+'</div>':'';
-      return '<section class="hx-room">'+head(esc(r.n||'내전'),mode+state)+gl+cb+(r.pick?hxView(r.pick,r.id):'<div class="hx-emp">아직 확정된 팀 구성이 없습니다.</div>')+(r.id&&r.pick?rpBlock(r):'')+'</section>';}).join('')
+      return '<section class="hx-room'+(r.map==='aram'?' hx-ar':'')+'">'+head(esc(r.n||'내전'),(r.map==='aram'?'<span class="hx-mode" style="background:#7a4fd0;color:#fff;border-color:#7a4fd0">칼바람</span>':'')+mode+state)+gl+cb+(r.pick?hxView(r.pick,r.id):'<div class="hx-emp">아직 확정된 팀 구성이 없습니다.</div>')+(r.id&&r.pick?rpBlock(r):'')+'</section>';};
+  /* 칼바람 방이 있으면 협곡·칼바람을 나눠서 보여 줌(제목 줄은 방 개수에 안 셈) */
+  const SRr=rl.filter(r=>r.map!=='aram'),ARr=rl.filter(r=>r.map==='aram'),gh=(t,sub,c)=>'<section class="hx-room hx-rgh" style="padding:18px 0 0;border:0;border-top:2px solid '+c+';background:none;box-shadow:none;margin:34px 0 2px"><h2 style="margin:0;font-size:22px;font-weight:800;display:flex;align-items:center;gap:10px;color:#16191e"><span style="width:12px;height:12px;border-radius:50%;background:'+c+';flex:none"></span>'+t+'<small style="font-size:13px;font-weight:500;color:#5b616b">'+sub+'</small></h2></section>';
+  const roomsH=()=>ARr.length?gh('소환사의 협곡',SRr.length?'진행 중 '+SRr.length+'개':'','#0e6b62')+(SRr.length?SRr.map(roomH).join(''):'<section class="hx-room hx-rgh"><div class="hx-emp">진행 중인 협곡 내전이 없어요.</div></section>')+gh('칼바람(증칼)','진행 중 '+ARr.length+'개','#7a4fd0')+ARr.map(roomH).join(''):SRr.map(roomH).join('');
+  n.innerHTML='<section class="hx-su" id="hxsu" aria-label="내전 신청"></section>'+(rl.length?roomsH()
     :'<section class="hx-room">'+head('이번 내전','')+'<div class="hx-emp">아직 확정된 팀 구성이 없습니다.</div></section>')+hxRb()+hxTb()+hxEb()+totoSec(rs);
   drawSu();n.addEventListener('click',suClick);suInit();psuLive();bdMount(n);myMount(n);relMount(n);sgMount(n);
   /* 공개 화면은 기록용 페이지의 업로드 이미지를 못 읽으므로, 공개 화면에 함께 올린 ico/<id>.svg 사본을 다음으로 시도하고 그래도 없으면 기본 아이콘 */
@@ -3813,10 +3818,10 @@ document.getElementById('rooms').addEventListener('click',e=>{
   function draw(){
     if(nav.hidden&&document.body.classList.contains('snap'))nav.hidden=false;
     if(!document.body.classList.contains('snap')||!n.children.length){n.classList.remove('tabbed');nav.innerHTML='';return;}
-    const kids=[...n.children],has={};kids.forEach(e=>{const k=grp(e);if(k)has[k]=(has[k]||0)+1;});
+    const kids=[...n.children],has={},cnt={};kids.forEach(e=>{const k=grp(e);if(k){has[k]=1;if(!e.classList.contains('hx-rgh'))cnt[k]=(cnt[k]||0)+1;}});
     const ks=G.filter(g=>has[g[0]]);if(ks.length<2){n.classList.remove('tabbed');nav.innerHTML='';kids.forEach(e=>e.classList.remove('soff'));return;}
     if(!cur||!has[cur]){const done=n.querySelector('.hx-room .hx-teams');cur=done?'room':ks[0][0];}
-    nav.innerHTML=ks.map(([k,l])=>'<button type="button" role="tab" data-st="'+k+'" aria-selected="'+(k===cur)+'" tabindex="'+(k===cur?0:-1)+'">'+l+(k==='room'&&has.room>1?'<small>'+has.room+'</small>':'')+'</button>').join('');
+    nav.innerHTML=ks.map(([k,l])=>'<button type="button" role="tab" data-st="'+k+'" aria-selected="'+(k===cur)+'" tabindex="'+(k===cur?0:-1)+'">'+l+(k==='room'&&cnt.room>1?'<small>'+cnt.room+'</small>':'')+'</button>').join('');
     kids.forEach(e=>{const k=grp(e);e.classList.toggle('soff',!!k&&k!==cur);});
     n.classList.add('tabbed');
   }
