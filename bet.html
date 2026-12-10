@@ -61,7 +61,10 @@ td.empty{cursor:default}.feed li.empty{display:block;border:0}
 .fin{border:2px solid var(--acc)}.finr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .finr>div{padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:2px}.finr span{font-size:12px;color:var(--mute);font-weight:700}.finr b{font-size:18px;color:var(--ink)}.finr small{color:var(--mute);font-size:12.5px}
 .finr .fw{border-left:4px solid #c9a227}.finr .fl{border-left:4px solid var(--dn)}.finr .ft{border-left:4px solid #4a90e2}.fs{margin:12px 0 0;font-size:14.5px}
-.nw{white-space:nowrap}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
+.nw{white-space:nowrap}
+th .sb{font:inherit;font-size:12px;font-weight:700;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}th .sb:hover{color:var(--ink)}th.on .sb{color:var(--ink)}
+.srt{flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.srt.show-m{display:none!important}.srt span{font-size:12px;color:var(--mute);margin-right:2px}
+.srt button{font:inherit;font-size:12.5px;padding:4px 11px;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:999px;cursor:pointer}.srt button.on{background:var(--acc);border-color:var(--acc);color:#fff}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
 .flag{font-size:11px;color:var(--dn);border:1px solid #e7aeb5;padding:0 6px;border-radius:999px;margin-left:6px;white-space:nowrap}
 /* 차트 */
 .lg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -105,7 +108,7 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
   h1{font-size:23px}.card{padding:14px}
   .rules{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid2{grid-template-columns:minmax(0,1fr)}
-  .hide-m{display:none}.show-m{display:block!important}.wl small.show-m{margin:0}.nm b{font-size:14px;white-space:nowrap}
+  .hide-m{display:none}.show-m{display:block!important}.srt.show-m{display:flex!important}.wl small.show-m{margin:0}.nm b{font-size:14px;white-space:nowrap}
   td,th{padding:8px 6px}td.rk{width:24px;font-size:14px}.dl{font-size:14.5px}
 }
 </style>
@@ -133,8 +136,9 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
 
   <section class="card">
     <div class="ch"><h2>순위</h2><small><span id="lbsub">시작 대비 LP 변동 순</span> · 줄을 누르면 그래프에서 강조돼요</small></div>
+    <div class="srt show-m" id="srt" role="group" aria-label="정렬"></div>
     <div style="overflow-x:auto"><table>
-      <thead><tr><th>#</th><th>이름</th><th class="hide-m">지금 티어</th><th id="thsc">LP 변동</th><th>승패</th><th class="hide-m">승률</th><th class="hide-m">최근 10판</th></tr></thead>
+      <thead id="lbh"></thead>
       <tbody id="lb"></tbody>
     </table></div>
   </section>
@@ -243,8 +247,19 @@ const ranked=()=>P.slice().sort((a,b)=>(!!a.unr-!!b.unr)||((b.games.length>=RULE
 /* 티어 색(롤 티어 상징색에 가깝게, 밝은 배경에서 읽히게) */
 const TRC=[['아이언','#6b6461'],['브론즈','#8c5a3c'],['실버','#7d8b96'],['골드','#b8860b'],['플래티넘','#1f8f86'],['에메랄드','#16955a'],['다이아몬드','#3f6fd6'],['그랜드마스터','#c8323c'],['마스터','#9d4dc4'],['챌린저','#d39a00']];
 const trCol=t=>(TRC.find(([k])=>String(t).startsWith(k))||[0,'#9aa0a8'])[1];
-function drawBoard(){const R=ranked();if(!R.length){$('lb').innerHTML='<tr><td colspan="7" class="empty">아직 참가자가 없어요. 아래 “참가 등록”에서 라이엇 ID로 참여해 주세요.</td></tr>';return;}
-  $('lb').innerHTML=R.map((p,i)=>{const o0=tierOf(cur(p)),o=p.now!==undefined?(p.now?{t:nowTxt(p),d:'',lp:p.now.lp}:{t:'언랭(배치 전)',d:'',lp:''}):o0,d=delta(p),sc=score(p),w=W(p),l=L(p),n=w+l,few=n<RULE.min,l10=p.games.slice(-10);
+/* 정렬: 칸 제목(모바일은 위 버튼)을 누르면 그 기준, 한 번 더 누르면 반대로. '#'은 언제나 공식 순위 */
+let SORT={k:'rk',d:1};try{const v=JSON.parse(localStorage.getItem('bet-sort')||'null');if(v&&v.k)SORT=v;}catch(_){}
+const SCOL=[['rk','#',''],['nm','이름',''],['tr','지금 티어','hide-m'],['sc',null,''],['wl','승패',''],['wr','승률','hide-m'],['rc','최근 10판','hide-m']];
+const sLabel=k=>k==='sc'?(WLM()?'승−패':'LP 변동'):(SCOL.find(c=>c[0]===k)||[])[1];
+function sortList(R){const k=SORT.k,d=SORT.d;if(k==='rk')return d>0?R:R.slice().reverse();
+  const wr=p=>{const n=W(p)+L(p);return n?W(p)/n:-1;},rc=p=>p.games.slice(-10).filter(g=>g.w).length,trs=p=>p.unr?-1e9:cur(p);
+  const f={nm:(a,b)=>a.n.localeCompare(b.n,'ko'),tr:(a,b)=>trs(b)-trs(a),sc:(a,b)=>score(b)-score(a)||tie(b)-tie(a),wl:(a,b)=>(W(b)-L(b))-(W(a)-L(a))||W(b)-W(a),wr:(a,b)=>wr(b)-wr(a)||(W(b)+L(b))-(W(a)+L(a)),rc:(a,b)=>rc(b)-rc(a)}[k];
+  return f?R.slice().sort((a,b)=>f(a,b)*d||R.indexOf(a)-R.indexOf(b)):R;}
+function drawSortUI(){const ar=k=>SORT.k===k?(SORT.d>0?' ▼':' ▲'):'';
+  $('lbh').innerHTML='<tr>'+SCOL.map(([k,,cls])=>'<th class="'+cls+(SORT.k===k?' on':'')+'"><button type="button" class="sb" data-sort="'+k+'" title="'+sLabel(k)+' 순으로 정렬">'+sLabel(k)+ar(k)+'</button></th>').join('')+'</tr>';
+  $('srt').innerHTML='<span>정렬</span>'+SCOL.map(([k])=>'<button type="button" data-sort="'+k+'" class="'+(SORT.k===k?'on':'')+'">'+(k==='rk'?'순위':sLabel(k))+ar(k)+'</button>').join('');}
+function drawBoard(){drawSortUI();const R0=ranked(),RK=new Map(R0.map((p,i)=>[p,i])),R=sortList(R0);if(!R.length){$('lb').innerHTML='<tr><td colspan="7" class="empty">아직 참가자가 없어요. 아래 “참가 등록”에서 라이엇 ID로 참여해 주세요.</td></tr>';return;}
+  $('lb').innerHTML=R.map((p,j)=>{const i=RK.get(p);const o0=tierOf(cur(p)),o=p.now!==undefined?(p.now?{t:nowTxt(p),d:'',lp:p.now.lp}:{t:'언랭(배치 전)',d:'',lp:''}):o0,d=delta(p),sc=score(p),w=W(p),l=L(p),n=w+l,few=n<RULE.min,l10=p.games.slice(-10);
     return '<tr data-p="'+esc(p.n)+'" class="'+(i===0&&!few?'r1':'')+(SEL===p.n?' sel':'')+'"><td class="rk">'+(i+1)+'</td>'+
       '<td class="nm"><b><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+(p.t?'<span class="tm" style="--tc:'+tcol(p.t)+'">'+esc(p.t)+'</span>':'')+'</b><small>'+esc(p.g)+'</small><small class="show-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?' '+o.lp+'LP':'')+'</small></td>'+
       '<td class="tier hide-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?'<small>'+o.lp+'LP</small>':'')+'</td>'+
@@ -346,7 +361,7 @@ function drawResult(){const now=Date.now(),c=$('fincard');if(now<RULE.to||!P.len
   if(RULE.stake)h+='<p class="fs">걸린 것: <b>'+esc(RULE.stake)+'</b></p>';
   if(few.length)h+='<p class="note">판 수 미달(최소 '+RULE.min+'판)로 순위에서 빠진 사람: '+few.map(p=>esc(p.n)+' '+(p.unr?'언랭':p.games.length+'판')).join(', ')+'</p>';
   $('finbody').innerHTML=h;}
-function drawAll(newT){drawResult();drawTeams();drawRules();$('thsc').textContent=WLM()?'승−패':'LP 변동';$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
+function drawAll(newT){drawResult();drawTeams();drawRules();$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
 
 /* ---------- 실시간 흉내: 몇 초마다 누군가 한 판 끝냄 (실제 버전은 서버가 몇 분마다 라이엇에서 가져옴) ---------- */
 let LIVE=true,liveT=null;
@@ -375,6 +390,7 @@ $('reg').addEventListener('submit',async e=>{e.preventDefault();const n=$('rn').
   const s0=800+Math.round(Math.random()*1800),p=mkPlayer(n,g,s0,.5,P.length);P.push(p);
   try{const L0=JSON.parse(localStorage.getItem('bet-demo-reg')||'[]');L0.push({n,g,s0});localStorage.setItem('bet-demo-reg',JSON.stringify(L0));}catch(_){}
   $('rn').value='';$('rg').value='';m.className='msg ok';m.textContent=n+' 님을 등록했어요(미리보기: 시작 티어 '+tierTxt(s0)+'). 순위표와 그래프에 바로 나와요.';drawAll();});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sort]');if(!b)return;const k=b.dataset.sort;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:1};try{localStorage.setItem('bet-sort',JSON.stringify(SORT));}catch(_){}drawBoard();});
 let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{drawLine();drawBars();},120);});
 setInterval(()=>{$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);},3e4);
 if(API){$('regnote').textContent='등록하면 라이엇에서 계정을 찾아 연결하고, 10분마다 솔로 랭크 기록을 가져와요.';let c=null;try{c=JSON.parse(localStorage.getItem(CKEY)||'null');}catch(_){}
