@@ -21,7 +21,7 @@ var CONFIG = {
   mode: 'lp',                          // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
   teamScore: 'sum'                     // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
 };
-var VER = '2026-12-11 정산';
+var VER = '2026-12-11 실격';
 var GRACE = 10 * 60 * 1000;          // 끝 시각 뒤 이만큼 안에 잡힌 기록까지 정산에 넣음(10분마다 확인하므로)   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
 var CK = 'data-v4';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
 var PLATFORM = 'kr', REGION = 'asia';
@@ -30,7 +30,7 @@ var KT = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골�
 function tierTxt_(x) { return (KT[x.tier] || x.tier) + (/MASTER|CHALLENGER/.test(x.tier) ? '' : ' ' + (KR[x.rank] || x.rank)) + ' ' + x.lp + 'LP'; }
 
 /* ---------- 시트 ---------- */
-var PH = ['name', 'riotId', 'puuid', 'registeredAt', 'team'];
+var PH = ['name', 'riotId', 'puuid', 'registeredAt', 'team', 'dq'];
 var SH = ['time', 'puuid', 'tier', 'rank', 'lp', 'wins', 'losses'];
 function sheet_(name, head) {
   var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(name);
@@ -40,7 +40,12 @@ function sheet_(name, head) {
 function rows_(name, head) { var v = sheet_(name, head).getDataRange().getValues(); v.shift(); return v; }
 function players_() {
   return rows_('players', PH).filter(function (r) { return r[2]; })
-    .map(function (r) { return { n: String(r[0]), g: String(r[1]), puuid: String(r[2]), at: +r[3] || 0, t: String(r[4] || '').trim() }; });
+    .map(function (r) { return { n: String(r[0]), g: String(r[1]), puuid: String(r[2]), at: +r[3] || 0, t: String(r[4] || '').trim(), dq: dqParse_(r[5]) }; });
+}
+function dqParse_(x) {
+  var s = String(x || '').trim(); if (!s) return null;
+  try { var o = JSON.parse(s); if (o && (o.t === 'lp' || o.t === 'wl')) return { t: o.t, v: Math.max(0, +o.v || 0) }; } catch (_) {}
+  return { t: 'lp', v: 100 };
 }
 function snaps_() {
   return rows_('snaps', SH).map(function (r) {
@@ -110,7 +115,7 @@ function data_() {
     var A = (by[p.puuid] || []).sort(function (a, b) { return a.t - b.t; });
     /* 기준점: 시작 직전 마지막 기록(없으면 시작 뒤 첫 기록)부터 */
     var k = 0; for (var i = 0; i < A.length; i++) if (A[i].t <= from) k = i;
-    return { n: p.n, g: p.g, at: p.at, t: p.t, s: A.slice(k).filter(function (s, i) { return i === 0 || s.t <= RU.to + GRACE; }).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
+    return { n: p.n, g: p.g, at: p.at, t: p.t, dq: p.dq || 0, s: A.slice(k).filter(function (s, i) { return i === 0 || s.t <= RU.to + GRACE; }).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
   });
   var out = JSON.stringify({ ok: true, ver: VER, grace: GRACE, rule: RU, admin: !!prop_('ADMIN_PW'),
     status: { at: +prop_('LAST_POLL') || 0, err: prop_('LAST_ERR') || '' }, players: players, now: Date.now() });
@@ -184,11 +189,18 @@ function admin_(b) {
       if (String(v2[0][4] || '') !== 'team') sh2.getRange(1, 5).setValue('team');
       for (var r2 = 1; r2 < v2.length; r2++) { var key = low2(v2[r2][0]); if (key in mm) { sh2.getRange(r2 + 1, 5).setValue(mm[key]); cnt++; } }
       msg = cnt + '명의 팀을 저장했어요.';
-    } else if (op === 'del' || op === 'ren' || op === 'team') {
+    } else if (op === 'del' || op === 'ren' || op === 'team' || op === 'dq') {
       var sh = sheet_('players', PH), v = sh.getDataRange().getValues(), low = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); }, row = -1;
       for (var i = 1; i < v.length; i++) if (low(v[i][0]) === low(b.n)) { row = i; break; }
       if (row < 0) return { ok: false, msg: '“' + b.n + '” 참가자를 찾지 못했어요.' };
       if (op === 'del') { sh.deleteRow(row + 1); msg = '“' + b.n + '” 님을 뺐어요.'; }
+      else if (op === 'dq') {
+        if (String(v[0][4] || '') !== 'team') sh.getRange(1, 5).setValue('team');
+        if (String(v[0][5] || '') !== 'dq') sh.getRange(1, 6).setValue('dq');
+        var dt = b.t === 'wl' ? 'wl' : 'lp', dv = Math.max(0, Math.min(100000, Math.round(+b.v || 0)));
+        sh.getRange(row + 1, 6).setValue(b.on ? JSON.stringify({ t: dt, v: dv }) : '');
+        msg = b.on ? '“' + b.n + '” 님을 실격 처리했어요(' + (dt === 'wl' ? '승−패 −' + dv : 'LP −' + dv) + ', 팀 점수에 포함, 전체 순위에서 제외).' : '“' + b.n + '” 님의 실격을 풀었어요.';
+      }
       else if (op === 'team') {
         var tm = String(b.team || '').trim().slice(0, 20);
         if (String(v[0][4] || '') !== 'team') sh.getRange(1, 5).setValue('team');

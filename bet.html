@@ -61,7 +61,7 @@ td.empty{cursor:default}.feed li.empty{display:block;border:0}
 .fin{border:2px solid var(--acc)}.finr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .finr>div{padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:2px}.finr span{font-size:12px;color:var(--mute);font-weight:700}.finr b{font-size:18px;color:var(--ink)}.finr small{color:var(--mute);font-size:12.5px}
 .finr .fw{border-left:4px solid #c9a227}.finr .fl{border-left:4px solid var(--dn)}.finr .ft{border-left:4px solid #4a90e2}.fs{margin:12px 0 0;font-size:14.5px}
-.nw{white-space:nowrap}
+.nw{white-space:nowrap}tr.dq td{color:var(--mute)}tr.dq .nm b{text-decoration:line-through;text-decoration-color:var(--dn)}.dqb{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--dn);padding:1px 6px;border-radius:4px}
 th .sb{font:inherit;font-size:12px;font-weight:700;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}th .sb:hover{color:var(--ink)}th.on .sb{color:var(--ink)}
 .srt{flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.srt.show-m{display:none!important}.srt span{font-size:12px;color:var(--mute);margin-right:2px}
 .srt button{font:inherit;font-size:12.5px;padding:4px 11px;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:999px;cursor:pointer}.srt button.on{background:var(--acc);border-color:var(--acc);color:#fff}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
@@ -212,7 +212,7 @@ const RT=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND'],KT={IR
 const scOf=r=>{const i=RT.indexOf(r[1]);return i<0?APEX+(+r[3]||0):i*400+(RD[r[2]]||0)*100+(+r[3]||0);};
 const nowTxt=p=>p.now?KT[p.now.tier]+(RT.includes(p.now.tier)?' '+(4-(RD[p.now.rank]||0)):''):'언랭(배치 전)';
 function fromApi(d){if(d.rule){RULE=Object.assign({},RULE,d.rule);START=RULE.from;END=RULE.to;}LAST=(d.status&&d.status.at)||d.now||Date.now();
-  P.length=0;(d.players||[]).forEach((x,i)=>{const A=(x.s||[]).filter((r,j)=>r[1]&&(j===0||r[0]<=RULE.to+GRACE)),p={n:x.n,g:x.g,t:String(x.t||''),c:COLORS[i%COLORS.length],wr:.5,pts:[],games:[]};P.push(p);
+  P.length=0;(d.players||[]).forEach((x,i)=>{const A=(x.s||[]).filter((r,j)=>r[1]&&(j===0||r[0]<=RULE.to+GRACE)),p={n:x.n,g:x.g,t:String(x.t||''),dq:x.dq&&typeof x.dq==='object'?{t:x.dq.t==='wl'?'wl':'lp',v:+x.dq.v||0}:0,c:COLORS[i%COLORS.length],wr:.5,pts:[],games:[]};P.push(p);
     if(!A.length){p.unr=1;p.s0=0;p.pts=[[START,0]];p.now=null;return;}
     const b=A[0];p.s0=scOf(b);p.pts=[[Math.max(START,b[0]),p.s0]];
     for(let k=1;k<A.length;k++){const a=A[k-1],c=A[k],dw=Math.max(0,c[4]-a[4]),dl=Math.max(0,c[5]-a[5]),n=dw+dl,s1=scOf(c),dd=s1-scOf(a);
@@ -239,11 +239,12 @@ const ago=t=>{const s=Math.max(0,(Date.now()-t)/1e3);return s<60?'방금':s<3600
 const sgn=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 let SEL=null,HIDE=new Set(),MODE='d',MODEPICK=false,LAST=NOW0;
 /* 승부 기준: lp = 시작 대비 LP 변동, wl = 승패(승−패). 같으면 다른 쪽으로 가른다 */
-const WLM=()=>RULE.mode==='wl',net=p=>W(p)-L(p),score=p=>WLM()?net(p):delta(p),tie=p=>WLM()?delta(p):net(p);
+/* 실격: 운영진이 정한 페널티(LP 감점 또는 승−패 감점)를 빼고 팀 점수에는 그대로 넣음. 전체 순위에서는 빠져 맨 아래 */
+const WLM=()=>RULE.mode==='wl',dqv=(p,t)=>p.dq&&p.dq.t===t?(+p.dq.v||0):0,net=p=>W(p)-L(p),scLP=p=>delta(p)-dqv(p,'lp'),scWL=p=>net(p)-dqv(p,'wl'),score=p=>WLM()?scWL(p):scLP(p),tie=p=>WLM()?scLP(p):scWL(p),dqTxt=p=>p.dq?(p.dq.t==='wl'?'승−패 −'+p.dq.v:'LP −'+p.dq.v):'';
 
 function drawRules(){const left=Math.max(0,Math.ceil((RULE.to-Date.now())/DAY));
   $('rules').innerHTML=[['기간',md(RULE.from)+' ~ '+md(RULE.to-1)],['남은 기간',left?left+'일':'종료'],['승부 기준',(WLM()?'승패(승−패)':'LP 변동')+' · 최소 '+RULE.min+'판'],['걸린 것',RULE.stake]].map(([a,b])=>'<div><b>'+a+'</b><span>'+esc(b)+'</span></div>').join('');}
-const ranked=()=>P.slice().sort((a,b)=>(!!a.unr-!!b.unr)||((b.games.length>=RULE.min)-(a.games.length>=RULE.min))||score(b)-score(a)||tie(b)-tie(a));
+const ranked=()=>P.slice().sort((a,b)=>(!!a.dq-!!b.dq)||(!!a.unr-!!b.unr)||((b.games.length>=RULE.min)-(a.games.length>=RULE.min))||score(b)-score(a)||tie(b)-tie(a));
 /* 티어 색(롤 티어 상징색에 가깝게, 밝은 배경에서 읽히게) */
 const TRC=[['아이언','#6b6461'],['브론즈','#8c5a3c'],['실버','#7d8b96'],['골드','#b8860b'],['플래티넘','#1f8f86'],['에메랄드','#16955a'],['다이아몬드','#3f6fd6'],['그랜드마스터','#c8323c'],['마스터','#9d4dc4'],['챌린저','#d39a00']];
 const trCol=t=>(TRC.find(([k])=>String(t).startsWith(k))||[0,'#9aa0a8'])[1];
@@ -260,10 +261,10 @@ function drawSortUI(){const ar=k=>SORT.k===k?(SORT.d>0?' ▼':' ▲'):'';
   $('srt').innerHTML='<span>정렬</span>'+SCOL.map(([k])=>'<button type="button" data-sort="'+k+'" class="'+(SORT.k===k?'on':'')+'">'+(k==='rk'?'순위':sLabel(k))+ar(k)+'</button>').join('');}
 function drawBoard(){drawSortUI();const R0=ranked(),RK=new Map(R0.map((p,i)=>[p,i])),R=sortList(R0);if(!R.length){$('lb').innerHTML='<tr><td colspan="7" class="empty">아직 참가자가 없어요. 아래 “참가 등록”에서 라이엇 ID로 참여해 주세요.</td></tr>';return;}
   $('lb').innerHTML=R.map((p,j)=>{const i=RK.get(p);const o0=tierOf(cur(p)),o=p.now!==undefined?(p.now?{t:nowTxt(p),d:'',lp:p.now.lp}:{t:'언랭(배치 전)',d:'',lp:''}):o0,d=delta(p),sc=score(p),w=W(p),l=L(p),n=w+l,few=n<RULE.min,l10=p.games.slice(-10);
-    return '<tr data-p="'+esc(p.n)+'" class="'+(i===0&&!few?'r1':'')+(SEL===p.n?' sel':'')+'"><td class="rk">'+(i+1)+'</td>'+
+    return '<tr data-p="'+esc(p.n)+'" class="'+(i===0&&!few&&!p.dq?'r1':'')+(p.dq?' dq':'')+(SEL===p.n?' sel':'')+'"><td class="rk">'+(p.dq?'<span class="dqb">실격</span>':i+1)+'</td>'+
       '<td class="nm"><b><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+(p.t?'<span class="tm" style="--tc:'+tcol(p.t)+'">'+esc(p.t)+'</span>':'')+'</b><small>'+esc(p.g)+'</small><small class="show-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?' '+o.lp+'LP':'')+'</small></td>'+
       '<td class="tier hide-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?'<small>'+o.lp+'LP</small>':'')+'</td>'+
-      '<td><span class="dl '+(sc>0?'up':sc<0?'dn':'')+'">'+sgn(sc)+'</span><small class="sub2">'+(WLM()?'LP '+sgn(d):'승−패 '+sgn(w-l))+'</small></td>'+
+      '<td><span class="dl '+(sc>0?'up':sc<0?'dn':'')+'">'+sgn(sc)+'</span><small class="sub2">'+(p.dq?'실격 페널티 '+dqTxt(p):WLM()?'LP '+sgn(d):'승−패 '+sgn(w-l))+'</small></td>'+
       '<td class="wl"><span class="nw">'+w+'승 '+l+'패</span>'+(few?'<span class="flag">'+(RULE.min-n)+'판 더</span>':'')+'<small class="show-m">'+(n?Math.round(w/n*100)+'%':'')+'</small></td>'+
       '<td class="hide-m">'+(n?Math.round(w/n*100)+'%':'-')+'</td>'+
       '<td class="hide-m"><span class="l10">'+Array.from({length:10},(_,k)=>{const g=l10[k-(10-l10.length)];return '<i class="'+(g?(g.w?'w':'l'):'')+'" title="'+(g?(g.w?'승 ':'패 ')+sgn(g.d)+'LP · '+md(g.t)+' '+hm(g.t):'')+'"></i>';}).join('')+'</span></td></tr>';}).join('');}
@@ -329,7 +330,7 @@ const teamNames=()=>[...new Set(P.map(p=>p.t).filter(Boolean))].sort((a,b)=>a.lo
 const TNAMED=[[/블루|파랑|blue/i,'#4a90e2'],[/레드|빨강|red/i,'#e8336d'],[/그린|초록|녹색|green/i,'#2fa86c'],[/옐로|노랑|yellow|골드|gold/i,'#d9a21a'],[/퍼플|보라|purple/i,'#7a4fd0'],[/블랙|검정|black/i,'#23272e'],[/오렌지|주황|orange/i,'#ff7a1a']];
 const tcol=t=>{const m=TNAMED.find(([re])=>re.test(t));if(m)return m[1];const used=new Set(teamNames().map(x=>(TNAMED.find(([re])=>re.test(x))||[])[1]).filter(Boolean)),free=TCOL.filter(c=>!used.has(c)),rest=teamNames().filter(x=>!TNAMED.some(([re])=>re.test(x)));return (free.length?free:TCOL)[Math.max(0,rest.indexOf(t))%(free.length||TCOL.length)];};
 const AVG=()=>RULE.ts==='avg',agg=(a,n)=>AVG()?(n?a/n:0):a,r1=v=>Math.round(v*10)/10;
-function teams(){return teamNames().map(t=>{const M=P.filter(p=>p.t===t),R=M.filter(p=>!p.unr),n=R.length;
+function teams(){return teamNames().map(t=>{const M=P.filter(p=>p.t===t),R=M.filter(p=>!p.unr||p.dq),n=R.length;
   return {t,c:tcol(t),M,n,sc:r1(agg(R.reduce((s,p)=>s+score(p),0),n)),ti:r1(agg(R.reduce((s,p)=>s+tie(p),0),n)),w:M.reduce((s,p)=>s+W(p),0),l:M.reduce((s,p)=>s+L(p),0),lp:R.reduce((s,p)=>s+delta(p),0)};})
   .sort((a,b)=>b.sc-a.sc||b.ti-a.ti);}
 function drawTeams(){const T=teams();$('teamcard').hidden=false;$('view').hidden=!T.length;if(!T.length){TV=false;$('tmsub').textContent='';$('tml').innerHTML='<div class="empty">'+(P.length?'아직 팀이 없어요. 운영진이 참가자에게 팀을 정하면 여기에 팀 순위가 나와요.':'아직 참가자도 팀도 없어요. 참가자가 등록하고 운영진이 팀을 정하면 여기에 팀 순위가 나와요.')+'</div>';return;}
@@ -339,7 +340,7 @@ function drawTeams(){const T=teams();$('teamcard').hidden=false;$('view').hidden
     return '<div class="tmr'+(i===0?' r1':'')+'" style="--tc:'+x.c+'"><span class="rk">'+(i+1)+'</span><span class="tn"><b>'+esc(x.t)+'</b><small>'+x.M.length+'명 · '+x.w+'승 '+x.l+'패'+(WLM()?' · LP '+sgn(x.lp):' · 승−패 '+sgn(x.w-x.l))+'</small></span>'+
       '<span class="bar"><u style="left:50%"></u><i style="'+(x.sc>=0?'left:50%':'right:50%')+';width:'+pc+'%"></i></span>'+
       '<span class="sc '+(x.sc>0?'up':x.sc<0?'dn':'')+'">'+sgn(x.sc)+'<small>'+(AVG()?'평균':'합계')+(WLM()?' 승−패':' LP')+'</small></span>'+
-      '<span class="mem">'+x.M.slice().sort((a,b)=>score(b)-score(a)).map(p=>'<span><b>'+esc(p.n)+'</b> '+(p.unr?'언랭':sgn(score(p)))+'</span>').join('')+'</span></div>';}).join('');}
+      '<span class="mem">'+x.M.slice().sort((a,b)=>score(b)-score(a)).map(p=>'<span><b>'+esc(p.n)+'</b> '+(p.dq?'<span class="dqb">실격</span> '+sgn(score(p)):p.unr?'언랭':sgn(score(p)))+'</span>').join('')+'</span></div>';}).join('');}
 /* 그래프 '팀별': 팀원 값(그 시각까지의 마지막 값)을 합계/평균한 선 */
 let TV=false;
 function teamSeries(){return teams().map(x=>{const R=x.M.filter(p=>!p.unr),SS=R.map(ser),ts=[...new Set(SS.flatMap(a=>a.map(q=>q[0])))].sort((a,b)=>a-b);
@@ -348,7 +349,7 @@ function teamSeries(){return teams().map(x=>{const R=x.M.filter(p=>!p.unr),SS=R.
 /* ---------- 정산: 끝 시각(+10분 안에 잡힌 기록) 이후는 점수에서 뺌. 끝나면 맨 위에 최종 결과 ---------- */
 const GRACE=10*6e4;
 function drawResult(){const now=Date.now(),c=$('fincard');if(now<RULE.to||!P.length){c.hidden=true;return;}c.hidden=false;
-  const done=now>=RULE.to+GRACE,R=ranked(),ok=R.filter(p=>!p.unr&&p.games.length>=RULE.min),few=R.filter(p=>!ok.includes(p)),unit=WLM()?'':'LP';
+  const done=now>=RULE.to+GRACE,R=ranked(),ok=R.filter(p=>!p.dq&&!p.unr&&p.games.length>=RULE.min),dqL=R.filter(p=>p.dq),few=R.filter(p=>!ok.includes(p)&&!p.dq),unit=WLM()?'':'LP';
   const same=(a,b)=>score(a)===score(b)&&tie(a)===tie(b),firsts=ok.length?ok.filter(p=>same(p,ok[0])):[],lasts=ok.length>1?ok.filter(p=>same(p,ok[ok.length-1])):[];
   const who=L=>L.map(p=>'<b>'+esc(p.n)+'</b>').join(', '),pt=p=>sgn(score(p))+unit+' · '+W(p)+'승 '+L(p)+'패';
   $('finttl').textContent=done?'최종 결과':'정산 중';
@@ -359,6 +360,7 @@ function drawResult(){const now=Date.now(),c=$('fincard');if(now<RULE.to||!P.len
   if(T.length>1)h+='<div class="ft"><span>우승 팀</span><b>'+esc(T[0].t)+'</b><small>'+sgn(T[0].sc)+unit+' ('+(AVG()?'평균':'합계')+')</small></div>';
   h+='</div>';
   if(RULE.stake)h+='<p class="fs">걸린 것: <b>'+esc(RULE.stake)+'</b></p>';
+  if(dqL.length)h+='<p class="note">실격(순위 제외, 페널티를 뺀 점수로 팀 점수에 포함): '+dqL.map(p=>esc(p.n)+' ('+dqTxt(p)+')').join(', ')+'</p>';
   if(few.length)h+='<p class="note">판 수 미달(최소 '+RULE.min+'판)로 순위에서 빠진 사람: '+few.map(p=>esc(p.n)+' '+(p.unr?'언랭':p.games.length+'판')).join(', ')+'</p>';
   $('finbody').innerHTML=h;}
 function drawAll(newT){drawResult();drawTeams();drawRules();$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
