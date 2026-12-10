@@ -1193,7 +1193,7 @@ document.getElementById('gor').onclick=()=>{
   const x=sx(a),y=sx(b),e=pairEval(P,a,b,x,y),k=Object.assign({a,b,pa:pm,pb:pm,rnd:1},e,{x,y,nm:[]});
   last={P,picks:[k],mode:RM?(RM.mode||1):+document.getElementById('gm').value,set:{team:null,b:0,r:0,hist:[]},rm:''};sel={k:null,a:null,b:null};
   manOpen=false;drawManual();cardF=mkCard();showCands();candSave();
-  out.insertAdjacentHTML('afterbegin','<div class="box" style="margin-bottom:10px">무작위로 짰어요. 공개 화면에는 점수·합계를 보이지 않아요. 다시 누르면 새로 섞어요.</div>');};
+  out.insertAdjacentHTML('afterbegin','<div class="mapnote ar"><b>랜덤으로 팀을 짰어요</b><ul><li>점수와 상관없이 무작위로 5:5로 나눴어요</li><li>공개 화면에는 <em>이름만</em> 보이고 점수·합계는 숨겨요</li><li>다시 누르면 새로 섞여요 · 마음에 들면 아래에서 확정해 주세요</li></ul></div>');};
 /* ---------- 직접 팀 짜기: 밸런스와 상관없이 블루/레드와 라인을 직접 지정 ---------- */
 let manOpen=false,man={b:['','','','',''],r:['','','','','']};
 function drawManual(){
@@ -1960,7 +1960,7 @@ async function autoPublish(force){
   const psd=new Set(PSUDONE),slk=slKey();
   try{const M=await claude.use('mcp');if(!M)throw {code:'not_granted'};
     /* 공개 화면에 넣을 데이터를 함께 보내 갱신 작업이 저장소를 다시 읽지 않게 한다 */
-    const kk=new Date(Date.now()+9*36e5),pp=n=>String(n).padStart(2,'0'),snap={at:(kk.getUTCMonth()+1)+'/'+kk.getUTCDate()+' '+pp(kk.getUTCHours())+':'+pp(kk.getUTCMinutes()),rooms:snapRooms().filter(r=>Date.now()-r.t<=7*864e5),icons:ICONS,su:snapSu(),sl:snapSl(),bp:bpSnap(),sg:sgSnap(),tt:ttSnap(),to:totoSnap(),rel:await relPack()};{const x=snapRv(snap.rooms);if(x){snap.rv=x.rv;if(x.rb)snap.rb=x.rb;if(x.tm&&Object.keys(x.tm).length)snap.tm=x.tm;if(x.tb)snap.tb=x.tb;if(x.en&&Object.keys(x.en).length)snap.en=x.en;if(x.eb)snap.eb=x.eb;}}const sj=JSON.stringify(snap);
+    const kk=new Date(Date.now()+9*36e5),pp=n=>String(n).padStart(2,'0'),snap={at:(kk.getUTCMonth()+1)+'/'+kk.getUTCDate()+' '+pp(kk.getUTCHours())+':'+pp(kk.getUTCMinutes()),rooms:snapRooms().filter(r=>Date.now()-r.t<=7*864e5),icons:ICONS,su:snapSu(),sl:snapSl(),bp:bpSnap(),sg:sgSnap(),tt:ttSnap(),to:totoSnap(),ar:arSnap(),rel:await relPack()};{const x=snapRv(snap.rooms);if(x){snap.rv=x.rv;if(x.rb)snap.rb=x.rb;if(x.tm&&Object.keys(x.tm).length)snap.tm=x.tm;if(x.tb)snap.tb=x.tb;if(x.en&&Object.keys(x.en).length)snap.en=x.en;if(x.eb)snap.eb=x.eb;}}const sj=JSON.stringify(snap);
     await M.callTool('Claude Code Remote','fire_trigger',{trigger_id:PUBTRIG,text:'SNAP_JSON:'+sj});
     try{sessionStorage.setItem('lol-pubt',String(Date.now()));}catch(e){}
     PUBKEY=key;PUBSLK=slk;DB.doc('sgmeta/pub').set({key,slk,at:Date.now()}).catch(()=>{});psuClean(psd);if(bt){bt.classList.remove('go');bt.textContent='공개 화면 지금 갱신';}
@@ -2129,6 +2129,31 @@ function relTitleTab(h){if(!(SNAP&&SNAP.tt&&SNAP.tt.t))return h;let x;try{x=ttPu
   return h.replace(B,()=>B+'<button role="tab" data-tab="title">칭호</button>').replace(K,()=>"'tl','room','title'];")
     .replace(F,()=>'<section aria-labelledby="h-title" data-panel="title" hidden>\n  <h2 id="h-title">칭호</h2>\n'+x+'\n</section>\n\n'+F);}
 window.addEventListener('message',e=>{const d=e.data,f=document.getElementById('relFrame');if(d&&d.relH&&f&&e.source===f.contentWindow){f.style.minHeight='0';f.style.height=d.relH+'px';}});
+/* ---------- 칼바람 전적: 운영진 화면이 저장본에 넣고(ar), 공개 화면 '칼바람 전적' 탭에 보여 줌 ---------- */
+function arSnap(){if(!ARAMG.length)return null;const p={},G=ARAMG.slice().sort((a,b)=>(a.t||0)-(b.t||0));
+  G.forEach(g=>{(g.w||[]).forEach(n=>{const o=p[n]||(p[n]=[0,0,'']);o[0]++;o[2]=(o[2]+'W').slice(-5);});(g.l||[]).forEach(n=>{const o=p[n]||(p[n]=[0,0,'']);o[1]++;o[2]=(o[2]+'L').slice(-5);});});
+  return {p,g:G.slice(-12).reverse().map(g=>({t:+g.t||0,w:g.w||[],l:g.l||[]})),n:G.length};}
+const ARCSS='#arPub{display:flex;flex-direction:column;gap:18px;color:#2a2e35}#arPub[hidden]{display:none}'+
+ '.ar-hd h2{margin:0;font-size:26px;font-weight:800;color:#16191e;letter-spacing:-.02em}.ar-hd p{margin:6px 0 0;font-size:13.5px;color:#5b616b}.ar-hd .ar-tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:#7a4fd0;padding:2px 9px;border-radius:999px;margin-right:6px;vertical-align:2px}'+
+ '.ar-hl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ar-hl>div{border:1px solid #e4e2dc;border-top:3px solid #7a4fd0;background:#fffffe;padding:14px 16px;display:flex;flex-direction:column;gap:3px}.ar-hl span{font-size:12px;font-weight:700;color:#5b616b}.ar-hl b{font-size:20px;color:#16191e}.ar-hl small{font-size:12.5px;color:#5b616b}'+
+ '.ar-box{border:1px solid #e4e2dc;background:#fffffe}.ar-box h3{margin:0;padding:12px 16px;font-size:15px;color:#16191e;border-bottom:1px solid #e4e2dc;background:#f6f5f1}'+
+ '.ar-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.ar-t th{font-size:12px;color:#5b616b;font-weight:700;text-align:left;padding:8px 12px;border-bottom:1px solid #e4e2dc}.ar-t td{padding:10px 12px;border-bottom:1px solid #e4e2dc;white-space:nowrap}.ar-t td.nm{white-space:normal}.ar-t tr:last-child td{border-bottom:0}.ar-t td.rk{font-weight:800;width:34px;color:#16191e}.ar-t tr.top td.rk{color:#a8832f}.ar-t td.nm b{color:#16191e}.ar-t tr.few td{color:#9aa0a8}'+
+ '.ar-wr{display:flex;align-items:center;gap:8px;min-width:120px}.ar-wr i{flex:1;height:8px;background:#efeee9;position:relative;display:block}.ar-wr i u{position:absolute;left:0;top:0;bottom:0;background:#7a4fd0}.ar-wr b{font-size:13px;min-width:38px;text-align:right}'+
+ '.ar-f{display:flex;gap:3px}.ar-f i{width:16px;height:16px;font-size:10px;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;color:#fff}.ar-f i.W{background:#0f5c39}.ar-f i.L{background:#b8323f}'+
+ '.ar-g{list-style:none;margin:0;padding:0}.ar-g li{display:grid;grid-template-columns:92px minmax(0,1fr) minmax(0,1fr);gap:4px 14px;padding:10px 16px;border-bottom:1px solid #e4e2dc;font-size:13.5px}.ar-g li:last-child{border-bottom:0}.ar-g time{color:#5b616b;font-size:12.5px}.ar-g .w{color:#0f5c39}.ar-g .l{color:#9aa0a8}.ar-g em{font-style:normal;font-weight:800;margin-right:6px}'+
+ '@media (max-width:640px){.ar-wr{min-width:0}.ar-wr i{min-width:40px}.ar-hl{grid-template-columns:minmax(0,1fr)}.ar-hl>div{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}.ar-hl b{font-size:17px}.ar-t .hm{display:none}.ar-g li{grid-template-columns:minmax(0,1fr)}.ar-t td,.ar-t th{padding:8px 8px}}';
+function arMount(n){const A=SNAP&&SNAP.ar;if(!A||!A.p||!Object.keys(A.p).length)return;
+  if(!document.getElementById('arcss')){const st=document.createElement('style');st.id='arcss';st.textContent=ARCSS;document.head.appendChild(st);}
+  let el=document.getElementById('arPub');if(!el){el=document.createElement('section');el.id='arPub';el.setAttribute('aria-label','칼바람 전적');n.appendChild(el);}
+  const MIN=3,P=Object.entries(A.p).map(([nm,[w,l,f]])=>({nm,w,l,g:w+l,r:w+l?w/(w+l):0,f:f||''}));
+  const ok=P.filter(x=>x.g>=MIN).sort((a,b)=>b.r-a.r||b.g-a.g||a.nm.localeCompare(b.nm,'ko')),few=P.filter(x=>x.g<MIN).sort((a,b)=>b.g-a.g||b.w-a.w);
+  const best=(arr,k)=>arr.slice().sort((a,b)=>b[k]-a[k]||b.g-a.g)[0],mw=best(P,'w'),mg=best(P,'g'),mr=ok[0];
+  const pc=x=>Math.round(x.r*100)+'%',fd=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0');return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes());};
+  const row=(x,i,isFew)=>'<tr class="'+(isFew?'few':i===0?'top':'')+'"><td class="rk">'+(isFew?'-':i+1)+'</td><td class="nm"><b>'+esc(x.nm)+'</b></td><td class="hm">'+x.g+'판</td><td>'+x.w+'승 '+x.l+'패</td><td><span class="ar-wr"><i><u style="width:'+Math.round(x.r*100)+'%"></u></i><b>'+pc(x)+'</b></span></td><td class="hm"><span class="ar-f">'+x.f.split('').map(c=>'<i class="'+c+'">'+(c==='W'?'승':'패')+'</i>').join('')+'</span></td></tr>';
+  el.innerHTML='<div class="ar-hd"><h2><span class="ar-tag">칼바람</span>칼바람 전적</h2><p>칼바람 방에서 기록한 경기만 모았어요 · 내전 점수·칭호와는 따로예요 · 지금까지 '+(A.n||0)+'판</p></div>'+
+    '<div class="ar-hl"><div><span>최다승</span><b>'+esc(mw.nm)+'</b><small>'+mw.w+'승</small></div><div><span>최고 승률 ('+MIN+'판 이상)</span><b>'+(mr?esc(mr.nm):'-')+'</b><small>'+(mr?pc(mr)+' · '+mr.g+'판':'아직 없어요')+'</small></div><div><span>최다 출전</span><b>'+esc(mg.nm)+'</b><small>'+mg.g+'판</small></div></div>'+
+    '<div class="ar-box"><h3>순위 <small style="font-weight:400;color:#5b616b;font-size:12.5px">승률 순 · '+MIN+'판 미만은 아래에</small></h3><table class="ar-t"><thead><tr><th>#</th><th>이름</th><th class="hm">판</th><th>승패</th><th>승률</th><th class="hm">최근 5판</th></tr></thead><tbody>'+ok.map((x,i)=>row(x,i,false)).join('')+few.map((x,i)=>row(x,i,true)).join('')+'</tbody></table></div>'+
+    '<div class="ar-box"><h3>최근 경기</h3><ul class="ar-g">'+(A.g||[]).map(g=>'<li><time>'+fd(g.t)+'</time><span class="w"><em>승</em>'+g.w.map(esc).join(', ')+'</span><span class="l"><em>패</em>'+g.l.map(esc).join(', ')+'</span></li>').join('')+'</ul></div>';}
 function myMount(n){const st=document.createElement('style');st.textContent=MYCSS;document.head.appendChild(st);
   const el=document.createElement('section');el.id='myScore';el.setAttribute('aria-label','내 점수');n.appendChild(el);myDraw();
   el.addEventListener('submit',e=>{e.preventDefault();const on=document.querySelector('#mydd:not([hidden]) .my-op.on');myPick(on?on.dataset.myp:String(document.getElementById('myq').value||'').trim());});
@@ -2200,7 +2225,7 @@ function snapMode(){
   const roomsH=()=>ARr.length?gh('소환사의 협곡',SRr.length?'진행 중 '+SRr.length+'개':'','#0e6b62')+(SRr.length?SRr.map(roomH).join(''):'<section class="hx-room hx-rgh"><div class="hx-emp">진행 중인 협곡 내전이 없어요.</div></section>')+gh('칼바람(증칼)','진행 중 '+ARr.length+'개','#7a4fd0')+ARr.map(roomH).join(''):SRr.map(roomH).join('');
   n.innerHTML='<section class="hx-su" id="hxsu" aria-label="내전 신청"></section>'+(rl.length?roomsH()
     :'<section class="hx-room">'+head('이번 내전','')+'<div class="hx-emp">아직 확정된 팀 구성이 없습니다.</div></section>')+hxRb()+hxTb()+hxEb()+totoSec(rs);
-  drawSu();n.addEventListener('click',suClick);suInit();psuLive();bdMount(n);myMount(n);relMount(n);sgMount(n);
+  drawSu();n.addEventListener('click',suClick);suInit();psuLive();bdMount(n);myMount(n);relMount(n);arMount(n);sgMount(n);
   /* 공개 화면은 기록용 페이지의 업로드 이미지를 못 읽으므로, 공개 화면에 함께 올린 ico/<id>.svg 사본을 다음으로 시도하고 그래도 없으면 기본 아이콘 */
   n.querySelectorAll('.hx-ic img').forEach(im=>im.addEventListener('error',()=>{im.parentNode.innerHTML=LANEICO[+im.dataset.l];}));
   n.addEventListener('change',async e=>{const t=e.target;
@@ -3826,7 +3851,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
 /* 공개 화면 탭: 신청 / 이번 내전 / 토토 / 팀짜기 보드 / 내 점수 / 기록실(라이벌·동료·원수는 기록실 어워드 안에 있음) / 건의하기 */
 (function(){
   const n=document.getElementById('snapnote');if(!n)return;
-  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['rel','기록실',e=>e.id==='relBox'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['sg','건의하기',e=>e.id==='sgBox']];
+  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ar','칼바람 전적',e=>e.id==='arPub'],['rel','기록실',e=>e.id==='relBox'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['sg','건의하기',e=>e.id==='sgBox']];
   const nav=document.createElement('nav');nav.className='stabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','공개 화면 종류');n.parentNode.insertBefore(nav,n);
   let cur=null;try{cur=localStorage.getItem('lol-stab');}catch(e){}
   const grp=e=>{const g=G.find(x=>x[2](e));return g?g[0]:null;};
