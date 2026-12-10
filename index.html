@@ -657,7 +657,7 @@ table.sgt{border-collapse:collapse;width:100%;min-width:760px}.sgt th{text-align
 a.hx-go,a.hx-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font:inherit;font-size:14px;font-weight:800;padding:9px 18px;border:1px solid #23272e;background:#23272e;color:#ffffff;cursor:pointer}
 a.hx-go:focus-visible{outline:2px solid #16191e;outline-offset:2px}
 .hx-alt{margin-top:12px;font-size:13px;color:#5b616b}.hx-alt summary{cursor:pointer}.hx-alt textarea{margin-top:8px;min-height:90px}
-.gfst{font-size:13px;color:var(--muted);margin:0;flex:1 1 240px}.cand.ar .chips .chip:not(:first-child){display:none}h3.sgk{margin:14px 0 6px;font-size:15px}h3.sgk:first-child{margin-top:4px}.sgrec{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 8px}
+.gfst{font-size:13px;color:var(--muted);margin:0;flex:1 1 240px}.cand.ar .chips .chip:not(:first-child){display:none}.sgg+.sgg{border-top:1px solid var(--line)}.sggh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:color-mix(in oklab,var(--accent) 6%,transparent);border-bottom:1px solid var(--line)}.sggh b{font-size:14px}.sggn{font-size:12px;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted)}.sgg.ar .sggh{background:color-mix(in oklab,#7a4fd0 8%,transparent)}.sgge{padding:14px;color:var(--muted);font-size:13px}.sgrec{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 8px}
 .sgmiss{border:1px solid color-mix(in oklab,#d9a21a 50%,var(--line));border-radius:8px;padding:10px 12px;margin:0 0 10px;background:color-mix(in oklab,#d9a21a 7%,var(--card))}.sgmiss h4{margin:0 0 6px;font-size:14px}.sgmiss ul{list-style:none;margin:0;padding:0}.sgmiss li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);font-size:13px}.sgmiss li:first-child{border-top:0}.sgmiss li small{color:var(--muted);flex:1 1 200px}.sgmiss .bar{display:flex;gap:8px;align-items:center;margin-top:8px}
 .sgman{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-top:10px}.sgman>b{flex:1 0 100%;font-size:13.5px}.sgman #sgmn,.sgman #sgmg{flex:1 1 150px}.sgman #sgmtr{flex:0 1 130px}.sgman #sgmmemo{flex:2 1 200px}.sgman select{width:auto;flex:0 1 auto;max-width:100%}.sgman label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);white-space:nowrap}
 .sgc{padding:10px 12px;margin-top:8px}.sgc summary{cursor:pointer;font-size:13.5px;font-weight:600}
@@ -3219,8 +3219,10 @@ function drawSignup(){
         '<td>'+esc(s.t||'-')+'</td><td>'+sgV(s,'h',esc(hName(s.h)))+'</td><td>'+sgV(s,'m',sgModeHtml(s))+'</td><td>'+sgV(s,'r',sgLineHtml(s))+'</td>'+
         '<td class="sgm">'+esc(s.memo||'')+'</td><td class="sgw">'+sgFmt(s.at)+'</td><td>'+sgV(s,'p',sgPoolHtml(s,p))+(!p&&CAN?'<button class="add" data-sgadd="'+esc(s.uid)+'">풀에 추가</button>':'')+'</td>'+
         '<td>'+(CAN?'<button class="del" data-sgdel="'+esc(s.uid)+'" title="신청 삭제">삭제</button>':'')+'</td></tr>'+pn;}).join('')+'</tbody></table>';
-  const SRL=cur.filter(s=>s.map!=='aram'),ARL=cur.filter(s=>s.map==='aram'),none=t=>'<div class="sc" style="padding:6px 14px 10px">'+t+'</div>';
-  el.innerHTML=(cur.length?'<h3 class="sgk">소환사의 협곡 '+SRL.length+'명</h3>'+(SRL.length?tblOf(SRL):none('협곡 신청이 없습니다.'))+'<h3 class="sgk">칼바람(증칼) '+ARL.length+'명</h3>'+(ARL.length?tblOf(ARL):none('칼바람 신청이 없습니다.'))
+  const SRL=cur.filter(s=>s.map!=='aram'),ARL=cur.filter(s=>s.map==='aram');
+  /* 협곡·칼바람 묶음: 제목 줄 + 표(없으면 안내) */
+  const grp=(nm,cls,L,emp)=>'<div class="sgg '+cls+'"><div class="sggh"><b>'+nm+'</b><span class="sggn">'+L.length+'명</span></div>'+(L.length?(cls==='ar'?tblOf(L).replace('<th>라인</th>','<th>게임</th>'):tblOf(L)):'<div class="sgge">'+emp+'</div>')+'</div>';
+  el.innerHTML=(cur.length?grp('소환사의 협곡','sr',SRL,'협곡 신청이 없어요.')+grp('칼바람(증칼)','ar',ARL,'칼바람 신청이 없어요.')
     :'<div class="sc" style="padding:12px 14px">'+(SG.open?'아직 신청한 사람이 없습니다. 이 페이지 링크를 참여자들에게 공유하면 확정 화면의 “신청하기”로 신청할 수 있습니다.':'모집이 마감되어 있습니다. “모집 다시 열기”나 “새 모집 시작”을 누르면 신청을 받습니다.')+'</div>')+
     (old.length&&CAN?'<div class="sgold sc">지난 모집 신청 '+old.length+'건이 남아 있습니다. <button class="sm" data-sgclr>지우기</button></div>':'');
   sgFit();}
