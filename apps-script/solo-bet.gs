@@ -21,7 +21,7 @@ var CONFIG = {
   mode: 'lp',                          // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
   teamScore: 'sum'                     // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
 };
-var VER = '2026-12-11 실격';
+var VER = '2026-12-11 규칙';
 var GRACE = 10 * 60 * 1000;          // 끝 시각 뒤 이만큼 안에 잡힌 기록까지 정산에 넣음(10분마다 확인하므로)   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
 var CK = 'data-v4';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
 var PLATFORM = 'kr', REGION = 'asia';
@@ -58,6 +58,7 @@ function rule_() {
   var r = {}; try { r = JSON.parse(prop_('RULE') || '{}') || {}; } catch (_) {}
   return { title: r.title || CONFIG.title, from: +r.from || Date.parse(CONFIG.from), to: +r.to || Date.parse(CONFIG.to),
     min: r.min != null ? +r.min : CONFIG.min, stake: r.stake != null ? r.stake : CONFIG.stake,
+    note: r.note != null ? String(r.note) : '',
     max: r.max != null ? +r.max : CONFIG.maxPlayers, open: r.open != null ? !!r.open : CONFIG.open, mode: r.mode === 'wl' || r.mode === 'lp' ? r.mode : CONFIG.mode, ts: r.ts === 'avg' || r.ts === 'sum' ? r.ts : CONFIG.teamScore };
 }
 
@@ -180,7 +181,7 @@ function admin_(b) {
       var r = b.rule || {}, from = +r.from, to = +r.to;
       if (!from || !to || to <= from) return { ok: false, msg: '시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).' };
       var o = { title: String(r.title || '').trim().slice(0, 40) || CONFIG.title, from: from, to: to,
-        min: Math.max(0, Math.min(500, Math.round(+r.min || 0))), stake: String(r.stake || '').trim().slice(0, 60),
+        min: Math.max(0, Math.min(500, Math.round(+r.min || 0))), stake: String(r.stake || '').trim().slice(0, 60), note: String(r.note || '').replace(/\r\n?/g, '\n').trim().slice(0, 2000),
         max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open, mode: r.mode === 'wl' ? 'wl' : 'lp', ts: r.ts === 'avg' ? 'avg' : 'sum' };
       prop_('RULE', JSON.stringify(o)); msg = '설정을 저장했어요.';
     } else if (op === 'teams') {

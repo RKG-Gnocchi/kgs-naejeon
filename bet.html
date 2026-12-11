@@ -91,6 +91,7 @@ form.reg{display:flex;flex-wrap:wrap;gap:8px}
 form.reg input{flex:1 1 160px;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0}
 form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
 .msg{font-size:13px;color:var(--mute);margin-top:8px;min-height:1.5em}.msg.bad{color:var(--dn)}.msg.ok{color:var(--up)}
+.rtx{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:14px;line-height:1.7;color:var(--txt)}
 .note{font-size:12.5px;color:var(--mute);margin:6px 0 0}
 .af{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 .af label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);min-width:0}
@@ -174,6 +175,11 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
     <p class="note" id="regnote">미리보기에서는 이 브라우저에만 임시로 더해지고, 가짜 기록이 만들어져요. 실제 버전에서는 서버가 라이엇에서 계정을 찾아 연결합니다.</p>
   </section>
 
+  <section class="card" id="rulecard" hidden>
+    <div class="ch"><h2>내기 규칙</h2><small>운영진이 정한 규칙</small></div>
+    <div class="rtx" id="ruletx"></div>
+  </section>
+
   <section class="card" id="about">
     <div class="ch"><h2>이 페이지는</h2><small>About</small></div>
     <p class="note" style="font-size:13.5px;color:var(--txt)">기사단 내전 모임 멤버들이 정해진 기간 동안 솔로 랭크 LP 변동을 서로 비교하는 비공개 친선 챌린지 순위판입니다. 참가자가 직접 자기 라이엇 ID를 등록하며, 라이엇 API로 계정(Account-V1)과 솔로 랭크 티어·LP·승패(League-V4)를 10분마다 한 번씩 읽어 기록합니다. 참가자는 20명 이하이고, 다른 데이터는 모으지 않으며 돈이 오가지 않습니다.</p>
@@ -194,7 +200,7 @@ const COLORS=['#23272e','#4a90e2','#d9a21a','#7a4fd0','#e8336d','#1aa3b8','#ff7a
 /* 서버(Google Apps Script 웹 앱) 주소. 비워 두면 가짜 데이터 미리보기 */
 const API='https://script.google.com/macros/s/AKfycbzin5X9C0Tqx_1nK6n55L2BDfXg3-0J2qQ1PzePg-VZ3JLPXMN78RXXI5uzKMMrk2YpbA/exec';
 const DAY=864e5,NOW0=Date.now();let START=new Date('2026-12-01T00:00:00+09:00').getTime(),END=START+14*DAY;
-let RULE={title:'12월 솔랭 내기',from:START,to:END,min:10,stake:'꼴찌가 다음 내전 피자'};
+let RULE={title:'12월 솔랭 내기',from:START,to:END,min:10,stake:'꼴찌가 다음 내전 피자',note:API?'':'기간 안에 최소 판 수를 채운 사람만 순위에 들어가요.\n탈주·닷지로 잃은 LP도 그대로 계산해요.\n부캐 금지, 등록한 본계정으로만 해요.'};
 const P0=[['유틸접습니다','CCTV#KR1',1650,.53],['눅눅이형','눅눅#KR2',2120,.47],['도박사','올인#777',1380,.56],['말파장인','배왜채램#KR1',1890,.51],['스틸의신','바론스틸#KR1',2460,.5],['무패행진','연승#KR3',980,.58],['티어파괴자','다이아가자#KR1',2240,.45],['불사신','0데스#KR1',1510,.5]];
 const P=[];
 function mkPlayer(n,g,s0,wr,i){const p={n,g,c:COLORS[i%COLORS.length],s0,wr,pts:[[START,s0]],games:[]};
@@ -242,7 +248,7 @@ let SEL=null,HIDE=new Set(),MODE='d',MODEPICK=false,LAST=NOW0;
 /* 실격: 운영진이 정한 페널티(LP 감점 또는 승−패 감점)를 빼고 팀 점수에는 그대로 넣음. 전체 순위에서는 빠져 맨 아래 */
 const WLM=()=>RULE.mode==='wl',dqv=(p,t)=>p.dq&&p.dq.t===t?(+p.dq.v||0):0,net=p=>W(p)-L(p),scLP=p=>delta(p)-dqv(p,'lp'),scWL=p=>net(p)-dqv(p,'wl'),score=p=>WLM()?scWL(p):scLP(p),tie=p=>WLM()?scLP(p):scWL(p),dqTxt=p=>p.dq?(p.dq.t==='wl'?'승−패 −'+p.dq.v:'LP −'+p.dq.v):'';
 
-function drawRules(){const left=Math.max(0,Math.ceil((RULE.to-Date.now())/DAY));
+function drawRules(){const nt=String(RULE.note||'').trim();$('rulecard').hidden=!nt;$('ruletx').textContent=nt;const left=Math.max(0,Math.ceil((RULE.to-Date.now())/DAY));
   $('rules').innerHTML=[['기간',md(RULE.from)+' ~ '+md(RULE.to-1)],['남은 기간',left?left+'일':'종료'],['승부 기준',(WLM()?'승패(승−패)':'LP 변동')+' · 최소 '+RULE.min+'판'],['걸린 것',RULE.stake]].map(([a,b])=>'<div><b>'+a+'</b><span>'+esc(b)+'</span></div>').join('');}
 const ranked=()=>P.slice().sort((a,b)=>(!!a.dq-!!b.dq)||(!!a.unr-!!b.unr)||((b.games.length>=RULE.min)-(a.games.length>=RULE.min))||score(b)-score(a)||tie(b)-tie(a));
 /* 티어 색(롤 티어 상징색에 가깝게, 밝은 배경에서 읽히게) */
