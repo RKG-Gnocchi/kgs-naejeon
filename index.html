@@ -2769,9 +2769,11 @@ function totoCalc(){
     for(const g of gl){if(g.room!==b.room||(g.t||0)<b.pa||(g.t||0)>=end)continue;const w=(g.w||[]).map(nid),ab=w.filter(x=>A.has(x)).length,ar=w.filter(x=>B.has(x)).length;
       if(ab>=3)wb++;else if(ar>=3)wr++;else continue;if(wb>=need)return {w:'b',t:g.t};if(wr>=need)return {w:'r',t:g.t};}
     return null;};
-  const K={};bets.forEach(b=>{if(b.x||!b.pa)return;const rk=b.room+'@'+b.pa;if(K[rk])return;const r=resOf(b),cp=curPa(b.room);
+  /* 방을 지우면 그 방(같은 팀 확정) 베팅에 rd(지운 시각)가 붙는다 → 결과가 안 났으면 그 시각에 바로 무효·환불 */
+  const RD={};bets.forEach(b=>{if(b.room&&b.pa&&+b.rd){const k=b.room+'@'+b.pa;RD[k]=Math.max(RD[k]||0,+b.rd);}});
+  const K={};bets.forEach(b=>{if(b.x||!b.pa)return;const rk=b.room+'@'+b.pa;if(K[rk])return;const r=resOf(b),cp=curPa(b.room),rd=RD[rk]||0;
     K[rk]={room:b.room,pa:b.pa,dl:dlOf(b),rn:b.rn,m:b.m,A:b.A,B:b.B,res:r,L:[],done:false};
-    if(r)ev.push({t:r.t,k:2,rk});else if((cp&&cp>b.pa)||now-b.pa>TOTO.voidAfter)ev.push({t:cp>b.pa?cp:Math.max(b.pa+TOTO.voidAfter,dlOf(b)),k:3,rk});});
+    if(r)ev.push({t:r.t,k:2,rk});else if((cp&&cp>b.pa)||rd||now-b.pa>TOTO.voidAfter)ev.push({t:cp>b.pa?cp:Math.min(rd||Infinity,Math.max(b.pa+TOTO.voidAfter,dlOf(b))),k:3,rk});});
   bets.forEach(b=>ev.push({t:b.t,k:1,b}));
   Object.values(TOTOSK).forEach(x=>{if(x&&x.n&&+x.t>=STK.from)ev.push({t:+x.t,k:5,n:x.n,v:+x.v||0});});
   /* 출전 보너스: 내전마다 뛴 사람 전원 +300P(첫 경기 기록 시각), 이긴 팀 +단판 100P·3판 2선승 500P·5판 3선승 2000P(승부가 난 경기 시각, 시점별 금액은 totoWinB). 단판은 경기마다, 3판 2선승·5판 3선승은 방 하나가 내전 하나 */
@@ -2934,6 +2936,11 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vzl]');if(!b||!b.closest('#pviz'))return;const L=+b.dataset.vzl;VZL=VZL===L?null:L;try{drawPViz();}catch(_){}
   const sc=document.getElementById('vzsc');if(sc&&VZL!=null){const r=sc.getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)sc.scrollIntoView({behavior:'smooth',block:'center'});}});
 
+/* 방을 지울 때: 지금 팀에 걸린 베팅에 지운 시각(rd)을 남긴다 → 결과 전이면 totoCalc 가 그 시각에 무효·환불 */
+function totoRoomDel(r){if(!r||!DB||!CAN||!r.pick||!TOTOREADY)return;const pa=+r.pickAt||+r.t||0,now=Date.now(),up={};
+  Object.keys(TOTOB).forEach(id=>{const b=TOTOB[id];if(b&&b.room===r.id&&+b.pa===pa&&!b.x&&!b.rd)up[id]=Object.assign({},b,{rd:now});});
+  if(!Object.keys(up).length)return;TOTOB=Object.assign({},TOTOB,up);TOTOC=null;
+  DB.doc('meta/toto').set({b:TOTOB}).then(()=>{try{totoDraw();}catch(_){}schedulePub(1500);}).catch(()=>{});}
 /* 방 보관: 방을 지우기 전에 이름·시각·팀·게임 시작을 meta/rarc 에 남긴다(최근 80개) */
 function roomArc(r){if(!r||!DB||!CAN||!r.pick)return;const L=(r.pick.L||[]).map(x=>[x[0]||'',x[4]||'']);
   const m=Object.assign({},RARC);m[r.id]={n:r.n||'',t:+r.t||0,pa:+r.pickAt||+r.t||0,gs:gsOf(r)||0,mode:+r.mode||1,L,at:Date.now()};
@@ -3812,7 +3819,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   if(e.target.closest('.rme'))return;
   const del=e.target.closest('[data-rd]');
   if(del){const id=del.dataset.rd;if(!(DB&&CAN))return;if(del.dataset.arm!=='1'){del.dataset.arm='1';const t0=del.textContent;del.textContent='한 번 더 눌러 삭제';setTimeout(()=>{if(del.isConnected){del.dataset.arm='';del.textContent=t0;}},4000);return;}
-    try{roomArc(rooms.find(r=>r.id===id));}catch(_){}DB.doc('rooms/'+id).delete().catch(()=>{});return;}
+    try{const rr=rooms.find(r=>r.id===id);roomArc(rr);totoRoomDel(rr);}catch(_){}DB.doc('rooms/'+id).delete().catch(()=>{});return;}
   const it=e.target.closest('[data-r]');if(it)openRoom(it.dataset.r);});
 (async()=>{try{if(!window.claude||!claude.use)return;DB=await claude.use('db');if(!DB)return;
   const U=await claude.use('user');if(U&&U.can&&U.can('data.write')===false)CAN=false;
