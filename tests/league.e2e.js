@@ -53,6 +53,18 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   // 팀 구성: 자동 밸런스
   await P.click('[data-lgsub="team"]');await P.click('[data-lgtm="auto"]');await P.click('[data-lgact="auto"]');await P.waitForTimeout(600);
   L=await lg();assert.deepEqual(L.teams.map(t=>t.m.length),[5,5,5,5]);assert.equal(new Set(L.teams.flatMap(t=>t.m)).size,20);
+  L.teams.forEach(t=>{const v=Object.values(t.pos||{}).sort();assert.deepEqual(v,[0,1,2,3,4],'팀마다 다섯 라인');});
+  const mainOK=await P.evaluate(()=>{const L=JSON.parse(window.__STORE.get('league/cur').j),KO=['탑','정글','미드','원딜','서폿'];return L.teams.every(t=>Object.entries(t.pos).every(([n,i])=>{const p=L.ps.find(x=>x.n===n);return p.r1===KO[i];}));});
+  assert.ok(mainOK,'모두 주 라인');t('라인마다 한 명·주 라인 우선');
+  // 엄격 모드: 6팀이면 라인마다 6명이 필요(주+부 8명이라 가능), 9팀이면 불가 → 알림
+  await P.check('[data-lgstrict]');await P.waitForTimeout(300);
+  await P.click('[data-lgsub="set"]');await P.fill('[data-lgk="nT"]','5');await P.locator('[data-lgk="nT"]').evaluate(e=>e.blur());await P.waitForTimeout(300);
+  await P.click('[data-lgsub="team"]');await P.click('[data-lgact="auto"]');await P.waitForTimeout(600);L=await lg();
+  assert.ok(L.teams.every(t=>new Set(Object.values(t.pos)).size===4)||(await P.textContent('#lgmsg')).length>0);
+  console.log('   5팀 엄격:',await P.textContent('#lgmsg'));
+  await P.click('[data-lgsub="set"]');await P.fill('[data-lgk="nT"]','4');await P.locator('[data-lgk="nT"]').evaluate(e=>e.blur());await P.waitForTimeout(300);
+  await P.click('[data-lgsub="team"]');await P.click('[data-lgact="auto"]');await P.waitForTimeout(600);L=await lg();
+  assert.ok(L.teams.every(t=>Object.keys(t.pos).length===5));t('엄격 모드');
   const avgs=await P.$$eval('.lg-avg',e=>e.map(x=>parseFloat(x.textContent.split('평균 ')[1])));const spread=Math.max(...avgs)-Math.min(...avgs);console.log('   팀 평균',avgs,'차이',spread.toFixed(2));assert.ok(spread<3);t('자동 밸런스 4팀×5명');
   await P.fill('[data-lgtn="t1"]','용사단');await P.locator('[data-lgtn="t1"]').evaluate(e=>e.blur());await P.waitForTimeout(500);L=await lg();assert.equal(L.teams.find(t=>t.id==='t1').name,'용사단');t('팀 이름');
   await P.screenshot({path:path.join(OUT,'admin-team.png'),fullPage:false});

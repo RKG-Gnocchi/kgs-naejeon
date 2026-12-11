@@ -78,7 +78,7 @@ function gcal(m){const q=new URLSearchParams({action:'TEMPLATE',text:title(m),da
 function fm(f){return f?'<span class="fm" title="최근 '+f.length+'판 (왼쪽이 오래된 판)">'+f.split('').map(c=>'<b class="'+c+'">'+(c==='W'?'승':'패')+'</b>').join('')+'</span>':'';}
 function memHtml(t,n){const s=(D.st&&D.st[n])||{},ls=s.ls||[],mx=Math.max(...ls.filter(v=>v!=null),-1e9),ps=(D.ps||[]).find(p=>p.n===n)||{};
   const lanes=[ps.r1,ps.r2].filter(Boolean).join('·')||String(s.r||'').replace(/\|/g,'·');
-  return '<div class="mr"><div class="nm"><b>'+E(n)+'</b>'+(t.cap===n?'<span class="chip cap">팀장</span>':'')+'</div>'+
+  return '<div class="mr"><div class="nm">'+(t.pos&&t.pos[n]!=null?'<span class="chip t">'+KO5[t.pos[n]]+'</span>':t.pos&&Object.keys(t.pos).length?'<span class="chip">후보</span>':'')+'<b>'+E(n)+'</b>'+(t.cap===n?'<span class="chip cap">팀장</span>':'')+'</div>'+
     '<div class="ln">'+E(lanes||'-')+'<small>'+E(s.t||ps.t||'티어 미입력')+'</small></div>'+
     '<div class="scv">'+(s.cs!=null?s.cs:'-')+'<small>내전 점수</small></div>'+
     '<div class="ex"><span>내전 <i>'+(s.g||0)+'판'+(s.g?' '+s.w+'승 '+s.l+'패 · '+Math.round(s.w/s.g*100)+'%':'')+'</i></span>'+(s.g?'<span>성적 보정 <i>'+(s.s>0?'+':'')+s.s+'</i></span>':'')+
