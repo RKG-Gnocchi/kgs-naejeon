@@ -1,0 +1,172 @@
+/* 기사단 리그전 — 공개 리그 사이트
+ * pub/league (운영진 화면이 만든 저장본, {j: JSON}) 를 읽어 그린다. 신청은 INBOX 링크(#L1:)로 보내면 shim.js 가 inbox 에 넣는다. */
+(function(){
+'use strict';
+const LG=window.LG;
+const INBOX='https://script.google.com/macros/s/INBOX/exec';
+const REST='https://firestore.googleapis.com/v1/projects/rkg-lol/databases/(default)/documents/pub/league';
+const KO5=['탑','정글','미드','원딜','서폿'],LANES=KO5.concat(['전라인']);
+const $=s=>document.querySelector(s);
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KST=9*36e5,pad=n=>String(n).padStart(2,'0'),WD='일월화수목금토';
+const kd=ms=>{const d=new Date(+ms+KST);return {y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate(),w:d.getUTCDay(),h:d.getUTCHours(),mi:d.getUTCMinutes()};};
+const fmtD=ms=>{const k=kd(ms);return (k.m+1)+'/'+k.d+'('+WD[k.w]+')';};
+const fmtT=ms=>{const k=kd(ms);return pad(k.h)+':'+pad(k.mi);};
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const boN=b=>b===1?'단판':b===3?'3판 2선승':'5판 3선승';
+let D=null,R=null,TAB='rules',CM=null,SEL=null;
+
+/* ---------- 데이터 읽기 ---------- */
+function apply(j){let d=null;try{d=JSON.parse(j);}catch(_){}if(!d||!d.id){empty();return;}D=d;R=LG.resolve(D);render();}
+function empty(){document.querySelectorAll('section[data-p]').forEach(s=>{s.innerHTML='<div class="emp">아직 공개된 리그가 없어요.</div>';});$('#lname').textContent='리그 준비 중';}
+function load(){
+  if(window.firebase&&firebase.apps&&firebase.apps.length){try{firebase.firestore().doc('pub/league').onSnapshot(s=>{const x=s.exists&&s.data();if(x&&typeof x.j==='string')apply(x.j);else empty();},()=>rest());return;}catch(_){}}
+  rest();}
+function rest(){fetch(REST).then(r=>r.ok?r.json():null).then(x=>{const j=x&&x.fields&&x.fields.j&&x.fields.j.stringValue;if(j)apply(j);else empty();}).catch(()=>{document.querySelectorAll('section[data-p]').forEach(s=>{s.innerHTML='<div class="emp">리그 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>';});});}
+
+/* ---------- 공통 ---------- */
+const TN=id=>id==='BYE'?'부전승':(D.teams.find(t=>t.id===id)||{name:'?'}).name;
+const side=(m,s)=>{const id=s==='a'?m.A:m.B;return id?TN(id):(s==='a'?m.pa:m.pb)||'미정';};
+const real=m=>!m.bye&&m.A!=='BYE'&&m.B!=='BYE';
+const isPo=m=>!['rr','gr','sw'].includes(m.st);
+function render(){
+  $('#lname').textContent=D.name||'기사단 리그';document.title=(D.name||'기사단 리그')+' · 기사단 리그전';
+  $('#lfmt').textContent=(LG.FMT[R.o.fmt]||{}).n||'';
+  const st=$('#lstate'),done=R.champ;st.textContent=done?'종료':D.open?'참가 신청 받는 중':R.M.some(m=>m.done&&real(m))?'진행 중':'준비 중';st.className='hx-state'+(D.open&&!done?' on':'');
+  $('#lat').textContent=(D.at||'')+' 기준';
+  drawRules();drawSch();drawTeams();drawBracket();drawStand();drawJoin();}
+
+/* ---------- 규칙 ---------- */
+function drawRules(){const ms=R.M.filter(m=>real(m)&&!m.done&&m.at&&m.at>=Date.now()-3*36e5).sort((a,b)=>a.at-b.at).slice(0,4);
+  $('[data-p="rules"]').innerHTML=(R.champ?'<div class="champ"><span>우승</span><b>🏆 '+E(TN(R.champ))+'</b></div>':'')+
+    '<div class="card"><h2>방식 요약</h2><ul class="sum">'+LG.summary(D).map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>'+
+    (D.rules?'<div class="card"><h2>규칙</h2><p class="rules">'+E(D.rules)+'</p></div>':'')+
+    (ms.length?'<div class="card"><h2>다가오는 경기</h2><div class="nx">'+ms.map(m=>'<div class="nxi"><span class="d">'+fmtD(m.at)+' '+fmtT(m.at)+' · '+E(m.rl)+' · '+boN(m.bo)+'</span><b>'+E(side(m,'a'))+' vs '+E(side(m,'b'))+'</b></div>').join('')+'</div></div>':'');}
+
+/* ---------- 일정: 월간 달력 + .ics ---------- */
+function evs(){return R.M.filter(m=>real(m)&&m.at).sort((a,b)=>a.at-b.at);}
+function drawSch(){const all=evs();
+  if(!CM){const nx=all.find(m=>m.at>=Date.now())||all[all.length-1];const k=kd(nx?nx.at:Date.now());CM={y:k.y,m:k.m};}
+  const y=CM.y,mo=CM.m,first=new Date(Date.UTC(y,mo,1)).getUTCDay(),days=new Date(Date.UTC(y,mo+1,0)).getUTCDate(),tk=kd(Date.now());
+  const by={};all.forEach(m=>{const k=kd(m.at);if(k.y===y&&k.m===mo)(by[k.d]=by[k.d]||[]).push(m);});
+  let cells='';['일','월','화','수','목','금','토'].forEach((w,i)=>{cells+='<div class="wd'+(i===0?' su':i===6?' sa':'')+'">'+w+'</div>';});
+  const prevDays=new Date(Date.UTC(y,mo,0)).getUTCDate();
+  for(let i=0;i<first;i++)cells+='<div class="c o"><span class="dn">'+(prevDays-first+1+i)+'</span></div>';
+  for(let d=1;d<=days;d++){const w=(first+d-1)%7,L=by[d]||[],td=tk.y===y&&tk.m===mo&&tk.d===d;
+    cells+='<div class="c'+(td?' td':'')+'"><span class="dn'+(w===0?' su':w===6?' sa':'')+'">'+d+'</span>'+L.slice(0,3).map(m=>'<button type="button" class="ev'+(m.done?' dn2':isPo(m)?' po':'')+'" data-ev="'+E(m.id)+'" title="'+E(fmtT(m.at)+' '+side(m,'a')+' vs '+side(m,'b'))+'">'+fmtT(m.at)+' '+E(side(m,'a'))+' vs '+E(side(m,'b'))+'</button>').join('')+(L.length>3?'<span class="more">+'+(L.length-3)+'</span>':'')+'</div>';}
+  const tail=(7-(first+days)%7)%7;for(let i=1;i<=tail;i++)cells+='<div class="c o"><span class="dn">'+i+'</span></div>';
+  const list=all.filter(m=>{const k=kd(m.at);return k.y===y&&k.m===mo;}),un=R.M.filter(m=>real(m)&&!m.at&&!m.done);
+  $('[data-p="sch"]').innerHTML='<div class="card"><div class="calh"><button type="button" class="btn sm" data-cm="-1" aria-label="이전 달">◀</button><b>'+y+'년 '+(mo+1)+'월</b><button type="button" class="btn sm" data-cm="1" aria-label="다음 달">▶</button><button type="button" class="btn sm" data-cm="0">이번 달</button><span class="sp"></span>'+
+    (all.length?'<button type="button" class="btn" data-ics="all">전체 일정 내 캘린더에 추가 (.ics)</button>':'')+'</div><div class="cal">'+cells+'</div>'+
+    '<div class="ml">'+(list.length?list.map(mItem).join(''):'<div class="mute" style="font-size:14px">이 달에는 잡힌 경기가 없어요.</div>')+'</div></div>'+
+    (un.length?'<div class="card"><h2>일정 미정 경기</h2><div class="ml" style="margin-top:0">'+un.map(m=>'<div class="mi"><div class="d"><b>미정</b>'+E(m.rl)+'</div><div class="v"><b>'+E(side(m,'a'))+' vs '+E(side(m,'b'))+'</b><small>'+boN(m.bo)+'</small></div><div></div></div>').join('')+'</div></div>':'');}
+function mItem(m){return '<div class="mi'+(SEL===m.id?' hl':'')+'" id="m-'+E(m.id)+'"><div class="d"><b>'+fmtD(m.at)+' '+fmtT(m.at)+'</b>'+E(m.rl)+'</div><div class="v"><b>'+E(side(m,'a'))+(m.done?' <span class="sc">'+m.wa+' : '+m.wb+'</span> ':' vs ')+E(side(m,'b'))+'</b><small>'+boN(m.bo)+(m.done?' · '+E(TN(m.win))+' 승':'')+'</small></div>'+
+  '<div class="a">'+(m.done?'':'<button type="button" class="btn sm" data-ics="'+E(m.id)+'">.ics</button><a class="btn sm" target="_blank" rel="noopener" href="'+E(gcal(m))+'">구글 캘린더</a>')+'</div></div>';}
+const dur=m=>(m.bo===1?60:m.bo===3?150:240)*6e4;
+const icsT=ms=>{const d=new Date(ms);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00Z';};
+const icsE=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const title=m=>'['+(D.name||'기사단 리그')+'] '+side(m,'a')+' vs '+side(m,'b')+' ('+m.rl+')';
+const detail=m=>m.rl+' · '+boN(m.bo)+'\n'+location.href.split('#')[0];
+function fold(line){const out=[];let s=line;while(new TextEncoder().encode(s).length>73){let i=Math.min(s.length,60);while(new TextEncoder().encode(s.slice(0,i)).length>73)i--;out.push(s.slice(0,i));s=' '+s.slice(i);}out.push(s);return out.join('\r\n');}
+function ics(ms){const now=icsT(Date.now()),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//KGS//League//KO','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsE(D.name||'기사단 리그'),'X-WR-TIMEZONE:Asia/Seoul'];
+  ms.forEach(m=>{L.push('BEGIN:VEVENT','UID:'+m.id+'.'+D.id+'@kgs-league','DTSTAMP:'+now,'DTSTART:'+icsT(m.at),'DTEND:'+icsT(m.at+dur(m)),'SUMMARY:'+icsE(title(m)),'DESCRIPTION:'+icsE(detail(m)),'URL:'+icsE(location.href.split('#')[0]),'END:VEVENT');});
+  L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n';}
+function dl(name,txt){const b=new Blob([txt],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+function gcal(m){const q=new URLSearchParams({action:'TEMPLATE',text:title(m),dates:icsT(m.at)+'/'+icsT(m.at+dur(m)),details:detail(m),ctz:'Asia/Seoul'});return 'https://calendar.google.com/calendar/render?'+q.toString();}
+
+/* ---------- 팀 ---------- */
+function fm(f){return f?'<span class="fm" title="최근 '+f.length+'판 (왼쪽이 오래된 판)">'+f.split('').map(c=>'<b class="'+c+'">'+(c==='W'?'승':'패')+'</b>').join('')+'</span>':'';}
+function memHtml(t,n){const s=(D.st&&D.st[n])||{},ls=s.ls||[],mx=Math.max(...ls.filter(v=>v!=null),-1e9),ps=(D.ps||[]).find(p=>p.n===n)||{};
+  const lanes=[ps.r1,ps.r2].filter(Boolean).join('·')||String(s.r||'').replace(/\|/g,'·');
+  return '<div class="mr"><div class="nm"><b>'+E(n)+'</b>'+(t.cap===n?'<span class="chip cap">팀장</span>':'')+'</div>'+
+    '<div class="ln">'+E(lanes||'-')+'<small>'+E(s.t||ps.t||'티어 미입력')+'</small></div>'+
+    '<div class="scv">'+(s.cs!=null?s.cs:'-')+'<small>내전 점수</small></div>'+
+    '<div class="ex"><span>내전 <i>'+(s.g||0)+'판'+(s.g?' '+s.w+'승 '+s.l+'패 · '+Math.round(s.w/s.g*100)+'%':'')+'</i></span>'+(s.g?'<span>성적 보정 <i>'+(s.s>0?'+':'')+s.s+'</i></span>':'')+
+    (ls.some(v=>v!=null)?'<span>라인 점수 <span class="lsc">'+ls.map((v,i)=>'<span class="'+(v===mx?'top':'')+'" title="'+KO5[i]+'">'+KO5[i][0]+(v!=null?' '+Math.round(v):'')+'</span>').join('')+'</span></span>':'')+
+    ((s.mc||[]).length?'<span>모스트 <i>'+s.mc.map(c=>E(c[0])+' '+c[1]+'판 '+Math.round(c[2]/c[1]*100)+'%').join(', ')+'</i></span>':'')+
+    (s.f?'<span>최근 폼 '+fm(s.f)+'</span>':'')+'</div></div>';}
+function drawTeams(){const TM=D.teams.filter(t=>t.m.length);
+  if(!TM.length){$('[data-p="teams"]').innerHTML='<div class="emp">아직 팀이 구성되지 않았어요.</div>';return;}
+  $('[data-p="teams"]').innerHTML='<div class="teams">'+D.teams.map((t,i)=>{if(!t.m.length)return '';const a=(D.an||{})[t.id],cm=(D.cm||{})[t.id]||[];
+    return '<article class="tc"><div class="tch"><div><span class="lbl">'+(i+1)+'시드</span><h2>'+E(t.name)+'</h2></div><div class="r">'+(a&&a.avg!=null?'<b>'+a.avg+'</b>예상 라인업 평균 · 전력 '+a.rk+'위':'')+'</div></div>'+
+      '<div class="mem">'+t.m.map(n=>memHtml(t,n)).join('')+'</div>'+
+      (a?'<div class="an"><div><h4>예상 라인업</h4><div class="lu">'+a.lu.map((x,k)=>'<span>'+KO5[k]+' <b>'+E(x[0]||'-')+'</b></span>').join('')+'</div></div>'+
+        (a.pro.length?'<div><h4>장점</h4><ul class="pro">'+a.pro.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+
+        (a.con.length?'<div><h4>단점</h4><ul class="con">'+a.con.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+
+        (Object.keys(a.vs||{}).length?'<details><summary>상대 팀별 대처 전략</summary>'+D.teams.filter(o=>a.vs[o.id]).map(o=>'<div style="margin-top:8px"><h4>vs '+E(o.name)+'</h4><ul>'+a.vs[o.id].map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>').join('')+'</details>':'')+
+        (cm.length?'<div class="cm"><h4>운영진 코멘트</h4><ul>'+cm.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+'</div>':'')+'</article>';}).join('')+'</div>'+
+    '<p class="mute" style="font-size:12.5px;margin:0">내전 점수·라인 점수·모스트·최근 폼은 기사단 내전 기록으로 계산했고, 분석은 그 기록을 규칙에 따라 자동으로 정리한 것입니다.</p>';}
+
+/* ---------- 대진표 ---------- */
+function bm(m){const sA=m.A===m.win&&m.done,sB=m.B===m.win&&m.done,row=(s,won,sc)=>{const id=s==='a'?m.A:m.B,ph=!id,by=id==='BYE';
+    return '<div class="s'+(won?' win':'')+(ph?' ph':'')+(by?' by':'')+'"><span>'+E(side(m,s))+'</span><b class="sc">'+(m.done&&!m.bye?sc:'')+'</b></div>';};
+  return '<div class="bm'+(m.bye?' byeonly':'')+'">'+row('a',sA,m.wa)+row('b',sB,m.wb)+(m.bye?'':'<div class="t">'+E(m.rl)+(m.at?' · '+fmtD(m.at)+' '+fmtT(m.at):'')+' · '+boN(m.bo)+'</div>')+'</div>';}
+function tree(ms,title){const rd=[...new Set(ms.map(m=>m.rd))].sort((a,b)=>a-b);
+  return '<div class="card"><h2>'+E(title)+'</h2><div class="bk"><div class="bkc">'+rd.map(r=>{const L=ms.filter(m=>m.rd===r);return '<div class="bkr"><h4>'+E(L[0].rl.replace(/^(승자조|패자조) /,''))+'</h4>'+L.map(bm).join('')+'</div>';}).join('')+'</div></div></div>';}
+function rounds(ms,rest,title){const rd=[...new Set(ms.map(m=>m.rd))].sort((a,b)=>a-b);
+  return '<div class="card"><h2>'+E(title)+'</h2><div class="rds">'+rd.map(r=>{const L=ms.filter(m=>m.rd===r),rs=(rest||[]).filter(x=>x.rd===r).flatMap(x=>x.rest||[]);
+    return '<div class="rd"><h4>'+E(L[0]?L[0].rl:r+'라운드')+'</h4>'+L.filter(m=>!m.bye).map(m=>'<div class="rm"><span class="'+(m.done&&m.win===m.A?'wn':'')+'">'+E(side(m,'a'))+'</span><span class="sc'+(m.done?'':' no')+'">'+(m.done?m.wa+' : '+m.wb:m.at?fmtD(m.at):'vs')+'</span><span class="'+(m.done&&m.win===m.B?'wn':'')+'">'+E(side(m,'b'))+'</span></div>').join('')+
+      ((rs.length||L.some(m=>m.bye))?'<div class="rest">휴식(BYE): '+E(rs.concat(L.filter(m=>m.bye).map(m=>m.win)).map(TN).join(', '))+'</div>':'')+'</div>';}).join('')+'</div></div>';}
+function cross(ids,ms,title){const cell=(a,b)=>{if(a===b)return '<td class="me">—</td>';const L=ms.filter(m=>(m.A===a&&m.B===b)||(m.A===b&&m.B===a));
+    const txt=L.map(m=>{if(!m.done)return m.at?fmtD(m.at):'·';const my=m.A===a?m.wa:m.wb,op=m.A===a?m.wb:m.wa;return m.bo===1?(m.win===a?'승':'패'):my+':'+op;}).join(' / ');
+    const w=L.filter(m=>m.done&&m.win===a).length,l=L.filter(m=>m.done&&m.win===b).length;return '<td class="'+(w>l?'W':l>w?'L':'')+'">'+E(txt)+'</td>';};
+  return '<div class="card"><h2>'+E(title)+'</h2><div class="scroll"><table class="xt"><thead><tr><th class="rh"></th>'+ids.map(id=>'<th>'+E(TN(id))+'</th>').join('')+'</tr></thead><tbody>'+ids.map(a=>'<tr><th class="rh">'+E(TN(a))+'</th>'+ids.map(b=>cell(a,b)).join('')+'</tr>').join('')+'</tbody></table></div></div>';}
+function drawBracket(){const ms=R.M,out=[],ids=D.teams.map(t=>t.id);
+  if(!ids.length||!ms.length){$('[data-p="bracket"]').innerHTML='<div class="emp">팀이 정해지면 대진표가 나와요.</div>';return;}
+  const rr=ms.filter(m=>m.st==='rr');if(rr.length){out.push(cross(ids,rr,'풀리그 대진'));out.push(rounds(rr,R.rest.filter(x=>!x.extra),'라운드별 경기'));}
+  if(R.X.groups)R.X.groups.forEach((g,gi)=>{const L=ms.filter(m=>m.st==='gr'&&m.grp===gi);out.push(cross(g,L,String.fromCharCode(65+gi)+'조'));out.push(rounds(L,R.rest.filter(x=>x.extra&&x.extra.grp===gi),String.fromCharCode(65+gi)+'조 라운드'));});
+  const sw=ms.filter(m=>m.st==='sw');if(sw.length)out.push(rounds(sw,[],'스위스 라운드'));
+  const po=ms.filter(m=>m.st==='po'||m.st==='se');if(po.length)out.push(tree(po,R.o.fmt==='se'?'토너먼트':R.o.fmt==='ladder'?'계단식 플레이오프':'플레이오프'));
+  const wb=ms.filter(m=>m.st==='wb'),lb=ms.filter(m=>m.st==='lb'),gf=ms.filter(m=>m.st==='gf');
+  if(wb.length)out.push(tree(wb,'승자조'));if(lb.length)out.push(tree(lb,'패자조'));if(gf.length)out.push(tree(gf.map(m=>Object.assign({},m,{rd:m.rd})),'결승'));
+  $('[data-p="bracket"]').innerHTML=out.join('');}
+
+/* ---------- 전적 ---------- */
+function stTable(title,rows,q){return '<div class="card"><h2>'+E(title)+'</h2><div class="scroll"><table class="st"><thead><tr><th>순위</th><th class="tn">팀</th><th>경기</th><th>승</th><th>패</th><th>세트</th><th>득실</th><th>승점</th></tr></thead><tbody>'+
+  rows.map(r=>'<tr class="'+(q&&r.rk<=q?'q':'')+'"><td>'+r.rk+'</td><td class="tn">'+E(TN(r.id))+(r.why?'<span class="why">'+E(r.why)+'</span>':'')+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+r.sw+'-'+r.sl+'</td><td>'+(r.sw-r.sl>0?'+':'')+(r.sw-r.sl)+'</td><td><b>'+r.pts+'</b></td></tr>').join('')+'</tbody></table></div>'+(q?'<p class="mute" style="font-size:12.5px;margin:8px 0 0">색칠된 팀이 다음 단계로 올라갑니다.</p>':'')+'</div>';}
+function drawStand(){const out=[],o=R.o,n=D.teams.length;
+  if(R.st.rr){const q=o.fmt==='rr_po4'?4:o.fmt==='rr_f2'?2:o.fmt==='ladder'?Math.max(2,Math.min(+o.lad||4,n)):0;out.push(stTable(R.st.rr.ok?'정규리그 최종 순위':'정규리그 순위',R.st.rr.rows,q));}
+  if(R.X.groups)R.X.groups.forEach((_,g)=>{const s=R.st['g'+g];if(s)out.push(stTable(String.fromCharCode(65+g)+'조 순위',s.rows,R.X.A));});
+  if(R.st.sw)out.push(stTable('스위스 순위 (승점 = 승수)',R.st.sw.rows,2));
+  if(!out.length){const rec={};D.teams.forEach(t=>{rec[t.id]={w:0,l:0};});R.M.forEach(m=>{if(m.done&&real(m)){rec[m.win].w++;rec[m.lose].l++;}});
+    out.push('<div class="card"><h2>팀 전적</h2><div class="scroll"><table class="st"><thead><tr><th class="tn">팀</th><th>승</th><th>패</th><th>상태</th></tr></thead><tbody>'+D.teams.map(t=>{const r=rec[t.id],lim=o.fmt==='de'?2:1;return '<tr><td class="tn">'+E(t.name)+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+(R.champ===t.id?'🏆 우승':r.l>=lim?'탈락':'생존')+'</td></tr>';}).join('')+'</tbody></table></div></div>');}
+  const done=R.M.filter(m=>m.done&&real(m)).slice().sort((a,b)=>(b.at||0)-(a.at||0));
+  out.push('<div class="card"><h2>경기 결과</h2><div class="rl">'+(done.length?done.map(m=>{const r=(D.res||{})[m.id],sets=(r&&r.s||[]).filter(Boolean);
+    return '<div class="rr"><div class="h"><span>'+E(m.rl)+'</span>'+(m.at?'<span>'+fmtD(m.at)+' '+fmtT(m.at)+'</span>':'')+'<span>'+boN(m.bo)+'</span></div><div class="b"><span class="'+(m.win===m.A?'wn':'')+'">'+E(TN(m.A))+'</span><b class="sc">'+m.wa+' : '+m.wb+'</b><span class="'+(m.win===m.B?'wn':'')+'">'+E(TN(m.B))+'</span></div>'+
+      (sets.some(s=>s.pc)?'<div class="sets">'+sets.map((s,i)=>s.pc?'<span>'+(i+1)+'세트 '+E(TN(s.w==='a'?m.A:m.B))+' 승 — '+E(Object.entries(s.pc).map(([n,c])=>n+' '+c+(s.kda&&s.kda[n]?' '+s.kda[n]:'')).join(', '))+'</span>':'').join('')+'</div>':'')+'</div>';}).join(''):'<div class="mute">아직 끝난 경기가 없어요.</div>')+'</div></div>');
+  $('[data-p="stand"]').innerHTML=out.join('');}
+
+/* ---------- 신청 ---------- */
+function drawJoin(){const ps=D.ps||[],sent=(()=>{try{return localStorage.getItem('lg-sent-'+D.id)||'';}catch(_){return '';}})();
+  const list='<div class="card"><h2>참가 확정 '+ps.length+'명</h2>'+(ps.length?'<div class="pl">'+ps.map(p=>'<span>'+E(p.n)+'<small>'+E([p.r1,p.r2].filter(Boolean).join('·'))+'</small></span>').join('')+'</div>':'<p class="mute" style="margin:0">아직 없어요.</p>')+'<p class="mute" style="font-size:12.5px;margin:10px 0 0">신청은 운영진 화면이 접수함을 읽으면 목록에 들어와요(보통 1분 안).</p></div>';
+  if(!D.open){$('[data-p="join"]').innerHTML='<div class="emp">지금은 참가 신청을 받지 않아요.</div>'+list;return;}
+  const opt=(id,ph)=>'<select id="'+id+'"><option value="">'+ph+'</option>'+LANES.map(x=>'<option>'+x+'</option>').join('')+'</select>';
+  $('[data-p="join"]').innerHTML='<div class="card"><h2>리그 참가 신청</h2><form class="form" id="jf" novalidate>'+
+    '<label>이름(내전 닉네임)<input id="jn" maxlength="20" autocomplete="nickname" required></label><label>라이엇 ID<input id="jg" maxlength="40" placeholder="이름#태그" required></label>'+
+    '<label>주 라인'+opt('jr1','고르기')+'</label><label>부 라인'+opt('jr2','없음')+'</label>'+
+    '<label>티어 (선택)<input id="jt" maxlength="20" placeholder="예: 다이아2, 마스터 300"></label><label class="full">메모 (선택)<textarea id="jm" maxlength="80" placeholder="가능한 요일·시간 등"></textarea></label>'+
+    '<div class="act"><button type="submit" class="btn dark">신청 보내기</button><span class="msg'+(sent?' ok':'')+'" id="jmsg" role="status">'+(sent?E(sent)+' 이름으로 신청을 보냈어요. 바꾸려면 다시 보내면 돼요.':'')+'</span></div></form></div>'+list;}
+function submit(e){e.preventDefault();const v=id=>String(($('#'+id)||{}).value||'').trim(),msg=$('#jmsg'),bad=t=>{msg.textContent=t;msg.className='msg bad';};
+  const n=v('jn').slice(0,20),g=v('jg').replace(/\s*#\s*/,'#').slice(0,40),r1=v('jr1'),r2=v('jr2'),t=v('jt').slice(0,20),memo=v('jm').slice(0,80);
+  if(!n)return bad('이름을 적어 주세요.');if(!/^[^#]+#[^#]+$/.test(g))return bad('라이엇 ID는 “이름#태그” 형식으로 적어 주세요.');if(!r1)return bad('주 라인을 골라 주세요.');
+  const txt='[리그 신청] '+(D.name||'')+' · '+n+'\n#L1:'+b64e({v:1,lg:D.id,n,g,t,r1,r2:r2!==r1?r2:'',memo,at:Date.now()});
+  const a=document.createElement('a');a.href=INBOX+'?d='+encodeURIComponent(txt);a.hidden=true;document.body.appendChild(a);
+  const onOk=()=>{try{localStorage.setItem('lg-sent-'+D.id,n);}catch(_){}msg.textContent='신청을 보냈어요! 운영진 확인 뒤 참가자 목록에 나와요.';msg.className='msg ok';};
+  window.addEventListener('fb-inbox',onOk,{once:true});a.click();a.remove();}
+
+/* ---------- 탭 · 이벤트 ---------- */
+function setTab(k,push){if(!document.querySelector('[data-p="'+k+'"]'))k='rules';TAB=k;
+  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===k)));
+  document.querySelectorAll('section[data-p]').forEach(s=>{s.hidden=s.dataset.p!==k;});
+  if(push&&location.hash!=='#'+k){try{history.replaceState(null,'','#'+k);}catch(_){}}}
+document.querySelector('nav.lt').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t,true);});
+addEventListener('hashchange',()=>setTab(location.hash.slice(1),false));
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;
+  if(b.dataset.cm!==undefined){const d=+b.dataset.cm;if(!d){const k=kd(Date.now());CM={y:k.y,m:k.m};}else{let m=CM.m+d,y=CM.y;if(m<0){m=11;y--;}if(m>11){m=0;y++;}CM={y,m};}drawSch();return;}
+  if(b.dataset.ev){SEL=b.dataset.ev;drawSch();const el=document.getElementById('m-'+SEL);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(b.dataset.ics){const all=evs();const L=b.dataset.ics==='all'?all:all.filter(m=>m.id===b.dataset.ics);if(L.length)dl(b.dataset.ics==='all'?'league-all.ics':'league-'+b.dataset.ics+'.ics',ics(L));return;}});
+document.addEventListener('submit',e=>{if(e.target.id==='jf')submit(e);});
+setTab(location.hash.slice(1)||'rules',false);
+window.LGAPP={ics:ms=>ics(ms),get D(){return D;},get R(){return R;}};
+load();
+})();

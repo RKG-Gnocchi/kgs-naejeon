@@ -31,3 +31,12 @@
 
 ## 비용
 Firebase 무료(Spark) 한도 안: 하루 읽기 5만·쓰기 2만. 관리자 화면은 실시간 구독이라 처음 열 때만 문서 수만큼 읽음.
+
+## 리그전
+- 공개 리그 사이트: `league/index.html` + `league/app.js` → `https://rkg-gnocchi.github.io/kgs-naejeon/league/`
+- 대진·순위 계산: `league/engine.js` (공개 사이트와 운영진 화면이 같이 씀). 대진은 저장하지 않고 설정(`o`)과 팀 순서(=시드)로 매번 다시 만든다(결정적). 결과는 그 경기의 두 팀이 지금 대진과 같을 때만 반영.
+- 운영진 화면 "리그전" 탭: `league-admin.js` (설정·규칙 / 참가자 / 팀 구성(자동 밸런스·직접 배치·팀장 드래프트) / 일정 / 결과 입력(세트·리플레이) / 전력 분석).
+- DB: `league/cur` (운영진만, 리그 하나) · `league/arc-<id>` (지난 리그 보관) · `pub/league` (공개 저장본, 주인 화면이 바뀐 뒤 5초 안에 자동 갱신). **규칙 변경 없음.**
+  - `league/cur` = `{id,name,o:{fmt,bo,pbo,fbo,grp,adv,swr,lad,gf2,pts,tb},rules,open,ps:[{n,g,t,r1,r2,memo,src}],rm,teams:[{id,name,cap,m}],lot,res:{경기ID:{a,b,s:[{w,pc,kda}]}},sch:{경기ID:ms},cm:{팀ID:코멘트},dr,tm}`
+- 공개 신청: `[리그 신청] …\n#L1:<base64 JSON {lg,n,g,t,r1,r2,memo,at}>` 를 inbox 에 넣음 → `gfPull()` 이 `lgForm()` 을 불러 참가자로 넣음(같은 라이엇 ID는 한 명, 운영진이 뺀 신청은 다시 안 들어옴).
+- 테스트: `node tests/engine.test.js` (대진·순위), `node tests/league.e2e.js` (Playwright + 가짜 Firebase `tests/fake-firebase.js`).
