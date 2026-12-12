@@ -91,9 +91,21 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.click('[data-lgsub="an"]');await P.waitForSelector('.lg-an');const an=await P.textContent('.lg-an');assert.ok(an.includes('예상 라인업'));
   await P.fill('[data-lgcm="t1"]','한타 집중력이 좋음\n바텀 듀오 주목');await P.locator('[data-lgcm="t1"]').evaluate(e=>e.blur());await P.waitForTimeout(500);t('전력 분석·코멘트');
   // 공개 저장본
+  // 후원: 공개 신청(#D1) 2건 → 1건 승인, 1건 거절 / 직접 추가
+  const dc=o=>'#D1:'+Buffer.from(JSON.stringify(Object.assign({v:1,lg:L.id,at:Date.now()},o))).toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const d1=dc({n:'큰손',c:'우승팀',b:'치킨 5마리'}),d2=dc({n:'장난',c:'',b:'광고'});
+  await P.evaluate(([a,b])=>window.lgForm([['2026. 12. 11 오후 9:00:00','[리그 후원]\n'+a],['2026. 12. 11 오후 9:01:00','[리그 후원]\n'+b]]),[d1,d2]);
+  await P.click('[data-lgsub="sp"]');L=await lg();assert.equal(L.sp.filter(d=>d.st==='q').length,2);
+  const id1=L.sp.find(d=>d.n==='큰손').id,id2=L.sp.find(d=>d.n==='장난').id;
+  await P.click('[data-lgspok="'+id1+'"]');await P.click('[data-lgspx="'+id2+'"]');await P.waitForTimeout(600);
+  await P.fill('#lgspn','운영진');await P.fill('#lgspc','MVP');await P.fill('#lgspb','문화상품권');await P.click('[data-lgact="spadd"]');await P.waitForTimeout(600);
+  await P.evaluate(([a,b])=>window.lgForm([['x','[리그 후원]\n'+a],['x','[리그 후원]\n'+b]]),[d1,d2]);await P.waitForTimeout(300);
+  L=await lg();assert.deepEqual(L.sp.map(d=>[d.n,d.st]),[['큰손','ok'],['운영진','ok']]);t('후원 신청 → 승인·거절·직접 추가(재접수 안 됨)');
+  await P.screenshot({path:path.join(OUT,'admin-sp.png'),fullPage:false});
+  await P.evaluate(([a])=>window.lgForm([['x','[리그 후원]\n'+a]]),[dc({n:'대기중',c:'결승',b:'피자'})]);await P.waitForTimeout(300);
   await P.click('[data-lgsub="set"]');await P.click('[data-lgact="pub"]');await P.waitForFunction(()=>window.__STORE.has('pub/league'),null,{timeout:8000});
   const pub=await P.evaluate(()=>JSON.parse(window.__STORE.get('pub/league').j));assert.equal(pub.teams.length,4);assert.ok(pub.key);assert.ok(pub.st['가람'].g>0);assert.ok(Object.keys(pub.an).length===4);assert.deepEqual(pub.cm.t1,['한타 집중력이 좋음','바텀 듀오 주목']);
-  assert.ok(!JSON.stringify(pub.ps).includes('memo'));t('pub/league 저장(전적·분석·코멘트 포함)');
+  assert.ok(!JSON.stringify(pub.ps).includes('memo'));assert.equal(pub.sp.length,3);t('pub/league 저장(전적·분석·코멘트 포함)');
   // 드래프트
   await P.click('[data-lgsub="team"]');await P.click('[data-lgtm="draft"]');await P.click('[data-lgact="capsauto"]');await P.click('[data-lgact="drstart"]');await P.waitForTimeout(400);
   for(let k=0;k<6;k++){await P.click('[data-lgpick]');await P.waitForTimeout(150);}await P.waitForTimeout(600);
@@ -103,9 +115,9 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.context().close();
   /* 2) 공개 리그 사이트(로그인 안 함) — 드래프트 전 저장본 사용 */
   const S2=Object.assign({},S,{'pub/league':{j:JSON.stringify(pub),u:1}});
-  const Q=await page(br,B+'/league/',null,S2,'league');await Q.waitForSelector('.sum li');t('공개 리그: 규칙');
+  const Q=await page(br,B+'/league/',null,S2,'league');await Q.waitForSelector('[data-p="home"] .nxi');t('공개 리그: 개요');await Q.click('[data-t="rules"]');await Q.waitForSelector('.sum li');t('규칙 탭');
   assert.ok((await Q.textContent('[data-p="rules"]')).includes('몰수패'));
-  for(const k of ['sch','teams','bracket','stand','join']){await Q.click('[data-t="'+k+'"]');await Q.waitForTimeout(200);await Q.screenshot({path:path.join(OUT,'league-'+k+'.png'),fullPage:true});}
+  for(const k of ['home','rules','sch','teams','bracket','stand','join','sp']){await Q.click('[data-t="'+k+'"]');await Q.waitForTimeout(200);await Q.screenshot({path:path.join(OUT,'league-'+k+'.png'),fullPage:true});}
   await Q.click('[data-t="sch"]');assert.ok(await Q.$$eval('.cal .ev',e=>e.length)>=2);t('달력에 경기 표시');
   const [dlf]=await Promise.all([Q.waitForEvent('download'),Q.click('[data-ics="all"]')]);const icsTxt=fs.readFileSync(await dlf.path(),'utf8');
   assert.ok(icsTxt.startsWith('BEGIN:VCALENDAR'));assert.equal((icsTxt.match(/BEGIN:VEVENT/g)||[]).length,9);assert.ok(icsTxt.includes('DTSTART:20261214T120000Z'));t('.ics 전체 내보내기(9경기, UTC)');
@@ -116,7 +128,11 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await Q.click('[data-t="join"]');await Q.fill('#jn','새얼굴');await Q.fill('#jg','새얼굴#KR3');await Q.selectOption('#jr1','정글');await Q.click('#jf button[type=submit]');
   await Q.waitForFunction(()=>[...window.__STORE.entries()].some(([k,v])=>k.startsWith('inbox/')&&String(v.c).includes('#L1:')),null,{timeout:5000});
   const inb=await Q.evaluate(()=>[...window.__STORE.entries()].find(([k,v])=>k.startsWith('inbox/'))[1].c);assert.ok(inb.includes('[리그 신청]'));t('공개 신청 → inbox #L1');
-  await Q.setViewportSize({width:390,height:844});for(const k of ['sch','teams','bracket']){await Q.click('[data-t="'+k+'"]');await Q.waitForTimeout(150);await Q.screenshot({path:path.join(OUT,'league-m-'+k+'.png'),fullPage:false});}
+  await Q.click('[data-t="sp"]');const spt=await Q.textContent('[data-p="sp"]');assert.ok(spt.includes('치킨 5마리')&&spt.includes('피자')&&!spt.includes('광고'));
+  assert.equal(await Q.$$eval('[data-p="sp"] .card:nth-child(1) .nxi',e=>e.length),2);assert.equal(await Q.$$eval('[data-p="sp"] .card:nth-child(2) .nxi',e=>e.length),1);
+  await Q.fill('#spn','새후원');await Q.fill('#spc','전원');await Q.fill('#spb','음료');await Q.click('#spf button[type=submit]');
+  await Q.waitForFunction(()=>[...window.__STORE.values()].some(v=>String(v.c||'').includes('#D1:')),null,{timeout:5000});t('후원 탭: 목록·신청 목록·신청 → inbox #D1');
+  await Q.setViewportSize({width:390,height:844});for(const k of ['home','sch','teams','sp']){await Q.click('[data-t="'+k+'"]');await Q.waitForTimeout(150);await Q.screenshot({path:path.join(OUT,'league-m-'+k+'.png'),fullPage:false});}
   const ov=await Q.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.ok(!ov,'모바일 가로 넘침 없음');t('모바일 390px 가로 넘침 없음');
   // 운영진이 넣은 inbox 신청을 실제 gfPull 경로로 받는지(주인 화면 다시 열기)
   await Q.context().close();

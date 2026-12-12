@@ -34,14 +34,24 @@ function render(){
   $('#lfmt').textContent=(LG.FMT[R.o.fmt]||{}).n||'';
   const st=$('#lstate'),done=R.champ;st.textContent=done?'종료':D.open?'참가 신청 받는 중':R.M.some(m=>m.done&&real(m))?'진행 중':'준비 중';st.className='hx-state'+(D.open&&!done?' on':'');
   $('#lat').textContent=(D.at||'')+' 기준';
-  drawRules();drawSch();drawTeams();drawBracket();drawStand();drawJoin();}
+  drawHome();drawRules();drawSch();drawTeams();drawBracket();drawStand();drawJoin();drawSp();}
 
 /* ---------- 규칙 ---------- */
-function drawRules(){const ms=R.M.filter(m=>real(m)&&!m.done&&m.at&&m.at>=Date.now()-3*36e5).sort((a,b)=>a.at-b.at).slice(0,4);
-  $('[data-p="rules"]').innerHTML=(R.champ?'<div class="champ"><span>우승</span><b>🏆 '+E(TN(R.champ))+'</b></div>':'')+
-    '<div class="card"><h2>방식 요약</h2><ul class="sum">'+LG.summary(D).map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>'+
-    (D.rules?'<div class="card"><h2>규칙</h2><p class="rules">'+E(D.rules)+'</p></div>':'')+
-    (ms.length?'<div class="card"><h2>다가오는 경기</h2><div class="nx">'+ms.map(m=>'<div class="nxi"><span class="d">'+fmtD(m.at)+' '+fmtT(m.at)+' · '+E(m.rl)+' · '+boN(m.bo)+'</span><b>'+E(side(m,'a'))+' vs '+E(side(m,'b'))+'</b></div>').join('')+'</div></div>':'');}
+/* 개요: 우승·다가오는 경기·최근 결과·후원 요약 */
+function drawHome(){const ms=R.M.filter(m=>real(m)&&!m.done&&m.at&&m.at>=Date.now()-3*36e5).sort((a,b)=>a.at-b.at).slice(0,4),
+    rc=R.M.filter(m=>m.done&&real(m)).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,4),sp=(D.sp||[]).filter(d=>d.st==='ok');
+  $('[data-p="home"]').innerHTML=(R.champ?'<div class="champ"><span>우승</span><b>🏆 '+E(TN(R.champ))+'</b></div>':'')+
+    '<div class="card"><h2>한눈에 보기</h2><div class="nx">'+
+      '<div class="nxi"><span class="d">방식</span><b>'+E((LG.FMT[R.o.fmt]||{}).n||'')+'</b></div>'+
+      '<div class="nxi"><span class="d">참가</span><b>'+D.teams.length+'팀 · '+(D.ps||[]).length+'명</b></div>'+
+      '<div class="nxi"><span class="d">진행</span><b>'+R.M.filter(m=>m.done&&real(m)).length+' / '+R.M.filter(real).length+' 경기</b></div>'+
+      '<div class="nxi"><span class="d">신청</span><b>'+(D.open?'받는 중 — <a href="#join">신청하기</a>':'마감')+'</b></div></div></div>'+
+    (ms.length?'<div class="card"><h2>다가오는 경기</h2><div class="nx">'+ms.map(m=>'<div class="nxi"><span class="d">'+fmtD(m.at)+' '+fmtT(m.at)+' · '+E(m.rl)+' · '+boN(m.bo)+'</span><b>'+E(side(m,'a'))+' vs '+E(side(m,'b'))+'</b></div>').join('')+'</div></div>':'')+
+    (rc.length?'<div class="card"><h2>최근 결과</h2><div class="nx">'+rc.map(m=>'<div class="nxi"><span class="d">'+(m.at?fmtD(m.at)+' · ':'')+E(m.rl)+'</span><b>'+E(TN(m.A))+' <span class="sc">'+m.wa+' : '+m.wb+'</span> '+E(TN(m.B))+'</b></div>').join('')+'</div></div>':'')+
+    (sp.length?'<div class="card"><h2>후원</h2><div class="nx">'+sp.slice(0,4).map(d=>'<div class="nxi"><span class="d">'+E(d.n)+(d.c?' · '+E(d.c):'')+'</span><b>'+E(d.b)+'</b></div>').join('')+'</div>'+(sp.length>4?'<p style="margin:10px 0 0"><a href="#sp">후원 '+sp.length+'건 모두 보기</a></p>':'')+'</div>':'');}
+function drawRules(){
+  $('[data-p="rules"]').innerHTML='<div class="card"><h2>방식 요약</h2><ul class="sum">'+LG.summary(D).map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>'+
+    (D.rules?'<div class="card"><h2>규칙</h2><p class="rules">'+E(D.rules)+'</p></div>':'<div class="emp">운영진이 아직 세부 규칙을 적지 않았어요.</div>');}
 
 /* ---------- 일정: 월간 달력 + .ics ---------- */
 function evs(){return R.M.filter(m=>real(m)&&m.at).sort((a,b)=>a.at-b.at);}
@@ -154,8 +164,21 @@ function submit(e){e.preventDefault();const v=id=>String(($('#'+id)||{}).value||
   const onOk=()=>{try{localStorage.setItem('lg-sent-'+D.id,n);}catch(_){}msg.textContent='신청을 보냈어요! 운영진 확인 뒤 참가자 목록에 나와요.';msg.className='msg ok';};
   window.addEventListener('fb-inbox',onOk,{once:true});a.click();a.remove();}
 
+/* ---------- 후원: 신청(#D1) → 운영진 승인 → 후원 목록 ---------- */
+function drawSp(){const all=D.sp||[],ok=all.filter(d=>d.st==='ok').sort((a,b)=>(a.ok||0)-(b.ok||0)),q=all.filter(d=>d.st==='q').sort((a,b)=>(a.at||0)-(b.at||0));
+  const card=d=>'<div class="nxi"><span class="d">'+E(d.n)+(d.c?' · 조건: '+E(d.c):'')+'</span><b style="white-space:pre-wrap">'+E(d.b)+'</b></div>';
+  $('[data-p="sp"]').innerHTML='<div class="card"><h2>후원 목록 '+ok.length+'건</h2>'+(ok.length?'<div class="nx">'+ok.map(card).join('')+'</div>':'<p class="mute" style="margin:0">아직 승인된 후원이 없어요.</p>')+'</div>'+
+    '<div class="card"><h2>후원 신청 목록 <small class="mute" style="font-size:13px;font-weight:400">승인 대기 '+q.length+'건</small></h2>'+(q.length?'<div class="nx">'+q.map(card).join('')+'</div>':'<p class="mute" style="margin:0">대기 중인 신청이 없어요.</p>')+'<p class="mute" style="font-size:12.5px;margin:10px 0 0">운영진이 승인하면 후원 목록으로 옮겨져요.</p></div>'+
+    '<div class="card"><h2>후원 신청하기</h2><form class="form" id="spf" novalidate><label>후원자 이름<input id="spn" maxlength="20" autocomplete="nickname"></label><label>후원 조건<input id="spc" maxlength="100" placeholder="예: 우승팀, 결승 MVP, 전원"></label>'+
+    '<label class="full">후원 내용<textarea id="spb" maxlength="300" placeholder="예: 치킨 기프티콘 5개"></textarea></label><div class="act"><button type="submit" class="btn dark">후원 신청 보내기</button><span class="msg" id="spmsg" role="status"></span></div></form></div>';}
+function spSubmit(e){e.preventDefault();const v=id=>String(($('#'+id)||{}).value||'').trim(),msg=$('#spmsg'),bad=t=>{msg.textContent=t;msg.className='msg bad';};
+  const n=v('spn').slice(0,20),c=v('spc').slice(0,100),b=v('spb').slice(0,300);if(!n)return bad('후원자 이름을 적어 주세요.');if(!b)return bad('후원 내용을 적어 주세요.');
+  const txt='[리그 후원] '+(D.name||'')+' · '+n+'\n#D1:'+b64e({v:1,lg:D.id,n,c,b,at:Date.now()});
+  const a=document.createElement('a');a.href=INBOX+'?d='+encodeURIComponent(txt);a.hidden=true;document.body.appendChild(a);
+  window.addEventListener('fb-inbox',()=>{msg.textContent='후원 신청을 보냈어요! 운영진 확인 뒤 신청 목록에 나오고, 승인되면 후원 목록에 올라가요.';msg.className='msg ok';e.target.reset();},{once:true});a.click();a.remove();}
+
 /* ---------- 탭 · 이벤트 ---------- */
-function setTab(k,push){if(!document.querySelector('[data-p="'+k+'"]'))k='rules';TAB=k;
+function setTab(k,push){if(!document.querySelector('[data-p="'+k+'"]'))k='home';TAB=k;
   document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===k)));
   document.querySelectorAll('section[data-p]').forEach(s=>{s.hidden=s.dataset.p!==k;});
   if(push&&location.hash!=='#'+k){try{history.replaceState(null,'','#'+k);}catch(_){}}}
@@ -165,8 +188,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   if(b.dataset.cm!==undefined){const d=+b.dataset.cm;if(!d){const k=kd(Date.now());CM={y:k.y,m:k.m};}else{let m=CM.m+d,y=CM.y;if(m<0){m=11;y--;}if(m>11){m=0;y++;}CM={y,m};}drawSch();return;}
   if(b.dataset.ev){SEL=b.dataset.ev;drawSch();const el=document.getElementById('m-'+SEL);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return;}
   if(b.dataset.ics){const all=evs();const L=b.dataset.ics==='all'?all:all.filter(m=>m.id===b.dataset.ics);if(L.length)dl(b.dataset.ics==='all'?'league-all.ics':'league-'+b.dataset.ics+'.ics',ics(L));return;}});
-document.addEventListener('submit',e=>{if(e.target.id==='jf')submit(e);});
-setTab(location.hash.slice(1)||'rules',false);
+document.addEventListener('submit',e=>{if(e.target.id==='jf')submit(e);if(e.target.id==='spf')spSubmit(e);});
+setTab(location.hash.slice(1)||'home',false);
 window.LGAPP={ics:ms=>ics(ms),get D(){return D;},get R(){return R;}};
 load();
 })();
