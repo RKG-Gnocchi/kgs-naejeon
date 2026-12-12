@@ -44,9 +44,9 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.fill('#lgan','외부인');await P.fill('#lgag','외부인#KR9');await P.fill('#lgat','골드2');await P.selectOption('#lgar1','미드');await P.click('[data-lgact="addman"]');await P.waitForTimeout(500);
   L=await lg();assert.equal(L.ps.length,21);await P.click('[data-lgdel="외부인"]');await P.waitForTimeout(500);L=await lg();assert.equal(L.ps.length,20);t('직접 추가·빼기');
   // 공개 신청(#L1) 접수: lgForm
-  const code=await P.evaluate(id=>{const o={v:1,lg:id,n:'신청자',g:'신청자#KR1',t:'플래티넘1',r1:'서폿',r2:'원딜',memo:'주말만',dy:[6,0,9],hr:[21,22],at:Date.now()};return '#L1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');},L.id);
+  const code=await P.evaluate(id=>{const o={v:1,lg:id,n:'신청자',g:'신청자#KR1',t:'플래티넘1',r1:'서폿',r2:'원딜',memo:'주말만',ch:'리신 20판, 바이',dy:[6,0,9],hr:[21,22],at:Date.now()};return '#L1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');},L.id);
   await P.evaluate(c=>window.lgForm([['2026. 12. 11 오후 9:00:00','[리그 신청]\n'+c]]),code);await P.waitForTimeout(500);
-  L=await lg();assert.ok(L.ps.some(p=>p.n==='신청자'&&p.src==='sg'&&p.r1==='서폿'&&JSON.stringify(p.dy)==='[6,0]'&&JSON.stringify(p.hr)==='[21,22]'));t('#L1 신청 접수(가능 요일·시간 포함)');
+  L=await lg();assert.ok(L.ps.some(p=>p.n==='신청자'&&p.src==='sg'&&p.r1==='서폿'&&JSON.stringify(p.dy)==='[6,0]'&&JSON.stringify(p.hr)==='[21,22]'&&JSON.stringify(p.ch)==='["리 신","바이"]'));t('#L1 신청 접수(가능 요일·시간 포함)');
   await P.evaluate(c=>window.lgForm([['2026. 12. 11 오후 9:00:00','[리그 신청]\n'+c]]),code);L=await lg();assert.equal(L.ps.filter(p=>p.n==='신청자').length,1);t('같은 신청 중복 안 됨');
   await P.click('[data-lgsub="ps"]');await P.click('[data-lgdel="신청자"]');await P.waitForTimeout(400);
   await P.evaluate(c=>window.lgForm([['2026. 12. 11 오후 9:00:00','[리그 신청]\n'+c]]),code);L=await lg();assert.ok(!L.ps.some(p=>p.n==='신청자'));t('뺀 신청은 다시 안 들어옴');
@@ -80,6 +80,10 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   const who=L.teams[0].m[0];await P.click('[data-lgsub="ps"]');await P.click('[data-lgaved="'+who+'"]');await P.check('[data-lgav="d"][value="6"]');await P.click('[data-lgavok="'+who+'"]');await P.waitForTimeout(600);
   L=await lg();assert.deepEqual(L.ps.find(p=>p.n===who).dy,[6]);await P.click('[data-lgsub="sch"]');
   const avt=await P.textContent('#lgbody');assert.ok(avt.includes('참가자 가능 시간'));assert.ok(avt.includes('안 됨: '+who));t('가능 시간 수정·일정 가능 인원 표시');
+  // 챔프폭: 리그전에서 운영진이 챔피언·챔프폭 넣기(모르는 이름은 알림)
+  await P.click('[data-lgsub="ps"]');await P.click('[data-lgched="가람"]');await P.fill('[data-lgchin]','오른, 세주아니,  누누 , 없는챔프');await P.selectOption('[data-lgcwin]','준원챔(-15)');await P.click('[data-lgchok="가람"]');await P.waitForTimeout(600);
+  L=await lg();{const g=L.ps.find(p=>p.n==='가람');assert.deepEqual([g.ch,g.cw],[['오른','세주아니','누누와 윌럼프'],'준원챔(-15)']);}assert.ok((await P.textContent('#lgmsg')).includes('없는챔프'));
+  assert.ok((await P.textContent('#lgbody')).includes('오른, 세주아니, 누누와 윌럼프'));t('리그전 챔프폭 입력');
   // 결과: 정규리그 6경기 모두 a 승 → 순위 · 플레이오프 대진
   await P.click('[data-lgsub="res"]');
   for(let k=0;k<6;k++){const s=await P.$('select[data-lgset^="rr"]:not([disabled]):has(option[value=""]:checked)');if(!s)break;await s.selectOption('a');await P.waitForTimeout(250);}await P.waitForTimeout(600);
@@ -109,7 +113,7 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.evaluate(([a])=>window.lgForm([['x','[리그 후원]\n'+a]]),[dc({n:'대기중',c:'결승',b:'피자'})]);await P.waitForTimeout(300);
   await P.click('[data-lgsub="set"]');await P.click('[data-lgact="pub"]');await P.waitForFunction(()=>window.__STORE.has('pub/league'),null,{timeout:8000});
   const pub=await P.evaluate(()=>JSON.parse(window.__STORE.get('pub/league').j));assert.equal(pub.teams.length,4);assert.ok(pub.key);assert.ok(pub.st['가람'].g>0);assert.ok(Object.keys(pub.an).length===4);assert.deepEqual(pub.cm.t1,['한타 집중력이 좋음','바텀 듀오 주목']);
-  assert.ok(!JSON.stringify(pub.ps).includes('memo'));assert.equal(pub.sp.length,3);assert.deepEqual(pub.st['나래'].mm,['피오라','잭스']);assert.equal(pub.st['나래'].cw,'완전 원챔');assert.deepEqual(pub.st['라온'].mm,['오른','세주아니','누누와 윌럼프']);assert.ok(JSON.stringify(pub.an).includes('챔프폭 좁은 멤버: 나래(완전 원챔 · 피오라)'));assert.ok(JSON.stringify(pub.an).includes('밴 추천: 피오라 (나래 완전 원챔)'));assert.ok(JSON.stringify(pub.an).includes('내전 픽 + 풀 주요 챔프 기준'));assert.ok(Object.values(pub.an).every(a=>a.sty&&a.sty.f+a.sty.s+a.sty.t>=98));assert.ok(Object.values(pub.an).some(a=>a.pro.concat(a.con).some(x=>x.includes('운영'))));console.log('   성향',Object.values(pub.an).map(a=>a.sty.m||'혼합').join(','),'|',Object.values(pub.an)[0].vs[Object.keys(Object.values(pub.an)[0].vs)[0]].filter(x=>x.startsWith('운영')).join(''));t('pub/league 저장(전적·분석·코멘트 포함)');
+  assert.ok(!JSON.stringify(pub.ps).includes('memo'));assert.equal(pub.sp.length,3);assert.deepEqual(pub.st['나래'].mm,['피오라','잭스']);assert.equal(pub.st['나래'].cw,'완전 원챔');assert.deepEqual(pub.st['라온'].mm,['오른','세주아니','누누와 윌럼프']);assert.ok(JSON.stringify(pub.an).includes('챔프폭 좁은 멤버: 나래(완전 원챔 · 피오라)'));assert.ok(JSON.stringify(pub.an).includes('밴 추천: 피오라 (나래 완전 원챔)'));assert.ok(JSON.stringify(pub.an).includes('내전 픽 + 풀 주요 챔프 기준'));assert.deepEqual(pub.st['가람'].mm.slice(0,3),['오른','세주아니','누누와 윌럼프']);assert.equal(pub.st['가람'].cw,'준원챔(-15)');assert.ok(Object.values(pub.an).every(a=>a.sty&&a.sty.f+a.sty.s+a.sty.t>=98));assert.ok(Object.values(pub.an).some(a=>a.pro.concat(a.con).some(x=>x.includes('운영'))));console.log('   성향',Object.values(pub.an).map(a=>a.sty.m||'혼합').join(','),'|',Object.values(pub.an)[0].vs[Object.keys(Object.values(pub.an)[0].vs)[0]].filter(x=>x.startsWith('운영')).join(''));t('pub/league 저장(전적·분석·코멘트 포함)');
   // 드래프트
   await P.click('[data-lgsub="team"]');await P.click('[data-lgtm="draft"]');await P.click('[data-lgact="capsauto"]');await P.click('[data-lgact="drstart"]');await P.waitForTimeout(400);
   for(let k=0;k<6;k++){await P.click('[data-lgpick]');await P.waitForTimeout(150);}await P.waitForTimeout(600);
@@ -129,9 +133,9 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await Q.click('[data-t="teams"]');assert.ok((await Q.textContent('[data-p="teams"]')).includes('운영진 코멘트'));assert.ok(await Q.$$eval('.tc',e=>e.length)===4);t('팀·분석·코멘트');
   await Q.click('[data-t="bracket"]');assert.ok(await Q.$$eval('.xt',e=>e.length)===1);assert.ok(await Q.$$eval('.bm',e=>e.length)===3);t('대진표(풀리그 표 + 플레이오프 트리)');
   await Q.click('[data-t="stand"]');assert.ok(await Q.$$eval('.st tbody tr',e=>e.length)===4);t('순위표');
-  await Q.click('[data-t="join"]');await Q.fill('#jn','새얼굴');await Q.fill('#jg','새얼굴#KR3');await Q.selectOption('#jr1','정글');await Q.click('.tg:has([data-av="d"][value="6"])');await Q.click('.tg:has([data-av="h"][value="21"])');await Q.click('#jf button[type=submit]');
+  await Q.click('[data-t="join"]');await Q.fill('#jn','새얼굴');await Q.fill('#jg','새얼굴#KR3');await Q.selectOption('#jr1','정글');await Q.fill('#jc','리신, 바이');await Q.click('.tg:has([data-av="d"][value="6"])');await Q.click('.tg:has([data-av="h"][value="21"])');await Q.click('#jf button[type=submit]');
   await Q.waitForFunction(()=>[...window.__STORE.entries()].some(([k,v])=>k.startsWith('inbox/')&&String(v.c).includes('#L1:')),null,{timeout:5000});
-  const inb=await Q.evaluate(()=>[...window.__STORE.entries()].find(([k,v])=>k.startsWith('inbox/'))[1].c);assert.ok(inb.includes('[리그 신청]'));{const o=JSON.parse(Buffer.from(inb.split('#L1:')[1].replace(/-/g,'+').replace(/_/g,'/'),'base64').toString());assert.deepEqual([o.dy,o.hr],[[6],[21]]);}t('공개 신청 → inbox #L1');
+  const inb=await Q.evaluate(()=>[...window.__STORE.entries()].find(([k,v])=>k.startsWith('inbox/'))[1].c);assert.ok(inb.includes('[리그 신청]'));{const o=JSON.parse(Buffer.from(inb.split('#L1:')[1].replace(/-/g,'+').replace(/_/g,'/'),'base64').toString());assert.deepEqual([o.dy,o.hr,o.ch],[[6],[21],'리신, 바이']);}t('공개 신청 → inbox #L1');
   await Q.click('[data-t="sp"]');const spt=await Q.textContent('[data-p="sp"]');assert.ok(spt.includes('치킨 5마리')&&spt.includes('피자')&&!spt.includes('광고'));
   assert.equal(await Q.$$eval('[data-p="sp"] .card:nth-child(1) .nxi',e=>e.length),2);assert.equal(await Q.$$eval('[data-p="sp"] .card:nth-child(2) .nxi',e=>e.length),1);
   await Q.fill('#spn','새후원');await Q.fill('#spc','전원');await Q.fill('#spb','음료');await Q.click('#spf button[type=submit]');

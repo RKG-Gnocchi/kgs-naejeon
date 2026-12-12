@@ -154,7 +154,7 @@ function drawJoin(){const ps=D.ps||[],sent=(()=>{try{return localStorage.getItem
   $('[data-p="join"]').innerHTML='<div class="card"><h2>리그 참가 신청</h2><form class="form" id="jf" novalidate>'+
     '<label>이름(내전 닉네임)<input id="jn" maxlength="20" autocomplete="nickname" required></label><label>라이엇 ID<input id="jg" maxlength="40" placeholder="이름#태그" required></label>'+
     '<label>주 라인'+opt('jr1','고르기')+'</label><label>부 라인'+opt('jr2','없음')+'</label>'+
-    '<label>티어 (선택)<input id="jt" maxlength="20" placeholder="예: 다이아2, 마스터 300"></label>'+avPick()+'<label class="full">메모 (선택)<textarea id="jm" maxlength="80" placeholder="하고 싶은 말"></textarea></label>'+
+    '<label>티어 (선택)<input id="jt" maxlength="20" placeholder="예: 다이아2, 마스터 300"></label><label>주요 챔피언 (선택)<input id="jc" maxlength="80" placeholder="예: 아리, 오리아나, 신드라"></label>'+avPick()+'<label class="full">메모 (선택)<textarea id="jm" maxlength="80" placeholder="하고 싶은 말"></textarea></label>'+
     '<div class="act"><button type="submit" class="btn dark">신청 보내기</button><span class="msg'+(sent?' ok':'')+'" id="jmsg" role="status">'+(sent?E(sent)+' 이름으로 신청을 보냈어요. 바꾸려면 다시 보내면 돼요.':'')+'</span></div></form></div>'+list;}
 function avPick(){const A=LG.AV,ch=(k,v,l)=>'<label class="tg"><input type="checkbox" data-av="'+k+'" value="'+v+'"><span>'+l+'</span></label>';
   return '<div class="full avp"><span class="avl">가능한 요일 <small>(여러 개 · 안 고르면 상관없음)</small></span><div class="tgs">'+A.D.map(([v,l])=>ch('d',v,l)).join('')+'</div>'+
@@ -162,7 +162,7 @@ function avPick(){const A=LG.AV,ch=(k,v,l)=>'<label class="tg"><input type="chec
 function submit(e){e.preventDefault();const v=id=>String(($('#'+id)||{}).value||'').trim(),msg=$('#jmsg'),bad=t=>{msg.textContent=t;msg.className='msg bad';};
   const n=v('jn').slice(0,20),g=v('jg').replace(/\s*#\s*/,'#').slice(0,40),r1=v('jr1'),r2=v('jr2'),t=v('jt').slice(0,20),memo=v('jm').slice(0,80);
   if(!n)return bad('이름을 적어 주세요.');if(!/^[^#]+#[^#]+$/.test(g))return bad('라이엇 ID는 “이름#태그” 형식으로 적어 주세요.');if(!r1)return bad('주 라인을 골라 주세요.');
-  const txt='[리그 신청] '+(D.name||'')+' · '+n+'\n#L1:'+b64e({v:1,lg:D.id,n,g,t,r1,r2:r2!==r1?r2:'',memo,dy:[...document.querySelectorAll('[data-av="d"]:checked')].map(x=>+x.value),hr:[...document.querySelectorAll('[data-av="h"]:checked')].map(x=>+x.value),at:Date.now()});
+  const txt='[리그 신청] '+(D.name||'')+' · '+n+'\n#L1:'+b64e({v:1,lg:D.id,n,g,t,r1,r2:r2!==r1?r2:'',memo,ch:v('jc').slice(0,80),dy:[...document.querySelectorAll('[data-av="d"]:checked')].map(x=>+x.value),hr:[...document.querySelectorAll('[data-av="h"]:checked')].map(x=>+x.value),at:Date.now()});
   const a=document.createElement('a');a.href=INBOX+'?d='+encodeURIComponent(txt);a.hidden=true;document.body.appendChild(a);
   const onOk=()=>{try{localStorage.setItem('lg-sent-'+D.id,n);}catch(_){}msg.textContent='신청을 보냈어요! 운영진 확인 뒤 참가자 목록에 나와요.';msg.className='msg ok';};
   window.addEventListener('fb-inbox',onOk,{once:true});a.click();a.remove();}

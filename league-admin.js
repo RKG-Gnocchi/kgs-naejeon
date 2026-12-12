@@ -75,13 +75,19 @@ const STV={tf:'상대는 교전형 — 초반 소규모 싸움은 받아 주지 
 /* 참가자 풀 "주요 챔프"(운영진이 넣거나 라이엇 가져오기로 채운 칸) 읽기: "아리 30판 55%, 오리아나 12판" / "아리, 리신" 모두 */
 const CHAL={'누누':'누누와 윌럼프','트페':'트위스티드 페이트','문도':'문도 박사','자르반':'자르반 4세','미포':'미스 포츈','마이':'마스터 이','아우솔':'아우렐리온 솔','레나타':'레나타 글라스크','블츠':'블리츠크랭크','하딩':'하이머딩거','케틀':'케이틀린','이즈':'이즈리얼','트타':'트리스타나','트런':'트런들','신짜':'신 짜오','카정':'카직스','갱플':'갱플랭크','말파':'말파이트','오리':'오리아나','블라디':'블라디미르','벨베':'벨베스','탐켄치':'탐 켄치','쓰레':'쓰레쉬','모데':'모데카이저','헤카':'헤카림'};
 const CHN=Object.keys(STY).map(c=>[c.replace(/\s/g,''),c]).sort((a,b)=>b[0].length-a[0].length),CHA=Object.entries(CHAL).sort((a,b)=>b[0].length-a[0].length);
-function mainChamps(n){const p=poolOf(n);if(!p||!p.m)return [];const out=[];
-  String(p.m).split(/[,·|\/\n;]+/).forEach(it=>{const t=it.trim(),z=t.replace(/\s/g,'');if(!z)return;let c=(CHN.find(([k])=>z.startsWith(k))||[])[1];if(!c){const a=CHA.find(([k])=>z.startsWith(k));if(a)c=a[1];}
-    if(!c||out.some(o=>o[0]===c))return;const m=t.match(/(\d+)\s*판/);out.push([c,m?+m[1]:0]);});
+/* 챔피언 글 읽기 → [[챔피언, 판수(없으면 0)]], 못 알아본 이름 */
+function parseChamps(txt){const out=[],bad=[];
+  String(txt||'').split(/[,·|\/\n;]+/).forEach(it=>{const t=it.trim(),z=t.replace(/\s/g,'').replace(/\d+판.*$|\d+%.*$/,'');if(!z)return;let c=(CHN.find(([k])=>z.startsWith(k))||[])[1];if(!c){const a=CHA.find(([k])=>z.startsWith(k));if(a)c=a[1];}
+    if(!c){bad.push(t);return;}if(out.some(o=>o[0]===c))return;const m=t.match(/(\d+)\s*판/);out.push([c,m?+m[1]:0]);});
+  return {out,bad};}
+/* 주요 챔프: 리그전에서 운영진이 넣은 챔프폭(L.ps[].ch) 먼저 + 참가자 풀 "주요 챔프" */
+function mainChamps(n){const s=L.ps.find(x=>x.n===n),p=poolOf(n),out=[];
+  ((s&&s.ch)||[]).forEach(c=>{if(STY[c]&&!out.some(o=>o[0]===c))out.push([c,0]);});
+  if(p&&p.m)parseChamps(p.m).out.forEach(o=>{if(!out.some(x=>x[0]===o[0]))out.push(o);});
   const allK=out.every(o=>o[1]>0);out.forEach(o=>{if(!allK)o[1]=1;}); /* 판수가 다 있으면 판수 비중, 아니면 똑같이 */
-  return out.slice(0,5);}
+  return out.slice(0,6);}
 const NARROW=['완전 원챔','준원챔(-15)','준원챔(-10)'];
-const widthOf=n=>{const p=poolOf(n);if(!p)return '';try{return cw(p)||'';}catch(_){return p.c||'';}};
+const widthOf=n=>{const s=L.ps.find(x=>x.n===n);if(s&&s.cw)return s.cw;const p=poolOf(n);if(!p)return '';try{return cw(p)||'';}catch(_){return p.c||'';}};
 /* 팀 운영 성향: 멤버마다 (내전 픽 판수 비중) 과 (풀의 주요 챔프) 를 반씩 섞어 1표씩 → 팀 합계 */
 function styleOf(mem){const v={f:0,s:0,t:0},by={f:{},s:{},t:{}};let nm=0,n1=0,n2=0;
   mem.forEach(m=>{const srcs=[(stat(m).cp||[]).map(x=>[x[0],x[1]]),mainChamps(m)].map(a=>a.filter(([c])=>STY[c])),has=srcs.filter(a=>a.length);if(!has.length)return;nm++;if(srcs[0].length)n1++;if(srcs[1].length)n2++;
@@ -162,7 +168,7 @@ function lgForm(vals){const g=G();if(!g||!g.DB||!g.CAN||!READY||!L)return;let ad
       const t=(typeof sheetT==='function'&&sheetT(x&&x[0]))||+o.at||0,gid=String(o.g||'').replace(/\s*#\s*/,'#').slice(0,40);
       const pp=gid&&g.pool.find(p=>p&&p.g&&nidL(p.g)===nidL(gid)),n=String((pp&&pp.n)||o.n).trim().slice(0,20),key=nidL(gid)||nidL(n);
       if(L.rm[key]&&+L.rm[key]>=t)return;
-      const d={n,g:gid,dy:LG.AV.clean(o.dy,LG.AV.D),hr:LG.AV.clean(o.hr,LG.AV.H),t:String(o.t||'').slice(0,20),r1:LANES.includes(o.r1)?o.r1:'',r2:LANES.includes(o.r2)&&o.r2!==o.r1?o.r2:'',memo:String(o.memo||'').slice(0,80),src:'sg',at:t,k:key};
+      const d={n,g:gid,ch:parseChamps(o.ch).out.map(x=>x[0]).slice(0,8),dy:LG.AV.clean(o.dy,LG.AV.D),hr:LG.AV.clean(o.hr,LG.AV.H),t:String(o.t||'').slice(0,20),r1:LANES.includes(o.r1)?o.r1:'',r2:LANES.includes(o.r2)&&o.r2!==o.r1?o.r2:'',memo:String(o.memo||'').slice(0,80),src:'sg',at:t,k:key};
       const ex=L.ps.find(p=>(p.k||nidL(p.g)||nidL(p.n))===key||p.n===n);
       if(ex){if((+ex.at||0)<t&&ex.src==='sg'){Object.assign(ex,d);up++;}return;}
       if(!L.open)return;L.ps.push(d);add++;});});
@@ -315,7 +321,13 @@ function vSet(){const o=LG.opts(L),f=o.fmt,n=L.teams.length,B=[[1,'단판'],[3,'
     (G().OWNER?'<div class="lg-row"><button type="button" class="go" data-lgact="pub">지금 갱신</button><span id="lgpub" style="font-size:13px;color:var(--muted)">'+E(pubMsg)+'</span></div>':'<p style="font-size:13px;color:var(--muted);margin:0">공개 사이트 갱신은 주인 화면이 열려 있을 때 자동으로 됩니다.</p>')+
     '<div class="lg-row" style="margin-top:12px"><button type="button" data-lgact="newlg">새 리그 시작…</button><span style="font-size:12.5px;color:var(--muted)">지금 리그는 league/arc-'+E(L.id)+' 로 보관하고 빈 리그를 엽니다.</span></div></div>';}
 function lnTxt(p){return [p.r1,p.r2].filter(Boolean).join('·');}
-let AVED='';
+let AVED='',CHED='';
+const CWS=['일반','장인/2챔','준원챔(-10)','준원챔(-15)','완전 원챔'];
+function chCell(p){const mc=mainChamps(p.n).map(x=>x[0]),w=widthOf(p.n);
+  if(CHED!==p.n)return '<span style="font-size:12.5px">'+(w?'<b>'+E(w)+'</b>'+(p.cw?'':' <small style="color:var(--muted)">(풀)</small>')+'<br>':'')+(mc.length?E(mc.join(', ')):'<span style="color:var(--muted)">미입력</span>')+'</span> <button type="button" class="sm" data-lgched="'+E(p.n)+'">수정</button>';
+  return '<div style="min-width:240px;display:flex;flex-direction:column;gap:4px"><input data-lgchin value="'+E((p.ch||[]).join(', '))+'" placeholder="챔피언, 쉼표로 (예: 아리, 오리아나)" style="width:100%">'+
+    '<select data-lgcwin style="width:auto"><option value="">챔프폭: 풀 값 따름'+(poolOf(p.n)?' ('+E((()=>{try{return cw(poolOf(p.n));}catch(_){return '';}})())+')':'')+'</option>'+CWS.map(x=>'<option'+(p.cw===x?' selected':'')+'>'+E(x)+'</option>').join('')+'</select>'+
+    '<span style="font-size:11.5px;color:var(--muted)">풀 주요 챔프: '+E((poolOf(p.n)||{}).m||'-')+'</span><span><button type="button" class="sm go" data-lgchok="'+E(p.n)+'">저장</button> <button type="button" class="sm" data-lgched="">취소</button></span></div>';}
 function avCell(p){const A=LG.AV;if(AVED!==p.n)return '<span style="font-size:12.5px'+(p.dy||p.hr?'':';color:var(--muted)')+'">'+E(p.dy||p.hr?A.txt(p.dy,p.hr):'미입력')+'</span> <button type="button" class="sm" data-lgaved="'+E(p.n)+'">수정</button>';
   const dy=A.clean(p.dy,A.D),hr=A.clean(p.hr,A.H),cb=(k,v,l,on)=>'<label style="font-size:12px;white-space:nowrap;margin-right:4px"><input type="checkbox" data-lgav="'+k+'" value="'+v+'"'+(on?' checked':'')+' style="width:auto"> '+l+'</label>';
   return '<div style="min-width:260px">'+A.D.map(([v,l])=>cb('d',v,l,dy.includes(v))).join('')+'<br>'+A.H.map(([v,l])=>cb('h',v,l,hr.includes(v))).join('')+'<br><button type="button" class="sm go" data-lgavok="'+E(p.n)+'">저장</button> <button type="button" class="sm" data-lgaved="">취소</button></div>';}
@@ -326,12 +338,12 @@ function avGrid(){const A=LG.AV,ps=L.ps;if(!ps.length)return '';const n0=ps.filt
     A.D.map(([d,dl])=>'<tr><th>'+dl+'</th>'+A.H.map(([h])=>{const c=cnt(d,h),r=mx?c/mx:0;return '<td class="n" style="text-align:center;background:color-mix(in oklab,var(--accent) '+Math.round(r*55)+'%,transparent);'+(r>=.8?'font-weight:800':'')+'">'+c+'</td>';}).join('')+'</tr>').join('')+'</tbody></table></div></div>';}
 function vPs(){const A=assigned(),names=new Set(L.ps.map(p=>p.n));const pl=G().pool.map(p=>String(p.n||'').trim()).filter(n=>n&&!names.has(n)).sort((a,b)=>a.localeCompare(b,'ko'));
   const rows=L.ps.slice().sort((a,b)=>(+a.at||0)-(+b.at||0)).map((p,i)=>{const s=stat(p.n),t=L.teams.find(x=>x.id===A.get(p.n));
-    return '<tr><td class="n">'+(i+1)+'</td><td><b>'+E(p.n)+'</b>'+(p.src==='sg'?'<span class="lg-tag">신청</span>':p.src==='pool'?'<span class="lg-tag p">풀</span>':'<span class="lg-tag c">직접</span>')+(s.inPool?'':'<span class="lg-tag c" title="참가자 풀에 없는 이름이라 내전 기록을 못 찾아요">풀에 없음</span>')+'</td><td>'+E(p.g||'')+'</td><td>'+E(lnTxt(p)||s.r.replace(/\|/g,'·'))+'</td><td>'+E(s.t||'')+'</td><td class="n">'+s.g+'판 '+(s.g?Math.round(s.w/s.g*100)+'%':'')+'</td><td class="n">'+(s.cs!=null?s.cs:'-')+'</td><td>'+avCell(p)+'</td><td>'+E(p.memo||'')+'</td><td>'+(t?E(t.name):'')+'</td><td><button type="button" class="sm" data-lgdel="'+E(p.n)+'">빼기</button></td></tr>';}).join('');
+    return '<tr><td class="n">'+(i+1)+'</td><td><b>'+E(p.n)+'</b>'+(p.src==='sg'?'<span class="lg-tag">신청</span>':p.src==='pool'?'<span class="lg-tag p">풀</span>':'<span class="lg-tag c">직접</span>')+(s.inPool?'':'<span class="lg-tag c" title="참가자 풀에 없는 이름이라 내전 기록을 못 찾아요">풀에 없음</span>')+'</td><td>'+E(p.g||'')+'</td><td>'+E(lnTxt(p)||s.r.replace(/\|/g,'·'))+'</td><td>'+E(s.t||'')+'</td><td class="n">'+s.g+'판 '+(s.g?Math.round(s.w/s.g*100)+'%':'')+'</td><td class="n">'+(s.cs!=null?s.cs:'-')+'</td><td>'+chCell(p)+'</td><td>'+avCell(p)+'</td><td>'+E(p.memo||'')+'</td><td>'+(t?E(t.name):'')+'</td><td><button type="button" class="sm" data-lgdel="'+E(p.n)+'">빼기</button></td></tr>';}).join('');
   return '<div class="lg-card"><h3>참가자 풀에서 추가</h3><div class="lg-row"><input list="lgpl" id="lgpln" placeholder="이름 검색" style="min-width:200px"><datalist id="lgpl">'+pl.map(n=>'<option value="'+E(n)+'">').join('')+'</datalist><button type="button" class="go" data-lgact="addpool">추가</button>'+
     '<span style="font-size:12.5px;color:var(--muted)">쉼표로 여러 명을 한 번에 넣을 수 있어요.</span></div>'+
     '<h3 style="margin-top:14px">직접 추가 (풀에 없는 사람)</h3><div class="lg-row"><input id="lgan" placeholder="이름" maxlength="20" style="width:120px"><input id="lgag" placeholder="라이엇 ID (이름#태그)" maxlength="40" style="width:180px"><input id="lgat" placeholder="티어 (예: 다이아2)" maxlength="20" style="width:130px">'+
     '<select id="lgar1"><option value="">주 라인</option>'+LANES.map(x=>'<option>'+x+'</option>').join('')+'</select><select id="lgar2"><option value="">부 라인</option>'+LANES.map(x=>'<option>'+x+'</option>').join('')+'</select><button type="button" data-lgact="addman">추가</button></div></div>'+
-    '<div class="lg-card"><h3>참가자 '+L.ps.length+'명 <small style="font-weight:400;color:var(--muted);font-size:12.5px">공개 리그 사이트 신청('+(L.open?'받는 중':'마감')+')은 접수함을 읽을 때 자동으로 들어옵니다</small></h3><div class="lg-scroll"><table class="lg-t"><thead><tr><th>#</th><th>이름</th><th>라이엇 ID</th><th>라인</th><th>티어</th><th>내전</th><th>점수</th><th>가능 시간</th><th>메모</th><th>팀</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="11" style="color:var(--muted)">아직 참가자가 없어요.</td></tr>')+'</tbody></table></div></div>';}
+    '<div class="lg-card"><h3>참가자 '+L.ps.length+'명 <small style="font-weight:400;color:var(--muted);font-size:12.5px">공개 리그 사이트 신청('+(L.open?'받는 중':'마감')+')은 접수함을 읽을 때 자동으로 들어옵니다</small></h3><div class="lg-scroll"><table class="lg-t"><thead><tr><th>#</th><th>이름</th><th>라이엇 ID</th><th>라인</th><th>티어</th><th>내전</th><th>점수</th><th>챔프폭</th><th>가능 시간</th><th>메모</th><th>팀</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="12" style="color:var(--muted)">아직 참가자가 없어요.</td></tr>')+'</tbody></table></div></div>';}
 function memRow(t,n,canX){const s=stat(n),po=posOf(t),Li=po[n],lc=Li!=null?laneCost(n,Li,false):null;return '<div class="lg-mem"><select data-lgpos="'+E(t.id)+'|'+E(n)+'" title="맡을 라인" style="width:auto;padding:2px 4px;font-size:12px"><option value="">'+(Li==null?'라인?':'후보')+'</option>'+KO5.map((x,i)=>'<option value="'+i+'"'+(Li===i?' selected':'')+'>'+x+'</option>').join('')+'</select><b>'+E(n)+'</b>'+(lc===0?'<span class="lg-tag p">주</span>':lc!=null&&lc<4?'<span class="lg-tag">부</span>':lc!=null?'<span class="lg-tag c">오프</span>':'')+(t.cap===n?'<span class="lg-tag c">팀장</span>':'')+'<small>'+E((s.r||'').replace(/\|/g,'·'))+' · '+E(s.t||'-')+' · '+(s.cs!=null?s.cs:'-')+'</small>'+
   (canX?'<button type="button" data-lgx="'+E(t.id)+'|'+E(n)+'" title="팀에서 빼기">×</button>':'')+'</div>';}
 function teamAvg(t){const po=posOf(t),ks=Object.keys(po);if(ks.length){const v=ks.map(n=>{const x=stat(n).ls[po[n]];return x!=null?x:val(n);});return R1(v.reduce((a,b)=>a+b,0)/v.length);}const v=t.m.map(val).sort((a,b)=>b-a).slice(0,5);return v.length?R1(v.reduce((a,b)=>a+b,0)/v.length):'-';}
@@ -437,6 +449,10 @@ function bind(){const root=$('lgroot');
     if(d.lgup!==undefined||d.lgdn!==undefined){const i=+(d.lgup!==undefined?d.lgup:d.lgdn),j=d.lgup!==undefined?i-1:i+1;if(j<0||j>=L.teams.length)return;change(()=>{const a=L.teams;[a[i],a[j]]=[a[j],a[i]];});return;}
     if(d.lgschx){change(()=>{delete L.sch[d.lgschx];});return;}
     if(d.lgrx){if(!confirm('이 경기 결과를 지울까요?'))return;change(()=>{delete L.res[d.lgrx];});return;}
+    if(d.lgched!==undefined){CHED=d.lgched;draw(true);if(CHED){const i=root.querySelector('[data-lgchin]');if(i)i.focus();}return;}
+    if(d.lgchok){const n=d.lgchok,cell=b.closest('td'),r=parseChamps(cell.querySelector('[data-lgchin]').value),w=cell.querySelector('[data-lgcwin]').value;CHED='';
+      change(()=>{const p=L.ps.find(x=>x.n===n);if(p){p.ch=r.out.map(x=>x[0]).slice(0,8);p.cw=CWS.includes(w)?w:'';}});
+      say(n+' 님 챔프폭을 저장했어요'+(r.bad.length?' (못 알아본 이름: '+r.bad.join(', ')+')':'')+'.',!!r.bad.length);return;}
     if(d.lgaved!==undefined){AVED=d.lgaved;draw(true);return;}
     if(d.lgavok){const n=d.lgavok,row=b.closest('td'),pick=k=>[...row.querySelectorAll('[data-lgav="'+k+'"]:checked')].map(x=>+x.value);const dy=pick('d'),hr=pick('h');AVED='';
       change(()=>{const p=L.ps.find(x=>x.n===n);if(p){p.dy=dy;p.hr=hr;}});return;}
