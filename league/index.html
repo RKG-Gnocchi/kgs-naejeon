@@ -154,6 +154,10 @@ section[data-p][hidden]{display:none}
 .form label.full{grid-column:1/-1}
 .form input,.form select,.form textarea{font-size:15px;padding:10px 12px;border:1px solid var(--line2);background:var(--bg);color:var(--text);border-radius:0;width:100%}
 .form textarea{min-height:72px;resize:vertical}
+.avp{display:flex;flex-direction:column;gap:6px}.avl{font-size:13px;color:var(--mute)}.avl small{font-size:12px}
+.tgs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.tg{position:relative;cursor:pointer}.tg input{position:absolute;opacity:0;width:1px;height:1px}
+.tg span{display:inline-block;min-width:44px;text-align:center;font-size:14px;padding:8px 12px;border:1px solid var(--line2);background:var(--bg);color:var(--text)}
+.tg input:checked+span{background:var(--sub);border-color:var(--sub);color:#fff;font-weight:700}.tg input:focus-visible+span{outline:2px solid var(--sub);outline-offset:2px}
 .form .act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .msg{font-size:14px;color:var(--mute)}.msg.bad{color:var(--red)}.msg.ok{color:var(--ok);font-weight:700}
 .pl{display:flex;flex-wrap:wrap;gap:6px}.pl span{font-size:13.5px;padding:5px 10px;border:1px solid var(--line);background:var(--panel)}.pl small{color:var(--mute);margin-left:4px}

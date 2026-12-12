@@ -190,5 +190,11 @@ function summary(L){const o=opts(L),n=(L.teams||[]).length,f=FMT[o.fmt]||FMT.rr1
   if(rrish)out.push('동점 처리: '+o.tb.map(x=>TBN[x]).join(' → ')+(o.tb.includes('lot')?'':' → 시드'));
   return out;}
 
-root.LG={FMT,TBN,DEF,opts,resolve,summary,seedOrder,rrPairs,swissPair,need};
+/* 신청 가능 요일·시간대(한국 시간). dy: 요일(0=일…6=토), hr: 시작 시각(시). 비어 있으면 '상관없음' */
+const AV={D:[[1,'월'],[2,'화'],[3,'수'],[4,'목'],[5,'금'],[6,'토'],[0,'일']],H:[[18,'18시'],[19,'19시'],[20,'20시'],[21,'21시'],[22,'22시'],[23,'23시']]};
+AV.clean=(a,ok)=>[...new Set((Array.isArray(a)?a:String(a==null?'':a).split('|')).filter(x=>x!==''&&x!=null).map(Number).filter(x=>ok.some(o=>o[0]===x)))];
+AV.txt=(dy,hr)=>{const d=AV.clean(dy,AV.D),h=AV.clean(hr,AV.H);return (d.length&&d.length<7?AV.D.filter(o=>d.includes(o[0])).map(o=>o[1]).join(''):'요일 무관')+' · '+(h.length&&h.length<AV.H.length?h.sort((a,b)=>a-b).map(x=>x+'시').join('·'):'시간 무관');};
+/* ms(시각)에 가능한가: 요일과 시작 시각이 맞으면(시간대는 그 시각이 속한 한 시간) */
+AV.ok=(p,ms)=>{const d=new Date(+ms+9*36e5),dy=AV.clean(p&&p.dy,AV.D),hr=AV.clean(p&&p.hr,AV.H);return (!dy.length||dy.includes(d.getUTCDay()))&&(!hr.length||hr.includes(d.getUTCHours()));};
+root.LG={AV,FMT,TBN,DEF,opts,resolve,summary,seedOrder,rrPairs,swissPair,need};
 })(typeof window!=='undefined'?window:globalThis);

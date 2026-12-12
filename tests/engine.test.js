@@ -62,3 +62,7 @@ for(const n of [4,5,7,8,12])t('swiss '+n,()=>{const L=mk(n,{fmt:'swiss',swr:3,bo
   assert.equal(R.byId.sf.A,R.st.sw.rows[0].id);assert.ok(R.champ);});
 t('summary',()=>{const s=LG.summary(mk(5,{fmt:'rr3'}));assert.ok(s.join('\n').includes('2:1 승 2점'));});
 console.log('\n모두 통과:',ok);
+// 가능 요일·시간
+{const A=LG.AV;assert.deepEqual(A.clean(undefined,A.D),[]);assert.deepEqual(A.clean('',A.D),[]);assert.deepEqual(A.clean([6,0,9],A.D),[6,0]);assert.deepEqual(A.clean('21|22',A.H),[21,22]);
+ const sat21=Date.UTC(2026,11,19,12,0);/* 토 21시 KST */assert.ok(A.ok({dy:[6],hr:[21]},sat21));assert.ok(!A.ok({dy:[0]},sat21));assert.ok(!A.ok({hr:[22]},sat21));assert.ok(A.ok({},sat21));
+ assert.equal(A.txt([6,0],[]),'토일 · 시간 무관');console.log('ok 가능 시간');}
