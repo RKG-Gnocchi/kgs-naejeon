@@ -249,7 +249,7 @@ const tierTxt=s=>{const o=tierOf(s);return o.t+(o.d?' '+o.d:'');};
 let seed=20261201;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const COLORS=['#23272e','#4a90e2','#d9a21a','#7a4fd0','#e8336d','#1aa3b8','#ff7a1a','#8a6d3b','#9aa0a8','#2f5fd0'];
 /* 서버(Google Apps Script 웹 앱) 주소. 비워 두면 가짜 데이터 미리보기 */
-const API='https://script.google.com/macros/s/AKfycbzin5X9C0Tqx_1nK6n55L2BDfXg3-0J2qQ1PzePg-VZ3JLPXMN78RXXI5uzKMMrk2YpbA/exec';
+const API='https://script.google.com/macros/s/AKfycbyRDmFayhWW0I-oNYTgC4cNzNADDxasAUgfnHNT5iJcZkIkI0PXhhpeMZ5MoPnKXD48IA/exec';
 const DAY=864e5,NOW0=Date.now();let START=new Date('2026-12-01T00:00:00+09:00').getTime(),END=START+14*DAY;
 let RULE={title:'12월 솔랭 내기',from:START,to:END,min:10,stake:'꼴찌가 다음 내전 피자',note:API?'':'기간 안에 최소 판 수를 채운 사람만 순위에 들어가요.\n탈주·닷지로 잃은 LP도 그대로 계산해요.\n부캐 금지, 등록한 본계정으로만 해요.'};
 const P0=[['유틸접습니다','CCTV#KR1',1650,.53],['눅눅이형','눅눅#KR2',2120,.47],['도박사','올인#777',1380,.56],['말파장인','배왜채램#KR1',1890,.51],['스틸의신','바론스틸#KR1',2460,.5],['무패행진','연승#KR3',980,.58],['티어파괴자','다이아가자#KR1',2240,.45],['불사신','0데스#KR1',1510,.5]];
