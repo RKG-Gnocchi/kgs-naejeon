@@ -86,20 +86,23 @@ function gcal(m){const q=new URLSearchParams({action:'TEMPLATE',text:title(m),da
 
 /* ---------- 팀 ---------- */
 function fm(f){return f?'<span class="fm" title="최근 '+f.length+'판 (왼쪽이 오래된 판)">'+f.split('').map(c=>'<b class="'+c+'">'+(c==='W'?'승':'패')+'</b>').join('')+'</span>':'';}
+/* 멤버 한 사람 = 한 줄: 라인·이름 | 선호 라인·티어 | 점수 | 내전 | 라인 점수 | 챔피언 | 최근 폼 (좁은 화면은 접어서) */
 function memHtml(t,n){const s=(D.st&&D.st[n])||{},ls=s.ls||[],mx=Math.max(...ls.filter(v=>v!=null),-1e9),ps=(D.ps||[]).find(p=>p.n===n)||{};
   const lanes=[ps.r1,ps.r2].filter(Boolean).join('·')||String(s.r||'').replace(/\|/g,'·');
-  return '<div class="mr"><div class="nm">'+(t.pos&&t.pos[n]!=null?'<span class="chip t">'+KO5[t.pos[n]]+'</span>':t.pos&&Object.keys(t.pos).length?'<span class="chip">후보</span>':'')+'<b>'+E(n)+'</b>'+(t.cap===n?'<span class="chip cap">팀장</span>':'')+'</div>'+
-    '<div class="ln">'+E(lanes||'-')+'<small>'+E(s.t||ps.t||'티어 미입력')+'</small></div>'+
-    '<div class="scv">'+(s.cs!=null?s.cs:'-')+'<small>내전 점수</small></div>'+
-    '<div class="ex"><span>내전 <i>'+(s.g||0)+'판'+(s.g?' '+s.w+'승 '+s.l+'패 · '+Math.round(s.w/s.g*100)+'%':'')+'</i></span>'+(s.g?'<span>성적 보정 <i>'+(s.s>0?'+':'')+s.s+'</i></span>':'')+
-    (ls.some(v=>v!=null)?'<span>라인 점수 <span class="lsc">'+ls.map((v,i)=>'<span class="'+(v===mx?'top':'')+'" title="'+KO5[i]+'">'+KO5[i][0]+(v!=null?' '+Math.round(v):'')+'</span>').join('')+'</span></span>':'')+
-    ((s.mm||[]).length?'<span>주요 챔프 <i>'+s.mm.map(E).join(', ')+'</i>'+(s.cw&&s.cw!=='일반'?' · '+E(s.cw):'')+'</span>':'')+((s.mc||[]).length?'<span>내전 모스트 <i>'+s.mc.map(c=>E(c[0])+' '+c[1]+'판 '+Math.round(c[2]/c[1]*100)+'%').join(', ')+'</i></span>':'')+
-    (s.f?'<span>최근 폼 '+fm(s.f)+'</span>':'')+'</div></div>';}
+  const mm=(s.mm||[]).join(', '),mc=(s.mc||[]).map(c=>c[0]+' '+c[1]+'판').join(', '),champ=(mm?'주요 '+mm:'')+(s.cw&&s.cw!=='일반'?' ('+s.cw+')':'')+(mc?(mm?' · ':'')+'내전 '+mc:'');
+  return '<div class="mr"><div class="nm">'+(t.pos&&t.pos[n]!=null?'<span class="chip t">'+KO5[t.pos[n]]+'</span>':t.pos&&Object.keys(t.pos).length?'<span class="chip">후보</span>':'')+'<b title="'+E(n)+'">'+E(n)+'</b>'+(t.cap===n?'<span class="chip cap">팀장</span>':'')+'</div>'+
+    '<div class="ln">'+E(lanes||'-')+' <small>'+E(s.t||ps.t||'티어 미입력')+'</small></div>'+
+    '<div class="scv" title="내전 점수">'+(s.cs!=null?s.cs:'-')+'</div>'+
+    '<div class="gw">'+(s.g?s.g+'판 '+Math.round(s.w/s.g*100)+'%':'0판')+(s.g?' <small>'+(s.s>0?'+':'')+s.s+'</small>':'')+'</div>'+
+    '<div class="lsw">'+(ls.some(v=>v!=null)?'<span class="lsc">'+ls.map((v,i)=>'<span class="'+(v===mx?'top':'')+'" title="'+KO5[i]+' 라인 점수">'+KO5[i][0]+(v!=null?' '+Math.round(v):'')+'</span>').join('')+'</span>':'')+'</div>'+
+    '<div class="chm" title="'+E(champ)+'">'+E(champ||'-')+'</div>'+
+    '<div class="fw">'+(s.f?fm(s.f):'')+'</div></div>';}
+const memHead='<div class="mr mh"><div>라인 · 이름</div><div>선호 라인 · 티어</div><div class="scv">점수</div><div>내전 (판·승률·보정)</div><div>라인 점수</div><div>챔피언</div><div>최근 폼</div></div>';
 function drawTeams(){const TM=D.teams.filter(t=>t.m.length);
   if(!TM.length){$('[data-p="teams"]').innerHTML='<div class="emp">아직 팀이 구성되지 않았어요.</div>';return;}
   $('[data-p="teams"]').innerHTML='<div class="teams">'+D.teams.map((t,i)=>{if(!t.m.length)return '';const a=(D.an||{})[t.id],cm=(D.cm||{})[t.id]||[];
     return '<article class="tc"><div class="tch"><div><span class="lbl">'+(i+1)+'시드</span><h2>'+E(t.name)+'</h2></div><div class="r">'+(a&&a.avg!=null?'<b>'+a.avg+'</b>예상 라인업 평균 · 전력 '+a.rk+'위':'')+'</div></div>'+
-      '<div class="mem">'+t.m.map(n=>memHtml(t,n)).join('')+'</div>'+
+      '<div class="mem">'+memHead+t.m.map(n=>memHtml(t,n)).join('')+'</div>'+
       (a?'<div class="an">'+(a.sty?'<div><h4>운영 성향</h4><div class="sty"><span class="bar">'+['t','f','s'].map(k=>'<i class="'+k+'" style="width:'+a.sty[k]+'%"></i>').join('')+'</span><b>'+(a.sty.m?{t:'한타',f:'교전',s:'사이드'}[a.sty.m]+' 중심':'혼합형')+'</b></div><div class="styl"><span><i class="t"></i>한타 '+a.sty.t+'%</span><span><i class="f"></i>교전 '+a.sty.f+'%</span><span><i class="s"></i>사이드 '+a.sty.s+'%</span></div></div>':'')+'<div><h4>예상 라인업</h4><div class="lu">'+a.lu.map((x,k)=>'<span>'+KO5[k]+' <b>'+E(x[0]||'-')+'</b></span>').join('')+'</div></div>'+
         (a.pro.length?'<div><h4>장점</h4><ul class="pro">'+a.pro.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+
         (a.con.length?'<div><h4>단점</h4><ul class="con">'+a.con.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+
