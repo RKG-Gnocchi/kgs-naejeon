@@ -130,7 +130,10 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   const [dlf]=await Promise.all([Q.waitForEvent('download'),Q.click('[data-ics="all"]')]);const icsTxt=fs.readFileSync(await dlf.path(),'utf8');
   assert.ok(icsTxt.startsWith('BEGIN:VCALENDAR'));assert.equal((icsTxt.match(/BEGIN:VEVENT/g)||[]).length,9);assert.ok(icsTxt.includes('DTSTART:20261214T120000Z'));t('.ics 전체 내보내기(9경기, UTC)');
   const gl=await Q.getAttribute('a[href^="https://calendar.google.com"]','href');assert.ok(gl.includes('ctz=Asia%2FSeoul'));t('구글 캘린더 링크');
-  await Q.click('[data-t="teams"]');assert.ok((await Q.textContent('[data-p="teams"]')).includes('운영진 코멘트'));assert.ok(await Q.$$eval('.tc',e=>e.length)===4);t('팀·분석·코멘트');
+  await Q.click('[data-t="teams"]');assert.equal(await Q.$$eval('.tdet:not([hidden])',e=>e.length),0,'처음엔 접힘');assert.equal(await Q.$$eval('.tsm span',e=>e.length),20);
+  await Q.click('[data-topen="t1"]');assert.equal(await Q.$$eval('.tdet:not([hidden])',e=>e.length),1);assert.ok(await Q.isVisible('[data-tc="t1"] .mr:not(.mh)'));
+  await Q.click('[data-topen="all"]');assert.equal(await Q.$$eval('.tdet:not([hidden])',e=>e.length),4);await Q.screenshot({path:path.join(OUT,'league-teams-open.png'),fullPage:false});
+  await Q.click('[data-topen="all"]');assert.equal(await Q.$$eval('.tdet:not([hidden])',e=>e.length),0);t('팀 카드 접기·펼치기');assert.ok((await Q.textContent('[data-p="teams"]')).includes('운영진 코멘트'));assert.ok(await Q.$$eval('.tc',e=>e.length)===4);t('팀·분석·코멘트');
   await Q.click('[data-t="bracket"]');assert.ok(await Q.$$eval('.xt',e=>e.length)===1);assert.ok(await Q.$$eval('.bm',e=>e.length)===3);t('대진표(풀리그 표 + 플레이오프 트리)');
   await Q.click('[data-t="stand"]');assert.ok(await Q.$$eval('.st tbody tr',e=>e.length)===4);t('순위표');
   await Q.click('[data-t="join"]');await Q.fill('#jn','새얼굴');await Q.fill('#jg','새얼굴#KR3');await Q.selectOption('#jr1','정글');await Q.fill('#jc','리신, 바이');await Q.click('.tg:has([data-av="d"][value="6"])');await Q.click('.tg:has([data-av="h"][value="21"])');await Q.click('#jf button[type=submit]');

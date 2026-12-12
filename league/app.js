@@ -98,16 +98,26 @@ function memHtml(t,n){const s=(D.st&&D.st[n])||{},ls=s.ls||[],mx=Math.max(...ls.
     '<div class="chm" title="'+E(champ)+'">'+E(champ||'-')+'</div>'+
     '<div class="fw">'+(s.f?fm(s.f):'')+'</div></div>';}
 const memHead='<div class="mr mh"><div>라인 · 이름</div><div>선호 라인 · 티어</div><div class="scv">점수</div><div>내전 (판·승률·보정)</div><div>라인 점수</div><div>챔피언</div><div>최근 폼</div></div>';
+/* 접힌 팀 카드: 라인업 한 줄 + 성향·강약 한 줄 */
+const TOPEN=new Set();
+function tSum(t,a){const pos=t.pos||{},order=t.m.slice().sort((x,y)=>(pos[x]??9)-(pos[y]??9));
+  const mem='<div class="tsm">'+order.map(n=>{const s=(D.st&&D.st[n])||{};return '<span>'+(pos[n]!=null?'<i>'+KO5[pos[n]]+'</i>':Object.keys(pos).length?'<i class="b">후보</i>':'')+E(n)+(t.cap===n?' <em>팀장</em>':'')+(s.cs!=null?' <small>'+s.cs+'</small>':'')+'</span>';}).join('')+'</div>';
+  if(!a)return mem;const sty=a.sty?(a.sty.m?{t:'한타',f:'교전',s:'사이드'}[a.sty.m]+' 중심':'혼합형'):'',
+    up=(a.diff||[]).map((d,i)=>[d,i]).filter(x=>x[0]!=null&&x[0]>=1.5).sort((p,q)=>q[0]-p[0]).map(x=>KO5[x[1]]),dn=(a.diff||[]).map((d,i)=>[d,i]).filter(x=>x[0]!=null&&x[0]<=-1.5).sort((p,q)=>p[0]-q[0]).map(x=>KO5[x[1]]);
+  const bits=[sty?'<span>운영 <b>'+sty+'</b></span>':'',up.length?'<span>강한 라인 <b class="u">'+up.join('·')+'</b></span>':'',dn.length?'<span>약한 라인 <b class="d">'+dn.join('·')+'</b></span>':'',a.fr!=null?'<span>최근 승률 <b>'+a.fr+'%</b></span>':''].filter(Boolean);
+  return mem+(bits.length?'<div class="tsl">'+bits.join('')+'</div>':'');}
 function drawTeams(){const TM=D.teams.filter(t=>t.m.length);
   if(!TM.length){$('[data-p="teams"]').innerHTML='<div class="emp">아직 팀이 구성되지 않았어요.</div>';return;}
-  $('[data-p="teams"]').innerHTML='<div class="teams">'+D.teams.map((t,i)=>{if(!t.m.length)return '';const a=(D.an||{})[t.id],cm=(D.cm||{})[t.id]||[];
-    return '<article class="tc"><div class="tch"><div><span class="lbl">'+(i+1)+'시드</span><h2>'+E(t.name)+'</h2></div><div class="r">'+(a&&a.avg!=null?'<b>'+a.avg+'</b>예상 라인업 평균 · 전력 '+a.rk+'위':'')+'</div></div>'+
+  const allOpen=TM.every(t=>TOPEN.has(t.id));
+  $('[data-p="teams"]').innerHTML='<div class="tbar"><span class="mute">팀을 누르면 멤버 기록과 전력 분석이 펼쳐져요.</span><button type="button" class="btn sm" data-topen="all">'+(allOpen?'모두 접기':'모두 펼치기')+'</button></div><div class="teams">'+D.teams.map((t,i)=>{if(!t.m.length)return '';const a=(D.an||{})[t.id],cm=(D.cm||{})[t.id]||[],op=TOPEN.has(t.id);
+    return '<article class="tc'+(op?' open':'')+'" data-tc="'+E(t.id)+'"><button type="button" class="tch" data-topen="'+E(t.id)+'" aria-expanded="'+op+'"><div><span class="lbl">'+(i+1)+'시드</span><h2>'+E(t.name)+'</h2></div><div class="r">'+(a&&a.avg!=null?'<b>'+a.avg+'</b>평균 · 전력 '+a.rk+'위':'')+'</div><span class="tog">'+(op?'접기 ▴':'자세히 ▾')+'</span></button>'+
+      tSum(t,a)+'<div class="tdet"'+(op?'':' hidden')+'>'+
       '<div class="mem">'+memHead+t.m.map(n=>memHtml(t,n)).join('')+'</div>'+
       (a?'<div class="an">'+(a.sty?'<div><h4>운영 성향</h4><div class="sty"><span class="bar">'+['t','f','s'].map(k=>'<i class="'+k+'" style="width:'+a.sty[k]+'%"></i>').join('')+'</span><b>'+(a.sty.m?{t:'한타',f:'교전',s:'사이드'}[a.sty.m]+' 중심':'혼합형')+'</b></div><div class="styl"><span><i class="t"></i>한타 '+a.sty.t+'%</span><span><i class="f"></i>교전 '+a.sty.f+'%</span><span><i class="s"></i>사이드 '+a.sty.s+'%</span></div></div>':'')+'<div><h4>예상 라인업</h4><div class="lu">'+a.lu.map((x,k)=>'<span>'+KO5[k]+' <b>'+E(x[0]||'-')+'</b></span>').join('')+'</div></div>'+
         (a.pro.length?'<div><h4>장점</h4><ul class="pro">'+a.pro.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+
         (a.con.length?'<div><h4>단점</h4><ul class="con">'+a.con.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+
         (Object.keys(a.vs||{}).length?'<details><summary>상대 팀별 대처 전략</summary>'+D.teams.filter(o=>a.vs[o.id]).map(o=>'<div style="margin-top:8px"><h4>vs '+E(o.name)+'</h4><ul>'+a.vs[o.id].map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>').join('')+'</details>':'')+
-        (cm.length?'<div class="cm"><h4>운영진 코멘트</h4><ul>'+cm.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+'</div>':'')+'</article>';}).join('')+'</div>'+
+        (cm.length?'<div class="cm"><h4>운영진 코멘트</h4><ul>'+cm.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+'</div>':'')+'</div></article>';}).join('')+'</div>'+
     '<p class="mute" style="font-size:12.5px;margin:0">내전 점수·라인 점수·모스트·최근 폼은 기사단 내전 기록으로 계산했고, 분석은 그 기록을 규칙에 따라 자동으로 정리한 것입니다.</p>';}
 
 /* ---------- 대진표 ---------- */
@@ -146,7 +156,7 @@ function drawStand(){const out=[],o=R.o,n=D.teams.length;
   const done=R.M.filter(m=>m.done&&real(m)).slice().sort((a,b)=>(b.at||0)-(a.at||0));
   out.push('<div class="card"><h2>경기 결과</h2><div class="rl">'+(done.length?done.map(m=>{const r=(D.res||{})[m.id],sets=(r&&r.s||[]).filter(Boolean);
     return '<div class="rr"><div class="h"><span>'+E(m.rl)+'</span>'+(m.at?'<span>'+fmtD(m.at)+' '+fmtT(m.at)+'</span>':'')+'<span>'+boN(m.bo)+'</span></div><div class="b"><span class="'+(m.win===m.A?'wn':'')+'">'+E(TN(m.A))+'</span><b class="sc">'+m.wa+' : '+m.wb+'</b><span class="'+(m.win===m.B?'wn':'')+'">'+E(TN(m.B))+'</span></div>'+
-      (sets.some(s=>s.pc)?'<div class="sets">'+sets.map((s,i)=>s.pc?'<span>'+(i+1)+'세트 '+E(TN(s.w==='a'?m.A:m.B))+' 승 — '+E(Object.entries(s.pc).map(([n,c])=>n+' '+c+(s.kda&&s.kda[n]?' '+s.kda[n]:'')).join(', '))+'</span>':'').join('')+'</div>':'')+'</div>';}).join(''):'<div class="mute">아직 끝난 경기가 없어요.</div>')+'</div></div>');
+      (sets.some(s=>s.pc)?'<details class="sets"><summary>세트별 챔피언</summary>'+sets.map((s,i)=>s.pc?'<span>'+(i+1)+'세트 '+E(TN(s.w==='a'?m.A:m.B))+' 승 — '+E(Object.entries(s.pc).map(([n,c])=>n+' '+c+(s.kda&&s.kda[n]?' '+s.kda[n]:'')).join(', '))+'</span>':'').join('')+'</details>':'')+'</div>';}).join(''):'<div class="mute">아직 끝난 경기가 없어요.</div>')+'</div></div>');
   $('[data-p="stand"]').innerHTML=out.join('');}
 
 /* ---------- 신청 ---------- */
@@ -192,6 +202,11 @@ document.querySelector('nav.lt').addEventListener('click',e=>{const b=e.target.c
 addEventListener('hashchange',()=>setTab(location.hash.slice(1),false));
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;
   if(b.dataset.cm!==undefined){const d=+b.dataset.cm;if(!d){const k=kd(Date.now());CM={y:k.y,m:k.m};}else{let m=CM.m+d,y=CM.y;if(m<0){m=11;y--;}if(m>11){m=0;y++;}CM={y,m};}drawSch();return;}
+  if(b.dataset.topen){const k=b.dataset.topen,TM=D.teams.filter(t=>t.m.length);
+    if(k==='all'){const all=TM.every(t=>TOPEN.has(t.id));TM.forEach(t=>{if(all)TOPEN.delete(t.id);else TOPEN.add(t.id);});drawTeams();return;}
+    if(TOPEN.has(k))TOPEN.delete(k);else TOPEN.add(k);const c=document.querySelector('[data-tc="'+k+'"]'),op=TOPEN.has(k);
+    if(c){c.classList.toggle('open',op);c.querySelector('.tdet').hidden=!op;b.setAttribute('aria-expanded',op);b.querySelector('.tog').textContent=op?'접기 ▴':'자세히 ▾';}
+    const ab=document.querySelector('[data-topen="all"]');if(ab)ab.textContent=TM.every(t=>TOPEN.has(t.id))?'모두 접기':'모두 펼치기';return;}
   if(b.dataset.ev){SEL=b.dataset.ev;drawSch();const el=document.getElementById('m-'+SEL);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return;}
   if(b.dataset.ics){const all=evs();const L=b.dataset.ics==='all'?all:all.filter(m=>m.id===b.dataset.ics);if(L.length)dl(b.dataset.ics==='all'?'league-all.ics':'league-'+b.dataset.ics+'.ics',ics(L));return;}});
 document.addEventListener('submit',e=>{if(e.target.id==='jf')submit(e);if(e.target.id==='spf')spSubmit(e);});
