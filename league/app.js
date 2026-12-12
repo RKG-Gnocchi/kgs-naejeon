@@ -100,7 +100,7 @@ function drawTeams(){const TM=D.teams.filter(t=>t.m.length);
   $('[data-p="teams"]').innerHTML='<div class="teams">'+D.teams.map((t,i)=>{if(!t.m.length)return '';const a=(D.an||{})[t.id],cm=(D.cm||{})[t.id]||[];
     return '<article class="tc"><div class="tch"><div><span class="lbl">'+(i+1)+'시드</span><h2>'+E(t.name)+'</h2></div><div class="r">'+(a&&a.avg!=null?'<b>'+a.avg+'</b>예상 라인업 평균 · 전력 '+a.rk+'위':'')+'</div></div>'+
       '<div class="mem">'+t.m.map(n=>memHtml(t,n)).join('')+'</div>'+
-      (a?'<div class="an"><div><h4>예상 라인업</h4><div class="lu">'+a.lu.map((x,k)=>'<span>'+KO5[k]+' <b>'+E(x[0]||'-')+'</b></span>').join('')+'</div></div>'+
+      (a?'<div class="an">'+(a.sty?'<div><h4>운영 성향</h4><div class="sty"><span class="bar">'+['t','f','s'].map(k=>'<i class="'+k+'" style="width:'+a.sty[k]+'%"></i>').join('')+'</span><b>'+(a.sty.m?{t:'한타',f:'교전',s:'사이드'}[a.sty.m]+' 중심':'혼합형')+'</b></div><div class="styl"><span><i class="t"></i>한타 '+a.sty.t+'%</span><span><i class="f"></i>교전 '+a.sty.f+'%</span><span><i class="s"></i>사이드 '+a.sty.s+'%</span></div></div>':'')+'<div><h4>예상 라인업</h4><div class="lu">'+a.lu.map((x,k)=>'<span>'+KO5[k]+' <b>'+E(x[0]||'-')+'</b></span>').join('')+'</div></div>'+
         (a.pro.length?'<div><h4>장점</h4><ul class="pro">'+a.pro.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+
         (a.con.length?'<div><h4>단점</h4><ul class="con">'+a.con.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>':'')+
         (Object.keys(a.vs||{}).length?'<details><summary>상대 팀별 대처 전략</summary>'+D.teams.filter(o=>a.vs[o.id]).map(o=>'<div style="margin-top:8px"><h4>vs '+E(o.name)+'</h4><ul>'+a.vs[o.id].map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>').join('')+'</details>':'')+

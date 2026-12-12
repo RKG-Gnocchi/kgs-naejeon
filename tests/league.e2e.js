@@ -109,7 +109,7 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.evaluate(([a])=>window.lgForm([['x','[리그 후원]\n'+a]]),[dc({n:'대기중',c:'결승',b:'피자'})]);await P.waitForTimeout(300);
   await P.click('[data-lgsub="set"]');await P.click('[data-lgact="pub"]');await P.waitForFunction(()=>window.__STORE.has('pub/league'),null,{timeout:8000});
   const pub=await P.evaluate(()=>JSON.parse(window.__STORE.get('pub/league').j));assert.equal(pub.teams.length,4);assert.ok(pub.key);assert.ok(pub.st['가람'].g>0);assert.ok(Object.keys(pub.an).length===4);assert.deepEqual(pub.cm.t1,['한타 집중력이 좋음','바텀 듀오 주목']);
-  assert.ok(!JSON.stringify(pub.ps).includes('memo'));assert.equal(pub.sp.length,3);t('pub/league 저장(전적·분석·코멘트 포함)');
+  assert.ok(!JSON.stringify(pub.ps).includes('memo'));assert.equal(pub.sp.length,3);assert.ok(Object.values(pub.an).every(a=>a.sty&&a.sty.f+a.sty.s+a.sty.t>=98));assert.ok(Object.values(pub.an).some(a=>a.pro.concat(a.con).some(x=>x.includes('운영'))));console.log('   성향',Object.values(pub.an).map(a=>a.sty.m||'혼합').join(','),'|',Object.values(pub.an)[0].vs[Object.keys(Object.values(pub.an)[0].vs)[0]].filter(x=>x.startsWith('운영')).join(''));t('pub/league 저장(전적·분석·코멘트 포함)');
   // 드래프트
   await P.click('[data-lgsub="team"]');await P.click('[data-lgtm="draft"]');await P.click('[data-lgact="capsauto"]');await P.click('[data-lgact="drstart"]');await P.waitForTimeout(400);
   for(let k=0;k<6;k++){await P.click('[data-lgpick]');await P.waitForTimeout(150);}await P.waitForTimeout(600);

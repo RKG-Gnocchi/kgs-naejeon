@@ -50,6 +50,7 @@ function stat(n){const g=G();const ck=g.games.length+'|'+g.pool.length+'|'+Objec
   if(cs==null){const my=lanesOf(n),i=KO5.indexOf(my[0]);const v=ls.filter(x=>x!=null);cs=i>=0&&ls[i]!=null?ls[i]:v.length?R1(Math.max(...v)):null;}
   const w=m?m.w||0:0,l=m?m.l||0:0;
   const r={n,t:tierOf(n),r:lanesOf(n).join('|'),g:w+l,w,l,s:m?Math.round((m.s||0)*100)/100:0,cs,ls,lp,
+    cp:Object.values(ch).sort((a,b)=>b.n-a.n).slice(0,10).map(o=>[o.c,o.n,o.w]),
     mc:Object.values(ch).sort((a,b)=>b.n-a.n||b.w-a.w).slice(0,3).map(o=>[o.c,o.n,o.w,o.kn?R1((o.k+o.a)/Math.max(1,o.d)):null]),
     f:gl.slice(-10).map(x=>(x.w||[]).includes(n)?'W':'L').join(''),inPool:!!p};
   STC.m[n]=r;return r;}
@@ -64,6 +65,17 @@ function lineup(m){const mem=m.slice(0,9),vals=mem.map(n=>stat(n).ls.map(v=>v==n
     let any=false;for(let k=0;k<mem.length;k++){if(used&(1<<k))continue;any=true;L5.push(k);rec(L5,used|(1<<k),sum+vals[k][i]);L5.pop();}
     if(!any){L5.push(-1);rec(L5,used,sum+DEFV()-10);L5.pop();}};
   rec([],0,0);return (best||[-1,-1,-1,-1,-1]).map((k,i)=>({L:i,n:k>=0?mem[k]:'',v:k>=0?R1(vals[k][i]):null}));}
+/* ---------- 운영 성향: 챔피언마다 f=교전, s=사이드, t=한타(앞 글자가 주 성향) ---------- */
+const STY={"아트록스":"ft","아리":"f","아칼리":"fs","아크샨":"fs","알리스타":"tf","암베사":"fs","아무무":"t","애니비아":"t","애니":"ft","아펠리오스":"t","애쉬":"t","아우렐리온 솔":"t","오로라":"f","아지르":"t","바드":"f","벨베스":"fs","블리츠크랭크":"f","브랜드":"t","브라움":"t","브라이어":"f","케이틀린":"t","카밀":"sf","카시오페아":"t","초가스":"t","코르키":"t","다리우스":"f","다이애나":"tf","드레이븐":"f","문도 박사":"st","에코":"f","엘리스":"f","이블린":"f","이즈리얼":"t","피들스틱":"t","피오라":"s","피즈":"f","갈리오":"t","갱플랭크":"t","가렌":"f","나르":"st","그라가스":"ft","그레이브즈":"f","그웬":"sf","헤카림":"f","하이머딩거":"t","흐웨이":"t","일라오이":"s","이렐리아":"fs","아이번":"t","잔나":"t","자르반 4세":"tf","잭스":"sf","제이스":"sf","진":"t","징크스":"t","카이사":"t","칼리스타":"ft","카르마":"t","카서스":"t","카사딘":"s","카타리나":"f","케일":"t","케인":"f","케넨":"t","카직스":"f","킨드레드":"f","클레드":"f","코그모":"t","크산테":"ft","르블랑":"f","리 신":"f","레오나":"tf","릴리아":"t","리산드라":"t","루시안":"f","룰루":"t","럭스":"t","말파이트":"t","말자하":"t","마오카이":"t","마스터 이":"s","멜":"t","밀리오":"t","미스 포츈":"t","오공":"t","모데카이저":"sf","모르가나":"t","나피리":"f","나미":"f","나서스":"s","노틸러스":"tf","니코":"t","니달리":"f","닐라":"t","녹턴":"f","누누와 윌럼프":"f","올라프":"f","오리아나":"t","오른":"t","판테온":"f","뽀삐":"f","파이크":"f","키아나":"f","퀸":"s","라칸":"tf","람머스":"t","렉사이":"f","렐":"t","레나타 글라스크":"t","레넥톤":"f","렝가":"f","리븐":"fs","럼블":"t","라이즈":"t","사미라":"t","세주아니":"t","세나":"t","세라핀":"t","세트":"ft","샤코":"s","쉔":"s","쉬바나":"t","신지드":"s","사이온":"t","시비르":"t","스카너":"t","스몰더":"t","소나":"t","소라카":"t","스웨인":"t","사일러스":"f","신드라":"f","탐 켄치":"f","탈리야":"f","탈론":"f","타릭":"t","티모":"s","쓰레쉬":"f","트리스타나":"f","트런들":"s","트린다미어":"s","트위스티드 페이트":"s","트위치":"t","우디르":"f","우르곳":"sf","바루스":"t","베인":"s","베이가":"t","벨코즈":"t","벡스":"t","바이":"f","비에고":"f","빅토르":"t","블라디미르":"t","볼리베어":"f","워윅":"f","자야":"t","제라스":"t","신 짜오":"f","야스오":"ft","요네":"ft","요릭":"s","유나라":"t","유미":"t","자헨":"fs","자크":"t","제드":"fs","제리":"t","직스":"t","질리언":"t","조이":"f","자이라":"t"},STN={f:'교전',s:'사이드',t:'한타'};
+const STA={f:'2~3인 소규모 교전으로 초반 주도권을 잡고, 정글·미드 합류를 빠르게 가져가세요.',s:'사이드 압박으로 상대를 나눠 놓고 1-3-1 / 1-4 운영, 텔·합류 타이밍으로 오브젝트를 챙기세요.',t:'시야를 먼저 잡고 오브젝트 앞 5:5 한타를 여세요. 이니시 한 번에 몰아치는 운영이 맞습니다.'};
+const STV={tf:'상대는 교전형 — 초반 소규모 싸움은 받아 주지 말고 웨이브·시야 관리로 한타 구간까지 버티세요.',ts:'상대는 사이드형 — 사이드를 쫓지 말고 5명이 뭉쳐 오브젝트를 강제하세요. 스플릿 라인엔 한 명만 대응.',
+  ft:'상대는 한타형 — 아이템이 갖춰지기 전 초반 교전으로 격차를 벌리고 장기전을 피하세요.',fs:'상대는 사이드형 — 혼자 밀러 간 사이드 담당을 다이브·갱으로 끊어 숫자 우위를 만드세요.',
+  st:'상대는 한타형 — 정면 5:5를 피하고, 상대가 뭉치면 반대쪽 사이드를 밀어 시간을 버세요.',sf:'상대는 교전형 — 초반 교전을 피하고 라인 관리로 성장한 뒤 중후반 사이드로 풀어 가세요.'};
+/* 멤버 내전 픽(많이 한 챔피언 10개, 판수 가중)으로 팀 성향 비율 */
+function styleOf(mem){const v={f:0,s:0,t:0},by={f:{},s:{},t:{}};let n=0;
+  mem.forEach(m=>{(stat(m).cp||[]).forEach(([c,k])=>{const tg=STY[c];if(!tg)return;n+=k;[...tg].forEach((x,i)=>{const w=k*(i?0.5:1);v[x]+=w;by[x][c]=(by[x][c]||0)+w;});});});
+  const sum=v.f+v.s+v.t;if(!sum||n<5)return null;const p={f:Math.round(v.f/sum*100),s:Math.round(v.s/sum*100),t:Math.round(v.t/sum*100)};
+  const m=Object.keys(p).sort((a,b)=>p[b]-p[a]);return {f:p.f,s:p.s,t:p.t,m:p[m[0]]-p[m[1]]>=8?m[0]:'',m2:m[0],n,ch:Object.fromEntries(['f','s','t'].map(k=>[k,Object.entries(by[k]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])]))};}
 function analyze(){const out={},TM=L.teams.filter(t=>t.m.length);if(!TM.length)return out;
   const LU={};TM.forEach(t=>{const po=posOf(t),ks=Object.keys(po);LU[t.id]=new Set(Object.values(po)).size===5?[0,1,2,3,4].map(i=>{const n=ks.find(k=>po[k]===i),v=stat(n).ls[i];return {L:i,n,v:v==null?R1(DEFV()-8):R1(v)};}):lineup(t.m);});
   const lavg=[0,1,2,3,4].map(i=>{const v=TM.map(t=>LU[t.id][i].v).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;});
@@ -91,7 +103,12 @@ function analyze(){const out={},TM=L.teams.filter(t=>t.m.length);if(!TM.length)r
     if(fr!=null&&f.length>=10){if(fr>=58)pro.push('최근 폼 좋음: 멤버 최근 10판 합계 승률 '+fr+'%.');else if(fr<=42)con.push('최근 폼 주의: 멤버 최근 10판 합계 승률 '+fr+'%.');}
     if(champs[0]&&champs[0][1]>=5)pro.push('주력 챔피언: '+champs.slice(0,3).map(c=>c[0]+'('+c[1]+'판)').join(', ')+'.');
     if(rookies.length)con.push('내전 기록이 적은 멤버: '+rookies.join(', ')+' — 데이터가 적어 실제 전력과 다를 수 있습니다.');
-    out[t.id]={avg:AV[t.id],rk,lu:lu.map(x=>[x.n,x.v]),diff,champs,ds:ds.slice(0,3),fr,exp,pro,con,vs:{}};});
+    const sy=styleOf(lu.map(x=>x.n).filter(Boolean).length>=3?lu.map(x=>x.n).filter(Boolean):mem);info[t.id].sy=sy;
+    if(sy){const pc='한타 '+sy.t+'% · 교전 '+sy.f+'% · 사이드 '+sy.s+'%';
+      if(sy.m){pro.push('운영 성향: '+STN[sy.m]+' 중심('+pc+'). 주력 '+STN[sy.m]+' 챔피언: '+sy.ch[sy.m].join(', ')+'.');pro.push('추천 운영: '+STA[sy.m]);
+        if(sy[sy.m]>=55){const lo=['f','s','t'].filter(k=>k!==sy.m).sort((a,b)=>sy[a]-sy[b])[0];con.push(STN[lo]+' 픽이 적습니다('+sy[lo]+'%) — 상대가 '+STN[lo]+'으로 풀면 대응 카드가 부족할 수 있어요.');}}
+      else con.push('운영 색깔이 뚜렷하지 않음('+pc+') — 밴픽 때 조합 방향(교전/사이드/한타)을 먼저 정하세요.');}
+    out[t.id]={avg:AV[t.id],rk,sty:sy?{f:sy.f,s:sy.s,t:sy.t,m:sy.m,ch:sy.ch}:null,lu:lu.map(x=>[x.n,x.v]),diff,champs,ds:ds.slice(0,3),fr,exp,pro,con,vs:{}};});
   TM.forEach(t=>{const me=info[t.id];TM.forEach(o=>{if(o.id===t.id)return;const op=info[o.id],ln=[];
     const d=me.lu.map((x,i)=>x.v!=null&&op.lu[i].v!=null?R1(x.v-op.lu[i].v):null),ok=d.map((x,i)=>[x,i]).filter(x=>x[0]!=null).sort((a,b)=>b[0]-a[0]);
     const ad=(me.avg||0)-(op.avg||0);
@@ -100,6 +117,7 @@ function analyze(){const out={},TM=L.teams.filter(t=>t.m.length);if(!TM.length)r
     const w=ok[ok.length-1];if(w&&w[0]<=-1)ln.push(KO5[w[1]]+' 열세('+w[0]+'): '+(me.lu[w[1]].n||'해당 라인')+' 님은 안전하게 받고, 시야·합류로 버티세요.');
     const dc=op.champs.find(c=>c[1]>=3&&c[2]/c[1]>=.6);if(dc)ln.push('밴 추천: '+dc[0]+' ('+dc[3]+' '+dc[1]+'판 '+Math.round(dc[2]/dc[1]*100)+'%).');
     if(op.ds[0]&&op.ds[0][3]/op.ds[0][2]>=.6)ln.push('상대 듀오 '+op.ds[0][0]+'·'+op.ds[0][1]+'(같은 팀 '+Math.round(op.ds[0][3]/op.ds[0][2]*100)+'%)를 끊어 놓으세요.');
+    if(me.sy&&op.sy){const a=me.sy.m||me.sy.m2,b=op.sy.m||op.sy.m2;if(a!==b&&STV[a+b])ln.push('운영: '+STV[a+b]);else if(a===b)ln.push('운영: 둘 다 '+STN[a]+' 성향 — '+STN[a]+' 구도에서 라인 우위와 조합 완성도가 승부를 가릅니다.');}
     out[t.id].vs[o.id]=ln;});});
   return out;}
 
@@ -344,11 +362,12 @@ function standHtml(R){const blk=(title,rows)=>'<div class="lg-scroll"><b style="
   if(R.X.groups)R.X.groups.forEach((_,g)=>{const s=R.st['g'+g];if(s)out.push(blk(String.fromCharCode(65+g)+'조'+(s.ok?' (끝)':''),s.rows));});
   if(R.st.sw)out.push(blk('스위스'+(R.st.sw.ok?' (끝)':''),R.st.sw.rows));
   return out.join('')||'<p style="font-size:13px;color:var(--muted);margin:0">토너먼트 방식이라 순위표 대신 대진표로 봅니다.</p>';}
+function styBar(y){const c={t:'var(--blue)',f:'var(--red)',s:'var(--ok)'};return '<span style="display:inline-flex;width:160px;height:8px;vertical-align:middle;border-radius:4px;overflow:hidden">'+['t','f','s'].map(k=>'<i style="width:'+y[k]+'%;background:'+c[k]+'"></i>').join('')+'</span> <b>'+(y.m?STN[y.m]+' 중심':'혼합')+'</b> <small style="color:var(--muted)">한타 '+y.t+' · 교전 '+y.f+' · 사이드 '+y.s+'</small>';}
 function vAn(){const A=analyze(),TM=L.teams.filter(t=>t.m.length);if(!TM.length)return '<div class="lg-card">팀을 먼저 구성해 주세요.</div>';
   return '<p style="font-size:13px;color:var(--muted)">내전 기록(점수·라인 점수·챔피언·같은 팀 승률·최근 10판)으로 규칙에 따라 자동으로 만든 분석입니다. 운영진 코멘트는 한 줄에 하나씩 적으면 공개 사이트에 함께 보여요.</p><div class="lg-an">'+
     TM.map(t=>{const a=A[t.id];return '<div class="lg-card"><h3>'+E(t.name)+' <small style="font-weight:400;color:var(--muted)">평균 '+a.avg+' · 전력 '+a.rk+'위'+(a.fr!=null?' · 최근 승률 '+a.fr+'%':'')+'</small></h3>'+
       '<div style="font-size:12.5px;color:var(--muted)">예상 라인업: '+a.lu.map((x,i)=>KO5[i]+' '+E(x[0]||'-')+(x[1]!=null?'('+x[1]+')':'')).join(' · ')+'</div>'+
-      '<h4>장점</h4><ul class="pro">'+(a.pro.map(s=>'<li>'+E(s)+'</li>').join('')||'<li>뚜렷한 강점 없음</li>')+'</ul><h4>단점</h4><ul class="con">'+(a.con.map(s=>'<li>'+E(s)+'</li>').join('')||'<li>뚜렷한 약점 없음</li>')+'</ul>'+
+      (a.sty?'<div style="font-size:12.5px;margin-top:4px">운영 성향: '+styBar(a.sty)+'</div>':'')+'<h4>장점</h4><ul class="pro">'+(a.pro.map(s=>'<li>'+E(s)+'</li>').join('')||'<li>뚜렷한 강점 없음</li>')+'</ul><h4>단점</h4><ul class="con">'+(a.con.map(s=>'<li>'+E(s)+'</li>').join('')||'<li>뚜렷한 약점 없음</li>')+'</ul>'+
       '<details><summary style="font-size:13px;cursor:pointer">상대 팀별 대처</summary>'+TM.filter(o=>o.id!==t.id).map(o=>'<h4>vs '+E(o.name)+'</h4><ul>'+(a.vs[o.id]||[]).map(s=>'<li>'+E(s)+'</li>').join('')+'</ul>').join('')+'</details>'+
       '<h4>운영진 코멘트</h4><textarea data-lgcm="'+E(t.id)+'" style="min-height:64px" placeholder="한 줄에 하나씩">'+E(L.cm[t.id]||'')+'</textarea></div>';}).join('')+'</div>';}
 
