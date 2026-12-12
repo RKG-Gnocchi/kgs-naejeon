@@ -105,6 +105,23 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
 .al button{font:inherit;font-size:12.5px;padding:4px 10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);cursor:pointer}
 .al button.x{color:var(--dn);border-color:#e7aeb5}
 @media (max-width:760px){.af{grid-template-columns:minmax(0,1fr)}}
+/* 탭 */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 16px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{font:inherit;font-size:15px;font-weight:700;color:var(--mute);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 16px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.tabs button:hover{color:var(--ink)}.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs small{font-size:11.5px;font-weight:700;min-width:18px;padding:0 6px;border-radius:999px;background:var(--soft);color:var(--mute);text-align:center}
+/* 후원 */
+form.spf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 12px}
+form.spf label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);min-width:0}form.spf .w2{grid-column:1/-1}
+form.spf input{font:inherit;font-size:14px;padding:9px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0;min-width:0;width:100%}
+form.spf .row{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.spl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.spl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--gold);background:var(--panel)}
+.spl li.wait{border-left-color:#c7cbd1;background:var(--bg)}
+.spl .sc1{font-size:12.5px;color:var(--mute);font-weight:700}.spl .sb1{font-size:15.5px;color:var(--ink);font-weight:800;overflow-wrap:anywhere}
+.spl .sn{grid-row:1/3;grid-column:2;text-align:right;font-size:13px;color:var(--txt);white-space:nowrap}.spl .sn small{display:block;font-size:11.5px;color:var(--mute)}
+.spl .bd{display:inline-block;font-size:11px;font-weight:700;color:var(--mute);border:1px solid var(--line);padding:0 6px;border-radius:999px;margin-left:6px;vertical-align:1px}
+@media (max-width:760px){form.spf{grid-template-columns:minmax(0,1fr)}.tabs button{font-size:14px;padding:9px 12px}.spl li{grid-template-columns:minmax(0,1fr)}.spl .sn{grid-row:auto;grid-column:1;text-align:left}.spl .sn small{display:inline;margin-left:6px}}
 @media (max-width:760px){
   h1{font-size:23px}.card{padding:14px}
   .rules{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -125,6 +142,13 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
 
   <div class="rules" id="rules"></div>
 
+  <nav class="tabs" id="tabs" role="tablist" aria-label="화면">
+    <button type="button" role="tab" data-tab="rank" aria-selected="true">순위</button>
+    <button type="button" role="tab" data-tab="rule" aria-selected="false">규칙 · 신청</button>
+    <button type="button" role="tab" data-tab="spon" aria-selected="false">후원 <small id="spcnt" hidden></small></button>
+  </nav>
+
+  <div data-pane="rank">
   <section class="card fin" id="fincard" hidden>
     <div class="ch"><h2 id="finttl">최종 결과</h2><small id="finsub"></small></div>
     <div id="finbody"></div>
@@ -163,8 +187,15 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
       <ul class="feed" id="feed"></ul>
     </section>
   </div>
+  </div>
 
-  <section class="card" style="margin-top:14px">
+  <div data-pane="rule" hidden>
+  <section class="card" id="rulecard">
+    <div class="ch"><h2>내기 규칙</h2><small>운영진이 정한 규칙</small></div>
+    <div class="rtx" id="ruletx"></div>
+  </section>
+
+  <section class="card">
     <div class="ch"><h2>참가 등록</h2><small>라이엇 ID로 솔랭 기록을 찾아 연결해요</small></div>
     <form class="reg" id="reg" autocomplete="off">
       <input id="rn" maxlength="20" placeholder="이름 (내전에서 쓰는 이름)">
@@ -175,10 +206,30 @@ form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px so
     <p class="note" id="regnote">미리보기에서는 이 브라우저에만 임시로 더해지고, 가짜 기록이 만들어져요. 실제 버전에서는 서버가 라이엇에서 계정을 찾아 연결합니다.</p>
   </section>
 
-  <section class="card" id="rulecard" hidden>
-    <div class="ch"><h2>내기 규칙</h2><small>운영진이 정한 규칙</small></div>
-    <div class="rtx" id="ruletx"></div>
+  </div>
+
+  <div data-pane="spon" hidden>
+  <section class="card">
+    <div class="ch"><h2>후원 신청</h2><small>상품을 걸어 주실 분은 여기에 적어 주세요</small></div>
+    <form class="spf" id="spf" autocomplete="off">
+      <label>후원자 이름 *<input id="spn" maxlength="20" placeholder="예: 눅눅이형"></label>
+      <label>후원 조건 *<input id="spc" maxlength="60" placeholder="예: 1등에게 / 꼴찌 탈출한 사람에게"></label>
+      <label class="w2">후원 내용 *<input id="spb" maxlength="120" placeholder="예: 치킨 기프티콘 1개"></label>
+      <div class="row"><button class="btn" type="submit">후원 신청</button><span class="note" style="margin:0">운영진이 확인하고 승인하면 아래 후원 목록에 올라가요.</span></div>
+    </form>
+    <div class="msg" id="spmsg"></div>
   </section>
+
+  <section class="card">
+    <div class="ch"><h2>후원 목록</h2><small id="spsub">운영진이 승인한 후원</small></div>
+    <ul class="spl" id="spok"></ul>
+  </section>
+
+  <section class="card" id="spwcard">
+    <div class="ch"><h2>후원 신청 목록</h2><small>운영진 확인을 기다리는 신청</small></div>
+    <ul class="spl" id="spwait"></ul>
+  </section>
+  </div>
 
   <section class="card" id="about">
     <div class="ch"><h2>이 페이지는</h2><small>About</small></div>
@@ -213,11 +264,14 @@ function addGame(p,t,win){const s=p.pts[p.pts.length-1][1],d=win?16+Math.round(r
 if(!API)P0.forEach((x,i)=>{const p=mkPlayer(x[0],x[1],x[2],x[3],i);p.t=['블루팀','레드팀','블루팀','레드팀','초록팀','초록팀','블루팀','레드팀'][i]||'';P.push(p);});
 /* 미리보기 등록분(이 브라우저만) */
 if(!API)try{(JSON.parse(localStorage.getItem('bet-demo-reg')||'[]')).forEach(x=>{if(!P.some(p=>p.n===x.n))P.push(mkPlayer(x.n,x.g,x.s0,.5,P.length));});}catch(_){}
+/* 후원: 서버에서 받은 목록(ok=1 승인, 0 대기). 미리보기에서는 가짜 + 이 브라우저에서 신청한 것 */
+let SPON=API?[]:[{id:'d1',n:'눅눅이형',c:'1등에게',b:'치킨 기프티콘',at:START+DAY,ok:1},{id:'d2',n:'스틸의신',c:'승률 60% 넘긴 사람 모두에게',b:'편의점 5천원권',at:START+2*DAY,ok:1},{id:'d3',n:'도박사',c:'꼴찌 탈출한 사람에게',b:'커피 기프티콘',at:NOW0-36e5,ok:0}];
+if(!API)try{SPON=SPON.concat(JSON.parse(localStorage.getItem('bet-demo-spon')||'[]'));}catch(_){}
 /* ---------- 서버 데이터: 기록(티어·LP·승패) 사이의 차이로 판을 만든다 ---------- */
 const RT=['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND'],KT={IRON:'아이언',BRONZE:'브론즈',SILVER:'실버',GOLD:'골드',PLATINUM:'플래티넘',EMERALD:'에메랄드',DIAMOND:'다이아몬드',MASTER:'마스터',GRANDMASTER:'그랜드마스터',CHALLENGER:'챌린저'},RD={IV:0,III:1,II:2,I:3};
 const scOf=r=>{const i=RT.indexOf(r[1]);return i<0?APEX+(+r[3]||0):i*400+(RD[r[2]]||0)*100+(+r[3]||0);};
 const nowTxt=p=>p.now?KT[p.now.tier]+(RT.includes(p.now.tier)?' '+(4-(RD[p.now.rank]||0)):''):'언랭(배치 전)';
-function fromApi(d){if(d.rule){RULE=Object.assign({},RULE,d.rule);START=RULE.from;END=RULE.to;}LAST=(d.status&&d.status.at)||d.now||Date.now();
+function fromApi(d){if(d.rule){RULE=Object.assign({},RULE,d.rule);START=RULE.from;END=RULE.to;}SPON=Array.isArray(d.spons)?d.spons:[];LAST=(d.status&&d.status.at)||d.now||Date.now();
   P.length=0;(d.players||[]).forEach((x,i)=>{const A=(x.s||[]).filter((r,j)=>r[1]&&(j===0||r[0]<=RULE.to+GRACE)),p={n:x.n,g:x.g,t:String(x.t||''),dq:x.dq&&typeof x.dq==='object'?{t:x.dq.t==='wl'?'wl':'lp',v:+x.dq.v||0}:0,c:COLORS[i%COLORS.length],wr:.5,pts:[],games:[]};P.push(p);
     if(!A.length){p.unr=1;p.s0=0;p.pts=[[START,0]];p.now=null;return;}
     const b=A[0];p.s0=scOf(b);p.pts=[[Math.max(START,b[0]),p.s0]];
@@ -248,7 +302,7 @@ let SEL=null,HIDE=new Set(),MODE='d',MODEPICK=false,LAST=NOW0;
 /* 실격: 운영진이 정한 페널티(LP 감점 또는 승−패 감점)를 빼고 팀 점수에는 그대로 넣음. 전체 순위에서는 빠져 맨 아래 */
 const WLM=()=>RULE.mode==='wl',dqv=(p,t)=>p.dq&&p.dq.t===t?(+p.dq.v||0):0,net=p=>W(p)-L(p),scLP=p=>delta(p)-dqv(p,'lp'),scWL=p=>net(p)-dqv(p,'wl'),score=p=>WLM()?scWL(p):scLP(p),tie=p=>WLM()?scLP(p):scWL(p),dqTxt=p=>p.dq?(p.dq.t==='wl'?'승−패 −'+p.dq.v:'LP −'+p.dq.v):'';
 
-function drawRules(){const nt=String(RULE.note||'').trim();$('rulecard').hidden=!nt;$('ruletx').textContent=nt;const left=Math.max(0,Math.ceil((RULE.to-Date.now())/DAY));
+function drawRules(){const nt=String(RULE.note||'').trim();$('ruletx').textContent=nt||'운영진이 따로 적은 규칙은 아직 없어요. 위의 기간·승부 기준·걸린 것을 확인해 주세요.';$('ruletx').style.color=nt?'':'var(--mute)';const left=Math.max(0,Math.ceil((RULE.to-Date.now())/DAY));
   $('rules').innerHTML=[['기간',md(RULE.from)+' ~ '+md(RULE.to-1)],['남은 기간',left?left+'일':'종료'],['승부 기준',(WLM()?'승패(승−패)':'LP 변동')+' · 최소 '+RULE.min+'판'],['걸린 것',RULE.stake]].map(([a,b])=>'<div><b>'+a+'</b><span>'+esc(b)+'</span></div>').join('');}
 const ranked=()=>P.slice().sort((a,b)=>(!!a.dq-!!b.dq)||(!!a.unr-!!b.unr)||((b.games.length>=RULE.min)-(a.games.length>=RULE.min))||score(b)-score(a)||tie(b)-tie(a));
 /* 티어 색(롤 티어 상징색에 가깝게, 밝은 배경에서 읽히게) */
@@ -369,7 +423,12 @@ function drawResult(){const now=Date.now(),c=$('fincard');if(now<RULE.to||!P.len
   if(dqL.length)h+='<p class="note">실격(순위 제외, 페널티를 뺀 점수로 팀 점수에 포함): '+dqL.map(p=>esc(p.n)+' ('+dqTxt(p)+')').join(', ')+'</p>';
   if(few.length)h+='<p class="note">판 수 미달(최소 '+RULE.min+'판)로 순위에서 빠진 사람: '+few.map(p=>esc(p.n)+' '+(p.unr?'언랭':p.games.length+'판')).join(', ')+'</p>';
   $('finbody').innerHTML=h;}
-function drawAll(newT){drawResult();drawTeams();drawRules();$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
+function drawSpon(){const A=SPON.filter(x=>x&&x.n),ok=A.filter(x=>x.ok).sort((a,b)=>a.at-b.at),wt=A.filter(x=>!x.ok).sort((a,b)=>a.at-b.at);
+  const li=(x,w)=>'<li'+(w?' class="wait"':'')+'><span class="sc1">'+esc(x.c)+(w?'<span class="bd">승인 대기</span>':'')+'</span><span class="sb1">'+esc(x.b)+'</span><span class="sn">'+esc(x.n)+' 님<small>'+md(x.at)+' '+hm(x.at)+'</small></span></li>';
+  $('spok').innerHTML=ok.length?ok.map(x=>li(x,0)).join(''):'<li class="empty" style="border:0;display:block;background:none">아직 승인된 후원이 없어요. 위에서 후원을 신청해 주세요.</li>';
+  $('spwait').innerHTML=wt.map(x=>li(x,1)).join('');$('spwcard').hidden=!wt.length;
+  $('spsub').textContent='운영진이 승인한 후원'+(ok.length?' '+ok.length+'건':'');const c=$('spcnt');c.hidden=!ok.length;c.textContent=ok.length;}
+function drawAll(newT){drawResult();drawSpon();drawTeams();drawRules();$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
 
 /* ---------- 실시간 흉내: 몇 초마다 누군가 한 판 끝냄 (실제 버전은 서버가 몇 분마다 라이엇에서 가져옴) ---------- */
 let LIVE=true,liveT=null;
@@ -399,6 +458,26 @@ $('reg').addEventListener('submit',async e=>{e.preventDefault();const n=$('rn').
   try{const L0=JSON.parse(localStorage.getItem('bet-demo-reg')||'[]');L0.push({n,g,s0});localStorage.setItem('bet-demo-reg',JSON.stringify(L0));}catch(_){}
   $('rn').value='';$('rg').value='';m.className='msg ok';m.textContent=n+' 님을 등록했어요(미리보기: 시작 티어 '+tierTxt(s0)+'). 순위표와 그래프에 바로 나와요.';drawAll();});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sort]');if(!b)return;const k=b.dataset.sort;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:1};try{localStorage.setItem('bet-sort',JSON.stringify(SORT));}catch(_){}drawBoard();});
+/* 탭: 순위 / 규칙·신청 / 후원 (주소 #rule, #spon 로 바로 열 수 있음) */
+let TAB='rank';
+function setTab(k,push){if(!['rank','rule','spon'].includes(k))k='rank';TAB=k;
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)));
+  document.querySelectorAll('[data-pane]').forEach(p=>{p.hidden=p.dataset.pane!==k;});
+  if(push){try{history.replaceState(null,'',k==='rank'?location.pathname+location.search:'#'+k);}catch(_){}}
+  if(k==='rank'){try{drawLine();drawBars();}catch(_){}}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab,true);});
+window.addEventListener('hashchange',()=>setTab(location.hash.slice(1)||'rank'));
+setTab(location.hash.slice(1)||'rank');
+$('spf').addEventListener('submit',async e=>{e.preventDefault();const n=$('spn').value.trim(),c=$('spc').value.trim(),b=$('spb').value.trim(),m=$('spmsg'),bt=e.target.querySelector('button');
+  if(!n){m.className='msg bad';m.textContent='후원자 이름을 적어 주세요.';return;}
+  if(!c){m.className='msg bad';m.textContent='후원 조건을 적어 주세요. (예: 1등에게)';return;}
+  if(!b){m.className='msg bad';m.textContent='후원 내용을 적어 주세요. (예: 치킨 기프티콘)';return;}
+  if(!API){const x={id:'l'+Date.now(),n,c,b,at:Date.now(),ok:0};SPON.push(x);try{const L0=JSON.parse(localStorage.getItem('bet-demo-spon')||'[]');L0.push(x);localStorage.setItem('bet-demo-spon',JSON.stringify(L0));}catch(_){}
+    $('spn').value='';$('spc').value='';$('spb').value='';m.className='msg ok';m.textContent='미리보기: 후원 신청 목록에 넣었어요. 실제로는 운영진이 승인하면 후원 목록으로 옮겨져요.';drawSpon();return;}
+  bt.disabled=true;m.className='msg';m.textContent='보내는 중…';
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a:'spon',n,c,b})}),d=await r.json();m.className='msg '+(d.ok?'ok':'bad');m.textContent=d.msg||(d.ok?'신청했어요.':'신청하지 못했어요.');
+    if(d.ok){$('spn').value='';$('spc').value='';$('spb').value='';load();}}
+  catch(err){m.className='msg bad';m.textContent='신청하지 못했어요 ('+(err.message||err)+').';}finally{bt.disabled=false;}});
 let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{drawLine();drawBars();},120);});
 setInterval(()=>{$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);},3e4);
 if(API){$('regnote').textContent='등록하면 라이엇에서 계정을 찾아 연결하고, 10분마다 솔로 랭크 기록을 가져와요.';let c=null;try{c=JSON.parse(localStorage.getItem(CKEY)||'null');}catch(_){}

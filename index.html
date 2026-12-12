@@ -1029,6 +1029,9 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <div class="bar"><button type="button" class="go" id="betauto">팀 짜기 미리보기</button><button type="button" id="betclear">팀 모두 비우기</button></div>
 </div>
 <div id="betprev"></div>
+<h3 class="beth">후원 <small id="betspcnt">공개 페이지 [후원] 탭에서 들어온 신청이에요. 승인하면 후원 목록에 올라가요.</small></h3>
+<ul class="betl" id="betspon"><li><small>불러오는 중…</small></li></ul>
+<span id="betspmsg" class="sc"></span>
 </div>
 </div>
 </section>
@@ -4108,10 +4111,21 @@ function draw(){if(!D)return;const R=D.rule||{},f=$('betrule'),E=f.elements;
   /* 서버(Apps Script)가 예전 코드면 승부 기준·팀 점수·팀을 모름 → 저장해도 기본값으로 돌아감 */
   const old=!('mode' in R)||!('ts' in R);let w=$('betold');if(!w){w=document.createElement('p');w.id='betold';w.className='sub';w.style.cssText='color:#b8323f;font-weight:600;margin:0 0 10px';$('betrule').before(w);}
   w.hidden=!old;w.textContent=old?'솔랭 서버(Apps Script)가 예전 코드예요. 승부 기준·팀 점수·팀은 저장해도 반영되지 않아요. Apps Script에 새 solo-bet.gs를 붙여 넣고 [배포 → 배포 관리 → 연필 → 버전: 새 버전 → 배포] 해 주세요.':'';
-  try{finDraw();}catch(_){}
+  try{finDraw();}catch(_){}try{sponDraw();}catch(_){}
   const P=D.players||[];$('betcnt').textContent=P.length+'명 / 최대 '+(R.max||20)+'명';
   $('betlist').innerHTML=P.length?P.map(p=>{const z=(p.s||[])[p.s.length-1],t=z&&z[1]?KT[z[1]]+(KR[z[2]]&&!/MASTER|CHALL/.test(z[1])?' '+KR[z[2]]:'')+' '+z[3]+'LP':'언랭';
     return '<li data-n="'+esc(p.n)+'"><b>'+esc(p.n)+'</b><small>'+esc(p.g)+' · '+esc(t)+'</small>'+(p.dq?'<span class="betdq" title="실격 페널티">실격 · '+esc(dqTx(p.dq))+'</span>':'')+'<input class="bettm" data-tm list="bettmdl" maxlength="20" placeholder="팀 (비우면 없음)" value="'+esc(p.t||'')+'"><button type="button" class="sm" data-ren>이름 바꾸기</button><button type="button" class="sm x" data-dqe>'+(p.dq?'실격 수정':'실격')+'</button>'+(p.dq?'<button type="button" class="sm" data-dqoff>실격 풀기</button>':'')+'<button type="button" class="sm x" data-del>빼기</button>'+(DQE===p.n?(()=>{const q=p.dq||{t:R.mode==='wl'?'wl':'lp',v:R.mode==='wl'?5:100};return '<div class="betdqp"><b>실격 페널티</b><select data-dqt><option value="lp"'+(q.t==='lp'?' selected':'')+'>점수(LP) 감점</option><option value="wl"'+(q.t==='wl'?' selected':'')+'>승−패 감점</option></select><input type="number" data-dqv min="0" max="100000" value="'+(+q.v||0)+'" aria-label="페널티 크기"><small>전체 순위에서 빠지고, 페널티를 뺀 점수로 팀 점수에 들어가요</small><button type="button" class="go sm" data-dqok>'+(p.dq?'페널티 저장':'실격 처리')+'</button><button type="button" class="sm" data-dqx>취소</button></div>';})():'')+'</li>';}).join('')+'<datalist id="bettmdl">'+[...new Set(P.map(p=>p.t).filter(Boolean))].map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist>':'<li><small>아직 참가자가 없어요. 챌린지 페이지의 “참가 등록”으로 넣어요.</small></li>';}
+/* ---------- 후원: 승인 대기 → 승인 / 거절(지우기), 승인한 것 → 대기로 되돌리기 / 지우기 ---------- */
+function sponDraw(){const el=$('betspon');if(!('spons' in D)){el.innerHTML='<li><small>솔랭 서버(Apps Script)가 예전 코드라 후원을 모르고 있어요. 새 solo-bet.gs를 붙여 넣고 새 버전으로 배포해 주세요.</small></li>';return;}
+  const A=(D.spons||[]).slice().sort((a,b)=>(a.ok-b.ok)||(a.at-b.at)),w=A.filter(x=>!x.ok).length,fd=t=>{const d=new Date(t+9*36e5);return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());};
+  $('betspcnt').textContent=(w?'승인 대기 '+w+'건 · ':'')+'승인 '+(A.length-w)+'건 · 공개 페이지 [후원] 탭에서 들어온 신청이에요. 승인하면 후원 목록에 올라가요.';
+  el.innerHTML=A.length?A.map(x=>'<li data-spid="'+esc(x.id)+'"><b>'+esc(x.n)+'</b><small>'+(x.ok?'<b style="color:#0f5c39">승인됨</b>':'<b style="color:#b8323f">승인 대기</b>')+' · '+esc(x.c)+' → '+esc(x.b)+' · '+fd(+x.at||0)+'</small>'+
+    (x.ok?'<button type="button" class="sm" data-spa="wait">승인 취소</button>':'<button type="button" class="sm go" data-spa="ok">승인</button>')+'<button type="button" class="sm x" data-spa="del">'+(x.ok?'지우기':'거절')+'</button></li>').join(''):'<li><small>아직 들어온 후원 신청이 없어요.</small></li>';}
+$('betspon').addEventListener('click',async e=>{const b=e.target.closest('[data-spa]');if(!b)return;const li=b.closest('[data-spid]'),id=li&&li.dataset.spid,st=b.dataset.spa,x=(D.spons||[]).find(y=>y.id===id);if(!x)return;
+  if(st==='del'&&!confirm('“'+x.n+'” 님의 후원('+x.c+' → '+x.b+')을 '+(x.ok?'지울':'거절하고 지울')+'까요?'))return;
+  b.disabled=true;$('betspmsg').textContent='처리하는 중…';
+  try{const d=await post({op:'spon',id,st});$('betspmsg').textContent=d.msg||'';$('betspmsg').style.color=d.ok?'':'#b8323f';if(d.ok)await load();}
+  catch(err){$('betspmsg').textContent='처리하지 못했어요 ('+(err.message||err)+').';$('betspmsg').style.color='#b8323f';}finally{b.disabled=false;}});
 async function post(o){const u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(!u)throw new Error('운영진 로그인이 필요해요');
   const tok=await u.getIdToken();const r=await fetch(BETAPI,{method:'POST',body:JSON.stringify(Object.assign({a:'admin',tok},o))});return r.json();}
 /* ---------- 정산 결과 요약(카톡에 붙여 넣기용) ---------- */

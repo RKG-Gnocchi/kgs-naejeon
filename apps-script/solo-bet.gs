@@ -4,6 +4,7 @@
  *  - 10분마다 참가자 솔로 랭크(티어·LP·승패)를 라이엇 API에서 읽어 'snaps' 시트에 쌓는다(바뀐 경우만).
  *  - bet.html 이 GET 으로 읽어 가는 JSON(규칙·참가자·기록)을 내준다.
  *  - bet.html 의 참가 등록(POST)을 받아 라이엇 ID → PUUID 를 찾아 'players' 시트에 넣는다.
+ *  - bet.html 의 후원 신청(POST)을 'spons' 시트에 넣고, 운영진이 승인하면 후원 목록에 보인다.
  *
  * 라이엇 API 키는 코드에 넣지 말고 [프로젝트 설정 → 스크립트 속성]에 RIOT_KEY 로 넣는다.
  * 개인 키(Personal API Key)는 만료되지 않는다. 개발용 키를 쓸 때는 24시간마다 새 키로 RIOT_KEY 만 바꾸면 된다.
@@ -21,9 +22,9 @@ var CONFIG = {
   mode: 'lp',                          // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
   teamScore: 'sum'                     // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
 };
-var VER = '2026-12-11 규칙';
+var VER = '2026-12-12 후원';
 var GRACE = 10 * 60 * 1000;          // 끝 시각 뒤 이만큼 안에 잡힌 기록까지 정산에 넣음(10분마다 확인하므로)   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
-var CK = 'data-v4';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
+var CK = 'data-v5';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
 var PLATFORM = 'kr', REGION = 'asia';
 var FB_PROJECT = 'rkg-lol';   // 기사단 내전 사이트의 Firebase 프로젝트(운영진 확인용)
 var KT = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아몬드', MASTER: '마스터', GRANDMASTER: '그랜드마스터', CHALLENGER: '챌린저' }, KR = { IV: '4', III: '3', II: '2', I: '1' };
@@ -32,6 +33,8 @@ function tierTxt_(x) { return (KT[x.tier] || x.tier) + (/MASTER|CHALLENGER/.test
 /* ---------- 시트 ---------- */
 var PH = ['name', 'riotId', 'puuid', 'registeredAt', 'team', 'dq'];
 var SH = ['time', 'puuid', 'tier', 'rank', 'lp', 'wins', 'losses'];
+var SPH = ['id', 'at', 'name', 'cond', 'body', 'st'];   // 후원: st = 'wait'(승인 대기) | 'ok'(승인)
+var SPON_WAIT_MAX = 30;                                  // 승인 대기 중인 후원 신청 최대 개수(도배 막기)
 function sheet_(name, head) {
   var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(name);
   if (!s) { s = ss.insertSheet(name); s.appendRow(head); s.setFrozenRows(1); }
@@ -46,6 +49,10 @@ function dqParse_(x) {
   var s = String(x || '').trim(); if (!s) return null;
   try { var o = JSON.parse(s); if (o && (o.t === 'lp' || o.t === 'wl')) return { t: o.t, v: Math.max(0, +o.v || 0) }; } catch (_) {}
   return { t: 'lp', v: 100 };
+}
+function spons_() {
+  return rows_('spons', SPH).filter(function (r) { return r[0]; })
+    .map(function (r) { return { id: String(r[0]), at: +r[1] || 0, n: String(r[2] || ''), c: String(r[3] || ''), b: String(r[4] || ''), ok: String(r[5]) === 'ok' ? 1 : 0 }; });
 }
 function snaps_() {
   return rows_('snaps', SH).map(function (r) {
@@ -119,7 +126,7 @@ function data_() {
     return { n: p.n, g: p.g, at: p.at, t: p.t, dq: p.dq || 0, s: A.slice(k).filter(function (s, i) { return i === 0 || s.t <= RU.to + GRACE; }).map(function (s) { return [s.t, s.tier, s.rank, s.lp, s.w, s.l]; }) };
   });
   var out = JSON.stringify({ ok: true, ver: VER, grace: GRACE, rule: RU, admin: !!prop_('ADMIN_PW'),
-    status: { at: +prop_('LAST_POLL') || 0, err: prop_('LAST_ERR') || '' }, players: players, now: Date.now() });
+    status: { at: +prop_('LAST_POLL') || 0, err: prop_('LAST_ERR') || '' }, players: players, spons: spons_(), now: Date.now() });
   try { c.put(CK, out, 60); } catch (_) {}
   return out;
 }
@@ -132,6 +139,7 @@ function doPost(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.a === 'admin') return json_(admin_(b));
+    if (b.a === 'spon') return json_(sponAdd_(b, lock));
     if (b.a !== 'reg') return json_({ ok: false, msg: '알 수 없는 요청이에요.' });
     var RU = rule_();
     if (!RU.open) return json_({ ok: false, msg: '지금은 참가 등록을 받지 않아요.' });
@@ -153,6 +161,25 @@ function doPost(e) {
     return json_({ ok: true, msg: n + ' 님(' + id + ')을 등록했어요. ' + (x.tier ? '지금 ' + tierTxt_(x) : '아직 솔로 랭크 배치 전이에요') + '.' });
   } catch (err) { return json_({ ok: false, msg: err.message || String(err) }); }
   finally { try { lock.releaseLock(); } catch (_) {} }
+}
+
+/* ---------- 후원 신청: 이름·조건·내용만 받아 '승인 대기'로 넣는다(운영진이 승인해야 후원 목록에 들어감) ---------- */
+function sponAdd_(b, lock) {
+  var clean = function (x, n) { return String(x || '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, n); };
+  var n = clean(b.n, 20), c = clean(b.c, 60), body = clean(b.b, 120);
+  if (!n) return { ok: false, msg: '후원자 이름을 적어 주세요.' };
+  if (!c) return { ok: false, msg: '후원 조건을 적어 주세요. (예: 1등에게, 꼴찌 탈출한 사람에게)' };
+  if (!body) return { ok: false, msg: '후원 내용을 적어 주세요. (예: 치킨 기프티콘)' };
+  var cache = CacheService.getScriptCache();
+  if (cache.get('sponT')) return { ok: false, msg: '방금 다른 신청이 들어왔어요. 몇 초 뒤 다시 눌러 주세요.' };
+  if (!lock.tryLock(20000)) return { ok: false, msg: '잠시 뒤 다시 눌러 주세요.' };
+  var S = spons_(), low = function (x) { return String(x).replace(/\s+/g, '').toLowerCase(); };
+  if (S.filter(function (x) { return !x.ok; }).length >= SPON_WAIT_MAX) return { ok: false, msg: '승인 대기 중인 신청이 너무 많아요. 운영진이 확인한 뒤 다시 신청해 주세요.' };
+  if (S.some(function (x) { return low(x.n) === low(n) && low(x.c) === low(c) && low(x.b) === low(body); })) return { ok: false, msg: '같은 내용의 후원 신청이 이미 있어요.' };
+  var id = 's' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  sheet_('spons', SPH).appendRow([id, Date.now(), n, c, body, 'wait']);
+  cache.put('sponT', '1', 5); cache.remove(CK);
+  return { ok: true, msg: n + ' 님의 후원 신청을 받았어요. 운영진이 확인하면 후원 목록에 올라가요. 고마워요!' };
 }
 
 /* ---------- 운영진 확인: 기사단 내전 운영진 페이지의 로그인 토큰으로 Firestore cfg/roles(운영진만 읽기 가능)를 읽어 봄 ---------- */
@@ -212,6 +239,15 @@ function admin_(b) {
         for (var j = 1; j < v.length; j++) if (j !== row && low(v[j][0]) === low(nn)) return { ok: false, msg: '이미 있는 이름이에요.' };
         sh.getRange(row + 1, 1).setValue(nn); msg = '“' + b.n + '” → “' + nn + '”(으)로 바꿨어요.';
       }
+    } else if (op === 'spon') {
+      /* 후원 승인(st:'ok') · 승인 취소(st:'wait') · 지우기/거절(st:'del') */
+      var sp = sheet_('spons', SPH), sv = sp.getDataRange().getValues(), srow = -1;
+      for (var q = 1; q < sv.length; q++) if (String(sv[q][0]) === String(b.id)) { srow = q; break; }
+      if (srow < 0) return { ok: false, msg: '그 후원 신청을 찾지 못했어요. 새로고침해 주세요.' };
+      var who = '“' + sv[srow][2] + '” 님의 후원';
+      if (b.st === 'del') { sp.deleteRow(srow + 1); msg = who + '을 지웠어요.'; }
+      else if (b.st === 'ok' || b.st === 'wait') { sp.getRange(srow + 1, 6).setValue(b.st); msg = b.st === 'ok' ? who + '을 승인했어요. 후원 목록에 올라가요.' : who + '을 승인 대기로 되돌렸어요.'; }
+      else return { ok: false, msg: '알 수 없는 후원 처리예요.' };
     } else return { ok: false, msg: '알 수 없는 관리 요청이에요.' };
     c.remove(CK); if (!b.tok) c.remove('pwbad');
     return { ok: true, msg: msg };
@@ -220,7 +256,7 @@ function admin_(b) {
 
 /* ---------- 처음 한 번 실행: 시트 만들기 + 10분 트리거 ---------- */
 function setup() {
-  sheet_('players', PH); sheet_('snaps', SH);
+  sheet_('players', PH); sheet_('snaps', SH); sheet_('spons', SPH);
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'poll') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('poll').timeBased().everyMinutes(10).create();
   poll();
