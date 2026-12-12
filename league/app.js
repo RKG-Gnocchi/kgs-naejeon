@@ -93,7 +93,7 @@ function memHtml(t,n){const s=(D.st&&D.st[n])||{},ls=s.ls||[],mx=Math.max(...ls.
     '<div class="scv">'+(s.cs!=null?s.cs:'-')+'<small>내전 점수</small></div>'+
     '<div class="ex"><span>내전 <i>'+(s.g||0)+'판'+(s.g?' '+s.w+'승 '+s.l+'패 · '+Math.round(s.w/s.g*100)+'%':'')+'</i></span>'+(s.g?'<span>성적 보정 <i>'+(s.s>0?'+':'')+s.s+'</i></span>':'')+
     (ls.some(v=>v!=null)?'<span>라인 점수 <span class="lsc">'+ls.map((v,i)=>'<span class="'+(v===mx?'top':'')+'" title="'+KO5[i]+'">'+KO5[i][0]+(v!=null?' '+Math.round(v):'')+'</span>').join('')+'</span></span>':'')+
-    ((s.mc||[]).length?'<span>모스트 <i>'+s.mc.map(c=>E(c[0])+' '+c[1]+'판 '+Math.round(c[2]/c[1]*100)+'%').join(', ')+'</i></span>':'')+
+    ((s.mm||[]).length?'<span>주요 챔프 <i>'+s.mm.map(E).join(', ')+'</i>'+(s.cw&&s.cw!=='일반'?' · '+E(s.cw):'')+'</span>':'')+((s.mc||[]).length?'<span>내전 모스트 <i>'+s.mc.map(c=>E(c[0])+' '+c[1]+'판 '+Math.round(c[2]/c[1]*100)+'%').join(', ')+'</i></span>':'')+
     (s.f?'<span>최근 폼 '+fm(s.f)+'</span>':'')+'</div></div>';}
 function drawTeams(){const TM=D.teams.filter(t=>t.m.length);
   if(!TM.length){$('[data-p="teams"]').innerHTML='<div class="emp">아직 팀이 구성되지 않았어요.</div>';return;}

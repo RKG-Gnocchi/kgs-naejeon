@@ -11,7 +11,7 @@ const NAMES=['가람','나래','다온','라온','마루','바다','사랑','아
 const TIERS=['다이아1','다이아3','에메랄드1','에메랄드3','플래티넘2','마스터 200','골드1','플래티넘4','에메랄드2','다이아2'];
 const LN=['탑','정글','미드','원딜','서폿'],CH=['아리','리신','가렌','이즈리얼','쓰레쉬','아칼리','자르반 4세','진','룰루','다리우스','카이사','니달리'];
 function seed(){const S={'cfg/roles':{owner:['owner@test.kr'],editors:[]}};let r=7;const rnd=()=>{r=(r*1103515245+12345)%2147483648;return r/2147483648;};
-  NAMES.forEach((n,i)=>{S['pool/p'+i]=enc({n,t:TIERS[i%TIERS.length],r:LN[i%5]+'|'+LN[(i+2)%5],c:'일반',a:'',x:'',g:n+'#KR'+i,m:''});});
+  NAMES.forEach((n,i)=>{S['pool/p'+i]=enc({n,t:TIERS[i%TIERS.length],r:LN[i%5]+'|'+LN[(i+2)%5],c:i===1?'완전 원챔':'일반',a:'',x:'',g:n+'#KR'+i,m:['','피오라 40판 55%, 잭스 12판','','오른, 세주아니, 누누'][i%4]});});
   for(let k=0;k<60;k++){const ps=NAMES.slice().sort(()=>rnd()-.5).slice(0,10),w=ps.slice(0,5),l=ps.slice(5),pc={},kda={};ps.forEach(n=>{pc[n]=CH[Math.floor(rnd()*CH.length)];kda[n]=Math.floor(rnd()*10)+'/'+Math.floor(rnd()*8)+'/'+Math.floor(rnd()*12);});
     S['games/g'+k]=enc({w,l,t:Date.UTC(2026,9,1)+k*864e5,k:0.2,pc,kda,ln:{w,l},room:'r'+k});}
   return S;}
@@ -109,7 +109,7 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.evaluate(([a])=>window.lgForm([['x','[리그 후원]\n'+a]]),[dc({n:'대기중',c:'결승',b:'피자'})]);await P.waitForTimeout(300);
   await P.click('[data-lgsub="set"]');await P.click('[data-lgact="pub"]');await P.waitForFunction(()=>window.__STORE.has('pub/league'),null,{timeout:8000});
   const pub=await P.evaluate(()=>JSON.parse(window.__STORE.get('pub/league').j));assert.equal(pub.teams.length,4);assert.ok(pub.key);assert.ok(pub.st['가람'].g>0);assert.ok(Object.keys(pub.an).length===4);assert.deepEqual(pub.cm.t1,['한타 집중력이 좋음','바텀 듀오 주목']);
-  assert.ok(!JSON.stringify(pub.ps).includes('memo'));assert.equal(pub.sp.length,3);assert.ok(Object.values(pub.an).every(a=>a.sty&&a.sty.f+a.sty.s+a.sty.t>=98));assert.ok(Object.values(pub.an).some(a=>a.pro.concat(a.con).some(x=>x.includes('운영'))));console.log('   성향',Object.values(pub.an).map(a=>a.sty.m||'혼합').join(','),'|',Object.values(pub.an)[0].vs[Object.keys(Object.values(pub.an)[0].vs)[0]].filter(x=>x.startsWith('운영')).join(''));t('pub/league 저장(전적·분석·코멘트 포함)');
+  assert.ok(!JSON.stringify(pub.ps).includes('memo'));assert.equal(pub.sp.length,3);assert.deepEqual(pub.st['나래'].mm,['피오라','잭스']);assert.equal(pub.st['나래'].cw,'완전 원챔');assert.deepEqual(pub.st['라온'].mm,['오른','세주아니','누누와 윌럼프']);assert.ok(JSON.stringify(pub.an).includes('챔프폭 좁은 멤버: 나래(완전 원챔 · 피오라)'));assert.ok(JSON.stringify(pub.an).includes('밴 추천: 피오라 (나래 완전 원챔)'));assert.ok(JSON.stringify(pub.an).includes('내전 픽 + 풀 주요 챔프 기준'));assert.ok(Object.values(pub.an).every(a=>a.sty&&a.sty.f+a.sty.s+a.sty.t>=98));assert.ok(Object.values(pub.an).some(a=>a.pro.concat(a.con).some(x=>x.includes('운영'))));console.log('   성향',Object.values(pub.an).map(a=>a.sty.m||'혼합').join(','),'|',Object.values(pub.an)[0].vs[Object.keys(Object.values(pub.an)[0].vs)[0]].filter(x=>x.startsWith('운영')).join(''));t('pub/league 저장(전적·분석·코멘트 포함)');
   // 드래프트
   await P.click('[data-lgsub="team"]');await P.click('[data-lgtm="draft"]');await P.click('[data-lgact="capsauto"]');await P.click('[data-lgact="drstart"]');await P.waitForTimeout(400);
   for(let k=0;k<6;k++){await P.click('[data-lgpick]');await P.waitForTimeout(150);}await P.waitForTimeout(600);

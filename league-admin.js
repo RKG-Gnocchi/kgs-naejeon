@@ -72,10 +72,22 @@ const STV={tf:'상대는 교전형 — 초반 소규모 싸움은 받아 주지 
   ft:'상대는 한타형 — 아이템이 갖춰지기 전 초반 교전으로 격차를 벌리고 장기전을 피하세요.',fs:'상대는 사이드형 — 혼자 밀러 간 사이드 담당을 다이브·갱으로 끊어 숫자 우위를 만드세요.',
   st:'상대는 한타형 — 정면 5:5를 피하고, 상대가 뭉치면 반대쪽 사이드를 밀어 시간을 버세요.',sf:'상대는 교전형 — 초반 교전을 피하고 라인 관리로 성장한 뒤 중후반 사이드로 풀어 가세요.'};
 /* 멤버 내전 픽(많이 한 챔피언 10개, 판수 가중)으로 팀 성향 비율 */
-function styleOf(mem){const v={f:0,s:0,t:0},by={f:{},s:{},t:{}};let n=0;
-  mem.forEach(m=>{(stat(m).cp||[]).forEach(([c,k])=>{const tg=STY[c];if(!tg)return;n+=k;[...tg].forEach((x,i)=>{const w=k*(i?0.5:1);v[x]+=w;by[x][c]=(by[x][c]||0)+w;});});});
-  const sum=v.f+v.s+v.t;if(!sum||n<5)return null;const p={f:Math.round(v.f/sum*100),s:Math.round(v.s/sum*100),t:Math.round(v.t/sum*100)};
-  const m=Object.keys(p).sort((a,b)=>p[b]-p[a]);return {f:p.f,s:p.s,t:p.t,m:p[m[0]]-p[m[1]]>=8?m[0]:'',m2:m[0],n,ch:Object.fromEntries(['f','s','t'].map(k=>[k,Object.entries(by[k]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])]))};}
+/* 참가자 풀 "주요 챔프"(운영진이 넣거나 라이엇 가져오기로 채운 칸) 읽기: "아리 30판 55%, 오리아나 12판" / "아리, 리신" 모두 */
+const CHAL={'누누':'누누와 윌럼프','트페':'트위스티드 페이트','문도':'문도 박사','자르반':'자르반 4세','미포':'미스 포츈','마이':'마스터 이','아우솔':'아우렐리온 솔','레나타':'레나타 글라스크','블츠':'블리츠크랭크','하딩':'하이머딩거','케틀':'케이틀린','이즈':'이즈리얼','트타':'트리스타나','트런':'트런들','신짜':'신 짜오','카정':'카직스','갱플':'갱플랭크','말파':'말파이트','오리':'오리아나','블라디':'블라디미르','벨베':'벨베스','탐켄치':'탐 켄치','쓰레':'쓰레쉬','모데':'모데카이저','헤카':'헤카림'};
+const CHN=Object.keys(STY).map(c=>[c.replace(/\s/g,''),c]).sort((a,b)=>b[0].length-a[0].length),CHA=Object.entries(CHAL).sort((a,b)=>b[0].length-a[0].length);
+function mainChamps(n){const p=poolOf(n);if(!p||!p.m)return [];const out=[];
+  String(p.m).split(/[,·|\/\n;]+/).forEach(it=>{const t=it.trim(),z=t.replace(/\s/g,'');if(!z)return;let c=(CHN.find(([k])=>z.startsWith(k))||[])[1];if(!c){const a=CHA.find(([k])=>z.startsWith(k));if(a)c=a[1];}
+    if(!c||out.some(o=>o[0]===c))return;const m=t.match(/(\d+)\s*판/);out.push([c,m?+m[1]:0]);});
+  const allK=out.every(o=>o[1]>0);out.forEach(o=>{if(!allK)o[1]=1;}); /* 판수가 다 있으면 판수 비중, 아니면 똑같이 */
+  return out.slice(0,5);}
+const NARROW=['완전 원챔','준원챔(-15)','준원챔(-10)'];
+const widthOf=n=>{const p=poolOf(n);if(!p)return '';try{return cw(p)||'';}catch(_){return p.c||'';}};
+/* 팀 운영 성향: 멤버마다 (내전 픽 판수 비중) 과 (풀의 주요 챔프) 를 반씩 섞어 1표씩 → 팀 합계 */
+function styleOf(mem){const v={f:0,s:0,t:0},by={f:{},s:{},t:{}};let nm=0,n1=0,n2=0;
+  mem.forEach(m=>{const srcs=[(stat(m).cp||[]).map(x=>[x[0],x[1]]),mainChamps(m)].map(a=>a.filter(([c])=>STY[c])),has=srcs.filter(a=>a.length);if(!has.length)return;nm++;if(srcs[0].length)n1++;if(srcs[1].length)n2++;
+    has.forEach(a=>{const tot=a.reduce((x,y)=>x+y[1],0)||1;a.forEach(([c,k])=>{[...STY[c]].forEach((x,i)=>{const w=k/tot/has.length*(i?0.5:1);v[x]+=w;by[x][c]=(by[x][c]||0)+w;});});});});
+  const sum=v.f+v.s+v.t;if(!sum||nm<3)return null;const p={f:Math.round(v.f/sum*100),s:Math.round(v.s/sum*100),t:Math.round(v.t/sum*100)};
+  const m=Object.keys(p).sort((a,b)=>p[b]-p[a]);return {f:p.f,s:p.s,t:p.t,m:p[m[0]]-p[m[1]]>=8?m[0]:'',m2:m[0],nm,n1,n2,ch:Object.fromEntries(['f','s','t'].map(k=>[k,Object.entries(by[k]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])]))};}
 function analyze(){const out={},TM=L.teams.filter(t=>t.m.length);if(!TM.length)return out;
   const LU={};TM.forEach(t=>{const po=posOf(t),ks=Object.keys(po);LU[t.id]=new Set(Object.values(po)).size===5?[0,1,2,3,4].map(i=>{const n=ks.find(k=>po[k]===i),v=stat(n).ls[i];return {L:i,n,v:v==null?R1(DEFV()-8):R1(v)};}):lineup(t.m);});
   const lavg=[0,1,2,3,4].map(i=>{const v=TM.map(t=>LU[t.id][i].v).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;});
@@ -105,9 +117,13 @@ function analyze(){const out={},TM=L.teams.filter(t=>t.m.length);if(!TM.length)r
     if(rookies.length)con.push('내전 기록이 적은 멤버: '+rookies.join(', ')+' — 데이터가 적어 실제 전력과 다를 수 있습니다.');
     const sy=styleOf(lu.map(x=>x.n).filter(Boolean).length>=3?lu.map(x=>x.n).filter(Boolean):mem);info[t.id].sy=sy;
     if(sy){const pc='한타 '+sy.t+'% · 교전 '+sy.f+'% · 사이드 '+sy.s+'%';
-      if(sy.m){pro.push('운영 성향: '+STN[sy.m]+' 중심('+pc+'). 주력 '+STN[sy.m]+' 챔피언: '+sy.ch[sy.m].join(', ')+'.');pro.push('추천 운영: '+STA[sy.m]);
+      const src=' — '+(sy.n1&&sy.n2?'내전 픽 + 풀 주요 챔프':sy.n2?'풀 주요 챔프':'내전 픽')+' 기준';
+      if(sy.m){pro.push('운영 성향: '+STN[sy.m]+' 중심('+pc+src+'). 주력 '+STN[sy.m]+' 챔피언: '+sy.ch[sy.m].join(', ')+'.');pro.push('추천 운영: '+STA[sy.m]);
         if(sy[sy.m]>=55){const lo=['f','s','t'].filter(k=>k!==sy.m).sort((a,b)=>sy[a]-sy[b])[0];con.push(STN[lo]+' 픽이 적습니다('+sy[lo]+'%) — 상대가 '+STN[lo]+'으로 풀면 대응 카드가 부족할 수 있어요.');}}
-      else con.push('운영 색깔이 뚜렷하지 않음('+pc+') — 밴픽 때 조합 방향(교전/사이드/한타)을 먼저 정하세요.');}
+      else con.push('운영 색깔이 뚜렷하지 않음('+pc+src+') — 밴픽 때 조합 방향(교전/사이드/한타)을 먼저 정하세요.');}
+    const nar=mem.map(n=>[n,widthOf(n)]).filter(x=>NARROW.includes(x[1]));info[t.id].nar=nar;
+    if(nar.length)con.push('챔프폭 좁은 멤버: '+nar.map(([n,w])=>{const mc=(mainChamps(n)[0]||stat(n).mc[0]||[])[0];return n+'('+w+(mc?' · '+mc:'')+')';}).join(', ')+' — 주력이 밴되면 흔들릴 수 있어요.');
+    else if(mem.length>=5&&mem.every(n=>widthOf(n)==='일반'))pro.push('챔프폭: 원챔·장인 없이 모두 "일반" — 밴에 잘 흔들리지 않습니다.');
     out[t.id]={avg:AV[t.id],rk,sty:sy?{f:sy.f,s:sy.s,t:sy.t,m:sy.m,ch:sy.ch}:null,lu:lu.map(x=>[x.n,x.v]),diff,champs,ds:ds.slice(0,3),fr,exp,pro,con,vs:{}};});
   TM.forEach(t=>{const me=info[t.id];TM.forEach(o=>{if(o.id===t.id)return;const op=info[o.id],ln=[];
     const d=me.lu.map((x,i)=>x.v!=null&&op.lu[i].v!=null?R1(x.v-op.lu[i].v):null),ok=d.map((x,i)=>[x,i]).filter(x=>x[0]!=null).sort((a,b)=>b[0]-a[0]);
@@ -115,6 +131,7 @@ function analyze(){const out={},TM=L.teams.filter(t=>t.m.length);if(!TM.length)r
     if(ad>=1)ln.push('전력 우위(+'+R1(ad)+'): 무리한 교전 없이 오브젝트·운영으로 차이를 굳히세요.');else if(ad<=-1)ln.push('전력 열세('+R1(ad)+'): 초반 설계(인베이드·다이브)나 한타 조합으로 변수를 만드세요.');else ln.push('전력 비슷('+(ad>=0?'+':'')+R1(ad)+'): 라인전 결과와 첫 오브젝트가 승부를 가릅니다.');
     if(ok[0]&&ok[0][0]>=1)ln.push(KO5[ok[0][1]]+' 우위(+'+ok[0][0]+'): 정글 동선을 '+KO5[ok[0][1]]+' 쪽으로 잡아 굴리세요.');
     const w=ok[ok.length-1];if(w&&w[0]<=-1)ln.push(KO5[w[1]]+' 열세('+w[0]+'): '+(me.lu[w[1]].n||'해당 라인')+' 님은 안전하게 받고, 시야·합류로 버티세요.');
+    (op.nar||[]).slice(0,2).forEach(([n,w])=>{const mc=(mainChamps(n)[0]||stat(n).mc[0]||[])[0];if(mc)ln.push('밴 추천: '+mc+' ('+n+' '+w+').');});
     const dc=op.champs.find(c=>c[1]>=3&&c[2]/c[1]>=.6);if(dc)ln.push('밴 추천: '+dc[0]+' ('+dc[3]+' '+dc[1]+'판 '+Math.round(dc[2]/dc[1]*100)+'%).');
     if(op.ds[0]&&op.ds[0][3]/op.ds[0][2]>=.6)ln.push('상대 듀오 '+op.ds[0][0]+'·'+op.ds[0][1]+'(같은 팀 '+Math.round(op.ds[0][3]/op.ds[0][2]*100)+'%)를 끊어 놓으세요.');
     if(me.sy&&op.sy){const a=me.sy.m||me.sy.m2,b=op.sy.m||op.sy.m2;if(a!==b&&STV[a+b])ln.push('운영: '+STV[a+b]);else if(a===b)ln.push('운영: 둘 다 '+STN[a]+' 성향 — '+STN[a]+' 구도에서 라인 우위와 조합 완성도가 승부를 가릅니다.');}
@@ -123,7 +140,7 @@ function analyze(){const out={},TM=L.teams.filter(t=>t.m.length);if(!TM.length)r
 
 /* ---------- 공개 저장본 pub/league ---------- */
 function pack(){const names=new Set(L.ps.map(p=>p.n));L.teams.forEach(t=>t.m.forEach(n=>names.add(n)));DV=null;
-  const st={};[...names].forEach(n=>{const s=stat(n);st[n]={t:s.t,r:s.r,g:s.g,w:s.w,l:s.l,s:s.s,cs:s.cs,ls:s.ls,lp:s.lp,mc:s.mc,f:s.f};});
+  const st={};[...names].forEach(n=>{const s=stat(n);st[n]={mm:mainChamps(n).map(x=>x[0]),cw:widthOf(n),t:s.t,r:s.r,g:s.g,w:s.w,l:s.l,s:s.s,cs:s.cs,ls:s.ls,lp:s.lp,mc:s.mc,f:s.f};});
   const res={};Object.keys(L.res).forEach(k=>{const r=L.res[k];res[k]={a:r.a,b:r.b,s:(r.s||[]).map(x=>{if(!x||!x.w)return null;const o={w:x.w};if(x.pc)o.pc=x.pc;if(x.kda)o.kda=x.kda;if(x.len)o.len=x.len;return o;})};});
   const cm={};Object.keys(L.cm).forEach(k=>{const v=String(L.cm[k]||'').split('\n').map(s=>s.trim()).filter(Boolean);if(v.length)cm[k]=v;});
   return {v:1,id:L.id,name:L.name,open:!!L.open,rules:L.rules||'',o:L.o,teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',m:t.m.slice(),pos:posOf(t)})),lot:L.lot,res,sch:L.sch,
