@@ -3949,7 +3949,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   if(OWNER){document.getElementById('pubnow').hidden=false;document.getElementById('pubnow').onclick=()=>autoPublish(true);
     DB.doc('sgmeta/pub').onSnapshot(s=>{PUBKEY=s.exists?(cl(s.data()).key||null):null;PUBSLK=s.exists?(cl(s.data()).slk||null):null;PUBREADY=true;schedulePub(500);},()=>{PUBREADY=true;});}
   if(OWNER){DB.doc('meta/icons').onSnapshot(s=>{ICONS=(s.exists&&cl(s.data()).ids)||{};drawIcons();schedulePub(1500);},()=>{});}
-  showImport();}catch(e){DB=null;}})().then(()=>{if(!DB)snapMode();else sgInit();});
+  showImport();}catch(e){DB=null;}})().then(()=>{if(!DB)snapMode();else{document.title='기사단 운영실';sgInit();}});
 </script>
 <script>
 /* 공개 화면 탭: 신청 / 이번 내전 / 토토 / 팀짜기 보드 / 내 점수 / 기록실(라이벌·동료·원수는 기록실 어워드 안에 있음) / 건의하기 */
