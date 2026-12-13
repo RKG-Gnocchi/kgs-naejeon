@@ -20,9 +20,10 @@ var CONFIG = {
   maxPlayers: 20,
   open: true,                          // 참가 등록 받기
   mode: 'lp',                          // 승부 기준: 'lp' = LP 변동, 'wl' = 승패(승−패)
-  teamScore: 'sum'                     // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
+  teamScore: 'sum',                    // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
+  kind: 'team'                         // 대결 방식: 'team' = 팀전(팀 순위도 냄), 'solo' = 개인전(팀 없이 개인 순위만)
 };
-var VER = '2026-12-12 후원';
+var VER = '2026-12-14 개인전·전체 삭제';
 var GRACE = 10 * 60 * 1000;          // 끝 시각 뒤 이만큼 안에 잡힌 기록까지 정산에 넣음(10분마다 확인하므로)   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
 var CK = 'data-v5';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
 var PLATFORM = 'kr', REGION = 'asia';
@@ -66,7 +67,7 @@ function rule_() {
   return { title: r.title || CONFIG.title, from: +r.from || Date.parse(CONFIG.from), to: +r.to || Date.parse(CONFIG.to),
     min: r.min != null ? +r.min : CONFIG.min, stake: r.stake != null ? r.stake : CONFIG.stake,
     note: r.note != null ? String(r.note) : '',
-    max: r.max != null ? +r.max : CONFIG.maxPlayers, open: r.open != null ? !!r.open : CONFIG.open, mode: r.mode === 'wl' || r.mode === 'lp' ? r.mode : CONFIG.mode, ts: r.ts === 'avg' || r.ts === 'sum' ? r.ts : CONFIG.teamScore };
+    max: r.max != null ? +r.max : CONFIG.maxPlayers, open: r.open != null ? !!r.open : CONFIG.open, mode: r.mode === 'wl' || r.mode === 'lp' ? r.mode : CONFIG.mode, ts: r.ts === 'avg' || r.ts === 'sum' ? r.ts : CONFIG.teamScore, kind: r.kind === 'solo' || r.kind === 'team' ? r.kind : CONFIG.kind };
 }
 
 /* ---------- 라이엇 API ---------- */
@@ -209,8 +210,12 @@ function admin_(b) {
       if (!from || !to || to <= from) return { ok: false, msg: '시작과 끝 시각을 확인해 주세요(끝이 시작보다 뒤여야 해요).' };
       var o = { title: String(r.title || '').trim().slice(0, 40) || CONFIG.title, from: from, to: to,
         min: Math.max(0, Math.min(500, Math.round(+r.min || 0))), stake: String(r.stake || '').trim().slice(0, 60), note: String(r.note || '').replace(/\r\n?/g, '\n').trim().slice(0, 2000),
-        max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open, mode: r.mode === 'wl' ? 'wl' : 'lp', ts: r.ts === 'avg' ? 'avg' : 'sum' };
+        max: Math.max(1, Math.min(50, Math.round(+r.max || 20))), open: !!r.open, mode: r.mode === 'wl' ? 'wl' : 'lp', ts: r.ts === 'avg' ? 'avg' : 'sum', kind: r.kind === 'solo' ? 'solo' : 'team' };
       prop_('RULE', JSON.stringify(o)); msg = '설정을 저장했어요.';
+    } else if (op === 'delall') {
+      /* 참가자 모두 지우기: players 시트와 그 기록(snaps)을 비움. 규칙·후원은 그대로 */
+      var cnt0 = 0;['players', 'snaps'].forEach(function (nm) { var s0 = sheet_(nm, nm === 'players' ? PH : SH), last = s0.getLastRow(); if (last > 1) { if (nm === 'players') cnt0 = last - 1; s0.deleteRows(2, last - 1); } });
+      msg = '참가자 ' + cnt0 + '명과 그 기록을 모두 지웠어요.';
     } else if (op === 'teams') {
       var sh2 = sheet_('players', PH), v2 = sh2.getDataRange().getValues(), m = b.m || {}, cnt = 0, low2 = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); }, mm = {};
       Object.keys(m).forEach(function (k) { mm[low2(k)] = String(m[k] || '').trim().slice(0, 20); });

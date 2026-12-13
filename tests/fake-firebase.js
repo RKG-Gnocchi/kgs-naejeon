@@ -23,7 +23,8 @@ function colRef(name,ord){const list=()=>{let ks=[...store.keys()].filter(k=>k.s
 const FS={doc:docRef,collection:n=>colRef(n),batch(){const ops=[];return {set:(r,d)=>ops.push([r,d]),commit:async()=>ops.forEach(([r,d])=>write(r.path,d))};},
   runTransaction:async fn=>fn({get:async r=>snap(r.path),set:(r,d)=>write(r.path,d)})};
 const user=window.__USER?Object.assign({emailVerified:true},window.__USER):null;
-const AUTH={onAuthStateChanged(cb){setTimeout(()=>cb(user),0);return ()=>{};},signInWithPopup:async()=>({}),signInWithRedirect(){},signOut:async()=>{}};
+if(user)user.getIdToken=async()=>'fake-token';
+const AUTH={currentUser:user,onAuthStateChanged(cb){setTimeout(()=>cb(user),0);return ()=>{};},signInWithPopup:async()=>({}),signInWithRedirect(){},signOut:async()=>{}};
 const apps=[];
 window.firebase={apps,initializeApp(c){apps.push({options:c});return apps[0];},auth:Object.assign(()=>AUTH,{GoogleAuthProvider:function(){}}),
   firestore:Object.assign(()=>FS,{FieldValue:{serverTimestamp:()=>SV},Timestamp:TS})};

@@ -322,7 +322,7 @@ function drawSortUI(){const ar=k=>SORT.k===k?(SORT.d>0?' ▼':' ▲'):'';
 function drawBoard(){drawSortUI();const R0=ranked(),RK=new Map(R0.map((p,i)=>[p,i])),R=sortList(R0);if(!R.length){$('lb').innerHTML='<tr><td colspan="7" class="empty">아직 참가자가 없어요. 아래 “참가 등록”에서 라이엇 ID로 참여해 주세요.</td></tr>';return;}
   $('lb').innerHTML=R.map((p,j)=>{const i=RK.get(p);const o0=tierOf(cur(p)),o=p.now!==undefined?(p.now?{t:nowTxt(p),d:'',lp:p.now.lp}:{t:'언랭(배치 전)',d:'',lp:''}):o0,d=delta(p),sc=score(p),w=W(p),l=L(p),n=w+l,few=n<RULE.min,l10=p.games.slice(-10);
     return '<tr data-p="'+esc(p.n)+'" class="'+(i===0&&!few&&!p.dq?'r1':'')+(p.dq?' dq':'')+(SEL===p.n?' sel':'')+'"><td class="rk">'+(p.dq?'<span class="dqb">실격</span>':i+1)+'</td>'+
-      '<td class="nm"><b><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+(p.t?'<span class="tm" style="--tc:'+tcol(p.t)+'">'+esc(p.t)+'</span>':'')+'</b><small>'+esc(p.g)+'</small><small class="show-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?' '+o.lp+'LP':'')+'</small></td>'+
+      '<td class="nm"><b><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+(p.t&&!SOLO()?'<span class="tm" style="--tc:'+tcol(p.t)+'">'+esc(p.t)+'</span>':'')+'</b><small>'+esc(p.g)+'</small><small class="show-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?' '+o.lp+'LP':'')+'</small></td>'+
       '<td class="tier hide-m"><span class="tc" style="--tr:'+trCol(o.t)+'">'+esc(o.t+(o.d?' '+o.d:''))+'</span>'+(o.lp!==''?'<small>'+o.lp+'LP</small>':'')+'</td>'+
       '<td><span class="dl '+(sc>0?'up':sc<0?'dn':'')+'">'+sgn(sc)+'</span><small class="sub2">'+(p.dq?'실격 페널티 '+dqTxt(p):WLM()?'LP '+sgn(d):'승−패 '+sgn(w-l))+'</small></td>'+
       '<td class="wl"><span class="nw">'+w+'승 '+l+'패</span>'+(few?'<span class="flag">'+(RULE.min-n)+'판 더</span>':'')+'<small class="show-m">'+(n?Math.round(w/n*100)+'%':'')+'</small></td>'+
@@ -385,7 +385,7 @@ function drawFeed(newT){const A=[];P.forEach(p=>p.games.forEach(g=>A.push([p,g])
 
 /* ---------- 팀: 같은 팀 이름끼리. 팀 점수 = 팀원 점수(승부 기준) 합계 또는 평균(언랭은 평균에서 뺌) ---------- */
 const TCOL=['#4a90e2','#e8336d','#2fa86c','#d9a21a','#7a4fd0','#1aa3b8','#ff7a1a','#8a6d3b','#23272e','#9aa0a8'];
-const teamNames=()=>[...new Set(P.map(p=>p.t).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+const SOLO=()=>RULE.kind==='solo',teamNames=()=>SOLO()?[]:[...new Set(P.map(p=>p.t).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
 /* 팀 이름에 색 이름이 있으면 그 색, 없으면 차례대로 */
 const TNAMED=[[/블루|파랑|blue/i,'#4a90e2'],[/레드|빨강|red/i,'#e8336d'],[/그린|초록|녹색|green/i,'#2fa86c'],[/옐로|노랑|yellow|골드|gold/i,'#d9a21a'],[/퍼플|보라|purple/i,'#7a4fd0'],[/블랙|검정|black/i,'#23272e'],[/오렌지|주황|orange/i,'#ff7a1a']];
 const tcol=t=>{const m=TNAMED.find(([re])=>re.test(t));if(m)return m[1];const used=new Set(teamNames().map(x=>(TNAMED.find(([re])=>re.test(x))||[])[1]).filter(Boolean)),free=TCOL.filter(c=>!used.has(c)),rest=teamNames().filter(x=>!TNAMED.some(([re])=>re.test(x)));return (free.length?free:TCOL)[Math.max(0,rest.indexOf(t))%(free.length||TCOL.length)];};
@@ -393,7 +393,7 @@ const AVG=()=>RULE.ts==='avg',agg=(a,n)=>AVG()?(n?a/n:0):a,r1=v=>Math.round(v*10
 function teams(){return teamNames().map(t=>{const M=P.filter(p=>p.t===t),R=M.filter(p=>!p.unr||p.dq),n=R.length;
   return {t,c:tcol(t),M,n,sc:r1(agg(R.reduce((s,p)=>s+score(p),0),n)),ti:r1(agg(R.reduce((s,p)=>s+tie(p),0),n)),w:M.reduce((s,p)=>s+W(p),0),l:M.reduce((s,p)=>s+L(p),0),lp:R.reduce((s,p)=>s+delta(p),0)};})
   .sort((a,b)=>b.sc-a.sc||b.ti-a.ti);}
-function drawTeams(){const T=teams();$('teamcard').hidden=false;$('view').hidden=!T.length;if(!T.length){TV=false;$('tmsub').textContent='';$('tml').innerHTML='<div class="empty">'+(P.length?'아직 팀이 없어요. 운영진이 참가자에게 팀을 정하면 여기에 팀 순위가 나와요.':'아직 참가자도 팀도 없어요. 참가자가 등록하고 운영진이 팀을 정하면 여기에 팀 순위가 나와요.')+'</div>';return;}
+function drawTeams(){const T=teams();$('teamcard').hidden=SOLO();$('view').hidden=!T.length;if(SOLO()){TV=false;return;}if(!T.length){TV=false;$('tmsub').textContent='';$('tml').innerHTML='<div class="empty">'+(P.length?'아직 팀이 없어요. 운영진이 참가자에게 팀을 정하면 여기에 팀 순위가 나와요.':'아직 참가자도 팀도 없어요. 참가자가 등록하고 운영진이 팀을 정하면 여기에 팀 순위가 나와요.')+'</div>';return;}
   $('tmsub').textContent=(WLM()?'승−패':'LP 변동')+' '+(AVG()?'팀원 평균':'팀원 합계')+' 순';
   const mx=Math.max(1,...T.map(x=>Math.abs(x.sc)));
   $('tml').innerHTML=T.map((x,i)=>{const pc=Math.abs(x.sc)/mx*50;
