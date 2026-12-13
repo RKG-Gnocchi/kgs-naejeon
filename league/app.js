@@ -90,7 +90,7 @@ function fm(f){return f?'<span class="fm" title="최근 '+f.length+'판 (왼쪽�
 function memHtml(t,n){const s=(D.st&&D.st[n])||{},ls=s.ls||[],mx=Math.max(...ls.filter(v=>v!=null),-1e9),ps=(D.ps||[]).find(p=>p.n===n)||{};
   const lanes=[ps.r1,ps.r2].filter(Boolean).join('·')||String(s.r||'').replace(/\|/g,'·');
   const mm=(s.mm||[]).join(', '),mc=(s.mc||[]).map(c=>c[0]+' '+c[1]+'판').join(', '),champ=(mm?'주요 '+mm:'')+(s.cw&&s.cw!=='일반'?' ('+s.cw+')':'')+(mc?(mm?' · ':'')+'내전 '+mc:'');
-  return '<div class="mr"><div class="nm">'+(t.pos&&t.pos[n]!=null?'<span class="chip t">'+KO5[t.pos[n]]+'</span>':t.pos&&Object.keys(t.pos).length?'<span class="chip">후보</span>':'')+'<b title="'+E(n)+'">'+E(n)+'</b>'+(t.cap===n?'<span class="chip cap">팀장</span>':'')+'</div>'+
+  return '<div class="mr"><div class="nm">'+(t.pos&&t.pos[n]!=null?'<span class="chip t">'+KO5[t.pos[n]]+'</span>':t.pos&&Object.keys(t.pos).length?'<span class="chip">후보</span>':'')+'<b title="'+E(n)+'">'+E(n)+'</b>'+(t.cap===n?'<span class="chip cap">팀장</span>':'')+(t.pr&&t.pr[n]!=null?'<span class="chip" title="경매 낙찰가">'+t.pr[n]+'점</span>':'')+'</div>'+
     '<div class="ln">'+E(lanes||'-')+' <small>'+E(s.t||ps.t||'티어 미입력')+'</small></div>'+
     '<div class="scv" title="내전 점수">'+(s.cs!=null?s.cs:'-')+'</div>'+
     '<div class="gw">'+(s.g?s.g+'판 '+Math.round(s.w/s.g*100)+'%':'0판')+(s.g?' <small>'+(s.s>0?'+':'')+s.s+'</small>':'')+'</div>'+
@@ -108,9 +108,13 @@ function tSum(t,a){const pos=t.pos||{},order=t.m.slice().sort((x,y)=>(pos[x]??9)
   return mem+(bits.length?'<div class="tsl">'+bits.join('')+'</div>':'');}
 function drawTeams(){const TM=D.teams.filter(t=>t.m.length);
   if(!TM.length){$('[data-p="teams"]').innerHTML='<div class="emp">아직 팀이 구성되지 않았어요.</div>';return;}
-  const allOpen=TM.every(t=>TOPEN.has(t.id));
-  $('[data-p="teams"]').innerHTML='<div class="tbar"><span class="mute">팀을 누르면 멤버 기록과 전력 분석이 펼쳐져요.</span><button type="button" class="btn sm" data-topen="all">'+(allOpen?'모두 접기':'모두 펼치기')+'</button></div><div class="teams">'+D.teams.map((t,i)=>{if(!t.m.length)return '';const a=(D.an||{})[t.id],cm=(D.cm||{})[t.id]||[],op=TOPEN.has(t.id);
-    return '<article class="tc'+(op?' open':'')+'" data-tc="'+E(t.id)+'"><button type="button" class="tch" data-topen="'+E(t.id)+'" aria-expanded="'+op+'"><div><span class="lbl">'+(i+1)+'시드</span><h2>'+E(t.name)+'</h2></div><div class="r">'+(a&&a.avg!=null?'<b>'+a.avg+'</b>평균 · 전력 '+a.rk+'위':'')+'</div><span class="tog">'+(op?'접기 ▴':'자세히 ▾')+'</span></button>'+
+  const allOpen=TM.every(t=>TOPEN.has(t.id)),au=D.au,left=t=>au?au.bud-Object.values(t.pr||{}).reduce((a,b)=>a+(+b||0),0):null;
+  const auc=au&&au.on?'<div class="card auc"><div class="aucg"><div><span class="lbl">경매 진행 중 · 남은 '+au.left+'명</span><b>'+E(au.cur||'-')+'</b>'+(au.cur&&D.st&&D.st[au.cur]?'<small>'+E(String(D.st[au.cur].r||'').replace(/\|/g,'·'))+' · '+E(D.st[au.cur].t||'')+(D.st[au.cur].cs!=null?' · 점수 '+D.st[au.cur].cs:'')+'</small>':'')+'</div>'+
+    '<div class="aucb"><span class="lbl">현재 최고가</span><b>'+(au.bid?au.bid.p+'점':'-')+'</b><small>'+(au.bid?E(TN(au.bid.t)):'아직 입찰 없음')+'</small></div></div>'+
+    '<div class="aucl">'+TM.map(t=>'<span>'+E(t.name)+' <b>'+left(t)+'</b>점</span>').join('')+'</div>'+
+    ((au.last||[]).length?'<div class="aucr">'+au.last.map(x=>'<span>'+E(x.n)+' → '+(x.t?E(TN(x.t))+' '+x.p+'점':'유찰')+'</span>').join('')+'</div>':'')+'<p class="mute" style="font-size:12px;margin:8px 0 0">운영진 화면 기준으로 몇 초 늦게 바뀌어요.</p></div>':'';
+  $('[data-p="teams"]').innerHTML=auc+'<div class="tbar"><span class="mute">팀을 누르면 멤버 기록과 전력 분석이 펼쳐져요.</span><button type="button" class="btn sm" data-topen="all">'+(allOpen?'모두 접기':'모두 펼치기')+'</button></div><div class="teams">'+D.teams.map((t,i)=>{if(!t.m.length)return '';const a=(D.an||{})[t.id],cm=(D.cm||{})[t.id]||[],op=TOPEN.has(t.id);
+    return '<article class="tc'+(op?' open':'')+'" data-tc="'+E(t.id)+'"><button type="button" class="tch" data-topen="'+E(t.id)+'" aria-expanded="'+op+'"><div><span class="lbl">'+(i+1)+'시드</span><h2>'+E(t.name)+'</h2></div><div class="r">'+(a&&a.avg!=null?'<b>'+a.avg+'</b>평균 · 전력 '+a.rk+'위':'')+(au&&t.pr&&Object.keys(t.pr).length?'<span>남은 예산 '+left(t)+'점</span>':'')+'</div><span class="tog">'+(op?'접기 ▴':'자세히 ▾')+'</span></button>'+
       tSum(t,a)+'<div class="tdet"'+(op?'':' hidden')+'>'+
       '<div class="mem">'+memHead+t.m.map(n=>memHtml(t,n)).join('')+'</div>'+
       (a?'<div class="an">'+(a.sty?'<div><h4>운영 성향</h4><div class="sty"><span class="bar">'+['t','f','s'].map(k=>'<i class="'+k+'" style="width:'+a.sty[k]+'%"></i>').join('')+'</span><b>'+(a.sty.m?{t:'한타',f:'교전',s:'사이드'}[a.sty.m]+' 중심':'혼합형')+'</b></div><div class="styl"><span><i class="t"></i>한타 '+a.sty.t+'%</span><span><i class="f"></i>교전 '+a.sty.f+'%</span><span><i class="s"></i>사이드 '+a.sty.s+'%</span></div></div>':'')+'<div><h4>예상 라인업</h4><div class="lu">'+a.lu.map((x,k)=>'<span>'+KO5[k]+' <b>'+E(x[0]||'-')+'</b></span>').join('')+'</div></div>'+

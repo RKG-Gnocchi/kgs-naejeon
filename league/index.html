@@ -89,6 +89,10 @@ section[data-p][hidden]{display:none}
 .teams{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .tc{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column}
 .tch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);border-left:4px solid var(--sub)}
+.auc{border-color:var(--sub)}.aucg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}.aucg>div{display:flex;flex-direction:column;gap:2px}
+.auc b{font-size:26px;color:var(--ink)}.auc small{font-size:13px;color:var(--mute)}.aucb{background:var(--teal-bg);border:1px solid var(--teal-l);padding:10px 14px}.aucb b{color:var(--teal)}
+.aucl,.aucr{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mute)}.aucl b{font-size:14px;color:var(--ink)}.aucr span{color:var(--sub)}
+@media (max-width:720px){.aucg{grid-template-columns:1fr}}
 .tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}
 button.tch{width:100%;font:inherit;text-align:left;background:none;border:0;border-left:4px solid var(--sub);cursor:pointer;color:inherit}
 button.tch:hover{background:var(--bg)}.tch .r{margin-left:auto}.tc:not(.open) button.tch{border-bottom:0}

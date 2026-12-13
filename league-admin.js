@@ -149,7 +149,7 @@ function pack(){const names=new Set(L.ps.map(p=>p.n));L.teams.forEach(t=>t.m.for
   const st={};[...names].forEach(n=>{const s=stat(n);st[n]={mm:mainChamps(n).map(x=>x[0]),cw:widthOf(n),t:s.t,r:s.r,g:s.g,w:s.w,l:s.l,s:s.s,cs:s.cs,ls:s.ls,lp:s.lp,mc:s.mc,f:s.f};});
   const res={};Object.keys(L.res).forEach(k=>{const r=L.res[k];res[k]={a:r.a,b:r.b,s:(r.s||[]).map(x=>{if(!x||!x.w)return null;const o={w:x.w};if(x.pc)o.pc=x.pc;if(x.kda)o.kda=x.kda;if(x.len)o.len=x.len;return o;})};});
   const cm={};Object.keys(L.cm).forEach(k=>{const v=String(L.cm[k]||'').split('\n').map(s=>s.trim()).filter(Boolean);if(v.length)cm[k]=v;});
-  return {v:1,id:L.id,name:L.name,open:!!L.open,rules:L.rules||'',o:L.o,teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',m:t.m.slice(),pos:posOf(t)})),lot:L.lot,res,sch:L.sch,
+  return {v:1,id:L.id,name:L.name,open:!!L.open,rules:L.rules||'',o:L.o,teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',m:t.m.slice(),pos:posOf(t),pr:Object.fromEntries(Object.entries(t.pr||{}).filter(([n])=>t.m.includes(n)))})),au:L.au&&(L.au.on||(L.au.log||[]).length)?{on:L.au.on?1:0,bud:L.au.bud,cur:L.au.on?L.au.q[0]||'':'',left:L.au.on?L.au.q.length:0,bid:L.au.on&&L.au.bid?L.au.bid:null,last:(L.au.log||[]).slice(-6).reverse()}:null,lot:L.lot,res,sch:L.sch,
     ps:L.ps.map(p=>({n:p.n,r1:p.r1||'',r2:p.r2||'',t:p.t||'',src:p.src||''})),st,an:analyze(),cm,sp:L.sp.map(d=>({id:d.id,n:d.n,c:d.c,b:d.b,at:d.at,st:d.st,ok:d.ok||0}))};}
 function schedulePub(ms){const g=G();if(!g||!g.OWNER||!READY)return;clearTimeout(pubT);pubT=setTimeout(()=>publish(false),ms==null?5000:ms);}
 async function publish(force){const g=G();if(!g||!g.OWNER||!g.DB||!L||pubBusy)return;
@@ -221,7 +221,7 @@ function autoBalance(){const ps=L.ps.map(p=>p.n),N=L.teams.length,P=ps.length,S=
     if(!imp)break;}
   /* 후보: 인원이 적고 합이 낮은 팀부터 */
   ps.filter(n=>lane[n]===-1).sort((a,b)=>val(b)-val(a)).forEach(n=>{const s=sums(),t=tm.map((t,i)=>[t,s[i]]).sort((p,q)=>p[0].m.length-q[0].m.length||p[1]-q[1])[0][0];t.m.push(n);});
-  L.teams.forEach((t,i)=>{const T=tm[i];t.m=T.m.slice().sort((a,b)=>(T.pos[a]??9)-(T.pos[b]??9));t.pos=Object.assign({},T.pos);if(!t.m.includes(t.cap))t.cap='';});L.dr={caps:[],picks:[],on:0};
+  L.teams.forEach((t,i)=>{const T=tm[i];t.m=T.m.slice().sort((a,b)=>(T.pos[a]??9)-(T.pos[b]??9));t.pos=Object.assign({},T.pos);if(!t.m.includes(t.cap))t.cap='';});L.dr={caps:[],picks:[],on:0};L.teams.forEach(t=>{delete t.pr;});if(L.au)L.au.on=0;
   const off=L.teams.reduce((a,t)=>a+t.m.filter(n=>t.pos[n]!=null&&laneCost(n,t.pos[n],false)>=4).length,0),mainN=L.teams.reduce((a,t)=>a+t.m.filter(n=>t.pos[n]!=null&&laneCost(n,t.pos[n],false)===0).length,0);
   say('자동 밸런스로 나눴어요: 라인마다 한 명씩, 주 라인 '+mainN+'명'+(off?', 신청하지 않은 라인 '+off+'명':'')+(bench?', 후보 '+bench+'명':'')+(P<S?' (인원이 모자라 빈 라인이 있어요)':'')+'. 아래에서 고칠 수 있어요.');return true;}
 /* 팀 라인(t.pos) — 지금 팀에 있는 멤버만 */
@@ -229,9 +229,37 @@ const posOf=t=>{const o={};Object.entries(t.pos||{}).forEach(([n,Li])=>{if(t.m.i
 function seedByScore(){DV=null;const s=t=>{const v=t.m.map(val).sort((a,b)=>b-a).slice(0,5);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};L.teams.sort((a,b)=>s(b)-s(a));}
 /* 팀장 드래프트: 스네이크 순서 (1→N, N→1, …) */
 const drTurn=()=>{const N=L.teams.length,k=L.dr.picks.length,r=Math.floor(k/N),c=k%N;return r%2?N-1-c:c;};
+/* ---------- 경매: 팀장마다 같은 예산, 한 명씩 올려 최고가 팀이 낙찰. 유찰은 뒤로, 남은 사람은 최소가로 자동 배정 ---------- */
+const AUD={bud:1000,min:10,inc:10,size:5,ord:'score'};
+const auO=()=>Object.assign({},AUD,L.au||{});
+const auSpent=t=>Object.entries(t.pr||{}).reduce((a,[n,p])=>a+(t.m.includes(n)?+p||0:0),0);
+const auLeft=t=>auO().bud-auSpent(t),auNeed=t=>Math.max(0,auO().size-t.m.length);
+/* 이 팀이 지금 부를 수 있는 최고가: 남은 자리마다 최소가는 남겨 둠 */
+const auMax=t=>auNeed(t)<=0?0:auLeft(t)-auO().min*(auNeed(t)-1);
+function auStart(){const a=auO(),caps=L.teams.map((t,i)=>L.dr.caps[i]||'');
+  if(caps.some(c=>!c)){say('팀마다 팀장을 골라 주세요.',1);return false;}if(new Set(caps).size!==caps.length){say('팀장이 겹쳐요.',1);return false;}
+  if(a.bud<a.min*(a.size-1)){say('예산이 너무 적어요: 최소 '+(a.min*(a.size-1))+'점은 있어야 '+(a.size-1)+'명을 살 수 있어요.',1);return false;}
+  let q=L.ps.map(p=>p.n).filter(n=>!caps.includes(n));
+  if(a.ord==='score')q.sort((x,y)=>val(y)-val(x));else if(a.ord==='rand'){for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}}
+  L.teams.forEach((t,i)=>{t.cap=caps[i];t.m=[caps[i]];t.pr={};t.pos={};});L.dr.on=0;
+  L.au=Object.assign({},a,{on:1,q,bid:null,log:[],pass:0});return true;}
+function auBid(tid,amt){const a=L.au,t=L.teams.find(x=>x.id===tid);if(!a||!a.on||!a.q.length||!t)return;
+  const cur=a.bid?a.bid.p:0,p=amt!=null?amt:(a.bid?cur+a.inc:a.min);
+  if(p<a.min){say('최소 '+a.min+'점부터예요.',1);return;}if(a.bid&&p<=cur){say('지금 최고가('+cur+'점)보다 높아야 해요.',1);return;}
+  if(p>auMax(t)){say(t.name+'은(는) 최대 '+auMax(t)+'점까지 부를 수 있어요(남은 '+auLeft(t)+'점, 남은 자리 '+auNeed(t)+').',1);return;}
+  a.bid={t:tid,p};say('');}
+function auSell(){const a=L.au;if(!a||!a.bid||!a.q.length)return;const n=a.q.shift(),t=L.teams.find(x=>x.id===a.bid.t);t.m.push(n);t.pr=t.pr||{};t.pr[n]=a.bid.p;a.log.push({n,t:t.id,p:a.bid.p});a.bid=null;say(n+' → '+t.name+' '+t.pr[n]+'점 낙찰.');}
+function auPass(){const a=L.au;if(!a||!a.q.length)return;const n=a.q.shift();a.q.push(n);a.log.push({n,t:'',p:0});a.bid=null;a.pass=(a.pass||0)+1;say(n+' 유찰 — 맨 뒤로 보냈어요.');}
+function auUndo(){const a=L.au;if(!a||!a.log.length)return;const x=a.log.pop();a.bid=null;
+  if(x.t){const t=L.teams.find(y=>y.id===x.t);if(t){t.m=t.m.filter(n=>n!==x.n);if(t.pr)delete t.pr[x.n];}}else{a.q=a.q.filter(n=>n!==x.n);}
+  a.q.unshift(x.n);say(x.n+' 경매를 되돌렸어요.');}
+/* 남은 사람: 자리가 빈 팀에 최소가로(남은 예산 많은 팀부터) */
+function auFill(){const a=L.au;if(!a)return;let k=0;while(a.q.length){const ok=L.teams.filter(t=>auNeed(t)>0).sort((x,y)=>auLeft(y)-auLeft(x));if(!ok.length)break;
+    const t=ok[0],n=a.q.shift(),p=Math.min(a.min,Math.max(0,auLeft(t)));t.m.push(n);t.pr=t.pr||{};t.pr[n]=p;a.log.push({n,t:t.id,p,auto:1});k++;}
+  a.bid=null;say(k+'명을 자리가 빈 팀에 최소가로 넣었어요'+(a.q.length?' (자리가 없어 남은 사람 '+a.q.length+'명은 후보 없이 남음)':'')+'.');}
 function drStart(){const caps=L.teams.map((t,i)=>L.dr.caps[i]||'');if(caps.some(c=>!c)){say('팀마다 팀장을 골라 주세요.',1);return false;}
   if(new Set(caps).size!==caps.length){say('팀장이 겹쳐요.',1);return false;}
-  L.teams.forEach((t,i)=>{t.cap=caps[i];t.m=[caps[i]];t.pos={};});L.dr.picks=[];L.dr.on=1;return true;}
+  L.teams.forEach((t,i)=>{t.cap=caps[i];t.m=[caps[i]];t.pos={};delete t.pr;});if(L.au)L.au.on=0;L.dr.picks=[];L.dr.on=1;return true;}
 function drPick(n){if(!L.dr.on)return;const t=L.teams[drTurn()];if(assigned().has(n))return;t.m.push(n);L.dr.picks.push(n);}
 function drUndo(){const n=L.dr.picks.pop();if(n==null)return;L.teams.forEach(t=>{t.m=t.m.filter(x=>x!==n);});}
 
@@ -283,6 +311,11 @@ const CSS=`
 #lgroot .lg-row>*{flex:0 0 auto}#lgroot .lg-row input,#lgroot .lg-row select{width:auto}
 #lgroot .lg-f{font-size:11px;letter-spacing:1px;font-family:ui-monospace,monospace}#lgroot .lg-f i{font-style:normal;color:var(--ok)}#lgroot .lg-f u{text-decoration:none;color:var(--bad)}
 #lgroot .lg-scroll{overflow-x:auto}
+#lgroot .lg-auc{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin:10px 0}
+#lgroot .lg-auc>div{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+#lgroot .lg-auc b{font-size:24px}#lgroot .lg-auc small{font-size:12.5px;color:var(--muted)}#lgroot .lg-auc-k{font-size:12px;font-weight:700;color:var(--muted)}
+#lgroot .lg-auc-b{background:var(--ok-bg)}#lgroot .lg-auc-b b{color:var(--ok)}
+@media (max-width:640px){#lgroot .lg-auc{grid-template-columns:1fr}}
 @media (max-width:640px){#lgroot .lg-an{grid-template-columns:1fr}#lgroot .lg-card{padding:12px}}
 `;
 const SUBS=[['set','설정·규칙'],['ps','참가자'],['team','팀 구성'],['sch','일정'],['res','결과 입력'],['an','전력 분석'],['sp','후원']];
@@ -344,15 +377,31 @@ function vPs(){const A=assigned(),names=new Set(L.ps.map(p=>p.n));const pl=G().p
     '<h3 style="margin-top:14px">직접 추가 (풀에 없는 사람)</h3><div class="lg-row"><input id="lgan" placeholder="이름" maxlength="20" style="width:120px"><input id="lgag" placeholder="라이엇 ID (이름#태그)" maxlength="40" style="width:180px"><input id="lgat" placeholder="티어 (예: 다이아2)" maxlength="20" style="width:130px">'+
     '<select id="lgar1"><option value="">주 라인</option>'+LANES.map(x=>'<option>'+x+'</option>').join('')+'</select><select id="lgar2"><option value="">부 라인</option>'+LANES.map(x=>'<option>'+x+'</option>').join('')+'</select><button type="button" data-lgact="addman">추가</button></div></div>'+
     '<div class="lg-card"><h3>참가자 '+L.ps.length+'명 <small style="font-weight:400;color:var(--muted);font-size:12.5px">공개 리그 사이트 신청('+(L.open?'받는 중':'마감')+')은 접수함을 읽을 때 자동으로 들어옵니다</small></h3><div class="lg-scroll"><table class="lg-t"><thead><tr><th>#</th><th>이름</th><th>라이엇 ID</th><th>라인</th><th>티어</th><th>내전</th><th>점수</th><th>챔프폭</th><th>가능 시간</th><th>메모</th><th>팀</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="12" style="color:var(--muted)">아직 참가자가 없어요.</td></tr>')+'</tbody></table></div></div>';}
-function memRow(t,n,canX){const s=stat(n),po=posOf(t),Li=po[n],lc=Li!=null?laneCost(n,Li,false):null;return '<div class="lg-mem"><select data-lgpos="'+E(t.id)+'|'+E(n)+'" title="맡을 라인" style="width:auto;padding:2px 4px;font-size:12px"><option value="">'+(Li==null?'라인?':'후보')+'</option>'+KO5.map((x,i)=>'<option value="'+i+'"'+(Li===i?' selected':'')+'>'+x+'</option>').join('')+'</select><b>'+E(n)+'</b>'+(lc===0?'<span class="lg-tag p">주</span>':lc!=null&&lc<4?'<span class="lg-tag">부</span>':lc!=null?'<span class="lg-tag c">오프</span>':'')+(t.cap===n?'<span class="lg-tag c">팀장</span>':'')+'<small>'+E((s.r||'').replace(/\|/g,'·'))+' · '+E(s.t||'-')+' · '+(s.cs!=null?s.cs:'-')+'</small>'+
+function memRow(t,n,canX){const s=stat(n),po=posOf(t),Li=po[n],lc=Li!=null?laneCost(n,Li,false):null;return '<div class="lg-mem"><select data-lgpos="'+E(t.id)+'|'+E(n)+'" title="맡을 라인" style="width:auto;padding:2px 4px;font-size:12px"><option value="">'+(Li==null?'라인?':'후보')+'</option>'+KO5.map((x,i)=>'<option value="'+i+'"'+(Li===i?' selected':'')+'>'+x+'</option>').join('')+'</select><b>'+E(n)+'</b>'+(lc===0?'<span class="lg-tag p">주</span>':lc!=null&&lc<4?'<span class="lg-tag">부</span>':lc!=null?'<span class="lg-tag c">오프</span>':'')+(t.cap===n?'<span class="lg-tag c">팀장</span>':'')+(t.pr&&t.pr[n]!=null?'<span class="lg-tag" title="경매 낙찰가">'+t.pr[n]+'점</span>':'')+'<small>'+E((s.r||'').replace(/\|/g,'·'))+' · '+E(s.t||'-')+' · '+(s.cs!=null?s.cs:'-')+'</small>'+
   (canX?'<button type="button" data-lgx="'+E(t.id)+'|'+E(n)+'" title="팀에서 빼기">×</button>':'')+'</div>';}
 function teamAvg(t){const po=posOf(t),ks=Object.keys(po);if(ks.length){const v=ks.map(n=>{const x=stat(n).ls[po[n]];return x!=null?x:val(n);});return R1(v.reduce((a,b)=>a+b,0)/v.length);}const v=t.m.map(val).sort((a,b)=>b-a).slice(0,5);return v.length?R1(v.reduce((a,b)=>a+b,0)/v.length):'-';}
 function vTeam(){const A=assigned(),free=L.ps.filter(p=>!A.has(p.n)).map(p=>p.n),mode=L.tm||'auto',dr=L.dr||{caps:[],picks:[]},N=L.teams.length;
-  const modes=[['auto','자동 밸런스'],['man','직접 배치'],['draft','팀장 드래프트']];
+  const modes=[['auto','자동 밸런스'],['man','직접 배치'],['draft','팀장 드래프트'],['auc','경매']];
   let h='<div class="lg-card"><div class="lg-row" style="align-items:center">'+modes.map(([k,n])=>'<button type="button" data-lgtm="'+k+'"'+(mode===k?' class="go"':'')+'>'+n+'</button>').join('')+
     '<span style="font-size:12.5px;color:var(--muted)">팀 '+N+'개 · 참가자 '+L.ps.length+'명 · 팀당 약 '+(N?R1(L.ps.length/N):0)+'명 · 남은 사람 '+free.length+'명</span></div>';
   if(mode==='auto')h+='<p style="font-size:13.5px;margin:10px 0">팀마다 탑·정글·미드·원딜·서폿을 한 명씩 꼭 넣습니다. 라인은 주 라인 → 부 라인 → (모자랄 때만) 다른 라인 순서로 정하고, 같은 라인끼리 라인 점수(티어 환산 + 내전 성적)로 팀 합계를 맞춥니다. 남는 사람은 후보로 들어가요. 나눈 뒤 아래에서 라인·팀을 직접 고칠 수 있어요.</p><label style="display:flex;align-items:center;gap:6px;font-size:13.5px;margin:0 0 10px"><input type="checkbox" data-lgstrict'+(L.lnStrict?' checked':'')+' style="width:auto"> 신청한 주·부 라인으로만 배치 (못 채우면 알려 줌)</label><div class="lg-row"><button type="button" class="go" data-lgact="auto">자동 밸런스로 나누기</button><button type="button" data-lgact="seed">평균 점수순으로 시드 정렬</button><button type="button" data-lgact="clear">팀 비우기</button></div>';
   if(mode==='man')h+='<p style="font-size:13.5px;margin:10px 0">남은 사람 옆에서 팀을 고르면 바로 들어갑니다. 팀 카드의 ×로 뺄 수 있어요.</p>'+(free.length?'<div class="lg-scroll"><table class="lg-t"><tbody>'+free.map(n=>{const s=stat(n);return '<tr><td><b>'+E(n)+'</b></td><td>'+E((s.r||'').replace(/\|/g,'·'))+'</td><td>'+E(s.t||'')+'</td><td class="n">'+(s.cs!=null?s.cs:'-')+'</td><td><select data-lgput="'+E(n)+'"><option value="">팀 고르기</option>'+L.teams.map(t=>'<option value="'+E(t.id)+'">'+E(t.name)+' ('+t.m.length+')</option>').join('')+'</select></td></tr>';}).join('')+'</tbody></table></div>':'<p style="font-size:13px;color:var(--muted)">모든 참가자가 팀에 들어갔어요.</p>')+'<div class="lg-row" style="margin-top:8px"><button type="button" data-lgact="seed">평균 점수순으로 시드 정렬</button><button type="button" data-lgact="clear">팀 비우기</button></div>';
+  if(mode==='auc'){const a=auO(),on=L.au&&L.au.on;
+    if(!on){const capOpt=i=>'<select data-lgcap="'+i+'"><option value="">팀장</option>'+L.ps.map(p=>'<option'+(dr.caps[i]===p.n?' selected':'')+'>'+E(p.n)+'</option>').join('')+'</select>',num=(k,v,w)=>'<input type="number" data-lgau="'+k+'" value="'+v+'" min="0" step="10" style="width:'+(w||90)+'px">';
+      h+='<p style="font-size:13.5px;margin:10px 0">팀장마다 같은 예산을 주고, 참가자를 한 명씩 올려 가장 높게 부른 팀이 데려갑니다. 남은 자리마다 최소 입찰가는 남겨 둬야 해서 한 팀이 독식할 수 없어요. 아무도 안 부르면 유찰(맨 뒤로), 마지막에 남은 사람은 최소가로 자동 배정할 수 있어요.</p>'+
+        '<div class="lg-row">'+L.teams.map((t,i)=>'<label class="f">'+E(t.name)+capOpt(i)+'</label>').join('')+'</div>'+
+        '<div class="lg-row" style="margin-top:10px"><label class="f">팀 예산(점)'+num('bud',a.bud)+'</label><label class="f">최소 입찰가'+num('min',a.min,80)+'</label><label class="f">올림 단위'+num('inc',a.inc,80)+'</label><label class="f">팀 인원(팀장 포함)'+num('size',a.size,80).replace('step="10"','step="1"')+'</label>'+
+        '<label class="f">올리는 순서<select data-lgau="ord"><option value="score"'+(a.ord==='score'?' selected':'')+'>점수 높은 순</option><option value="rand"'+(a.ord==='rand'?' selected':'')+'>무작위</option><option value="sg"'+(a.ord==='sg'?' selected':'')+'>신청 순</option></select></label></div>'+
+        '<div class="lg-row" style="margin-top:10px"><button type="button" data-lgact="capsauto">점수 높은 순으로 팀장 채우기</button><button type="button" class="go" data-lgact="austart">경매 시작 (팀을 비우고 시작)</button></div>';}
+    else{const A=L.au,n=A.q[0],s=n?stat(n):null,bt=A.bid&&L.teams.find(t=>t.id===A.bid.t);
+      h+=(n?'<div class="lg-auc"><div class="lg-auc-p"><span class="lg-auc-k">경매 중 · 남은 '+A.q.length+'명</span><b>'+E(n)+'</b><small>'+E((s.r||'').replace(/\|/g,'·'))+' · '+E(s.t||'-')+' · 점수 '+(s.cs!=null?s.cs:'-')+' · 내전 '+s.g+'판'+(s.g?' '+Math.round(s.w/s.g*100)+'%':'')+((mainChamps(n)||[]).length?' · '+E(mainChamps(n).map(x=>x[0]).slice(0,3).join(', ')):'')+'</small></div>'+
+          '<div class="lg-auc-b"><span class="lg-auc-k">현재 최고가</span><b>'+(A.bid?A.bid.p+'점':'-')+'</b><small>'+(bt?E(bt.name)+' (팀장 '+E(bt.cap)+')':'아직 입찰 없음 · 최소 '+A.min+'점')+'</small></div></div>'+
+          '<div class="lg-scroll"><table class="lg-t"><thead><tr><th>팀</th><th>남은 예산</th><th>남은 자리</th><th>최대 입찰</th><th>입찰</th></tr></thead><tbody>'+L.teams.map(t=>{const mx=auMax(t),nx=A.bid?A.bid.p+A.inc:A.min;
+            return '<tr'+(A.bid&&A.bid.t===t.id?' style="background:var(--ok-bg)"':'')+'><td><b>'+E(t.name)+'</b> <small style="color:var(--muted)">'+E(t.cap)+'</small></td><td class="n">'+auLeft(t)+'</td><td class="n">'+auNeed(t)+'</td><td class="n">'+mx+'</td><td style="white-space:nowrap"><button type="button" class="sm go" data-lgaub="'+E(t.id)+'"'+(mx>=nx&&!(A.bid&&A.bid.t===t.id)?'':' disabled')+'>+'+(A.bid?A.inc:A.min)+' → '+nx+'</button> <input type="number" data-lgaui="'+E(t.id)+'" placeholder="금액" step="'+A.inc+'" style="width:80px"'+(mx>=A.min?'':' disabled')+'> <button type="button" class="sm" data-lgaux="'+E(t.id)+'"'+(mx>=A.min?'':' disabled')+'>부르기</button></td></tr>';}).join('')+'</tbody></table></div>'+
+          '<div class="lg-row" style="margin-top:10px"><button type="button" class="go" data-lgact="ausell"'+(A.bid?'':' disabled')+'>낙찰</button><button type="button" data-lgact="aupass">유찰 (맨 뒤로)</button><button type="button" data-lgact="aubidx"'+(A.bid?'':' disabled')+'>입찰 취소</button><button type="button" data-lgact="auundo"'+(A.log.length?'':' disabled')+'>한 명 되돌리기</button><button type="button" data-lgact="aufill">남은 사람 최소가로 자동 배정</button><button type="button" data-lgact="auend">경매 끝내기</button></div>'+
+          (A.q.length>1?'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">다음 순서: '+A.q.slice(1,9).map(E).join(' › ')+(A.q.length>9?' …':'')+'</p>':'')
+        :'<p class="lg-turn">경매가 끝났어요. 남은 예산: '+L.teams.map(t=>E(t.name)+' '+auLeft(t)+'점').join(' · ')+'</p><div class="lg-row"><button type="button" data-lgact="auundo"'+(A.log.length?'':' disabled')+'>한 명 되돌리기</button><button type="button" data-lgact="auend">경매 끝내기</button></div>')+
+        (A.log.length?'<details style="margin-top:10px"><summary style="font-size:13px;cursor:pointer">경매 기록 '+A.log.length+'건</summary><ol style="font-size:13px;margin:6px 0 0;padding-left:20px">'+A.log.map(x=>'<li>'+E(x.n)+' — '+(x.t?E((L.teams.find(t=>t.id===x.t)||{}).name||'?')+' '+x.p+'점'+(x.auto?' (자동)':''):'유찰')+'</li>').join('')+'</ol></details>':'');}}
   if(mode==='draft'){if(!dr.on){const capOpt=i=>'<select data-lgcap="'+i+'"><option value="">팀장</option>'+L.ps.map(p=>'<option'+(dr.caps[i]===p.n?' selected':'')+'>'+E(p.n)+'</option>').join('')+'</select>';
       h+='<p style="font-size:13.5px;margin:10px 0">팀마다 팀장을 고르고 시작하면, 1팀→'+N+'팀, '+N+'팀→1팀 순서(스네이크)로 한 명씩 뽑습니다. 팀 순서(시드)가 첫 픽 순서예요.</p><div class="lg-row">'+L.teams.map((t,i)=>'<label class="f">'+E(t.name)+capOpt(i)+'</label>').join('')+'</div><div class="lg-row" style="margin-top:10px"><button type="button" data-lgact="capsauto">점수 높은 순으로 팀장 채우기</button><button type="button" class="go" data-lgact="drstart">드래프트 시작 (팀을 비우고 시작)</button></div>';}
     else{const t=L.teams[drTurn()],k=dr.picks.length,q=DRQ.trim().toLowerCase();
@@ -361,7 +410,7 @@ function vTeam(){const A=assigned(),free=L.ps.filter(p=>!A.has(p.n)).map(p=>p.n)
         '<div class="lg-av">'+free.map(n=>({n,s:stat(n)})).filter(x=>!q||x.n.toLowerCase().includes(q)||String(x.s.r).includes(q)).sort((a,b)=>(b.s.cs||0)-(a.s.cs||0)).map(x=>'<button type="button" data-lgpick="'+E(x.n)+'"><b>'+E(x.n)+'</b><small>'+E((x.s.r||'').replace(/\|/g,'·'))+' '+E(x.s.t||'')+' '+(x.s.cs!=null?x.s.cs:'')+'</small></button>').join('')+'</div>';}}
   h+='</div><div class="lg-teams">'+L.teams.map((t,i)=>'<div class="lg-team'+(mode==='draft'&&dr.on&&drTurn()===i&&free.length?' turn':'')+'"><div class="lg-th"><span class="sd">'+(i+1)+'시드</span><input data-lgtn="'+E(t.id)+'" value="'+E(t.name)+'" maxlength="20" aria-label="팀 이름"><button type="button" class="sm" data-lgup="'+i+'" title="시드 올리기"'+(i?'':' disabled')+'>▲</button><button type="button" class="sm" data-lgdn="'+i+'" title="시드 내리기"'+(i<N-1?'':' disabled')+'>▼</button></div>'+
     '<label class="f" style="flex-direction:row;align-items:center;gap:6px;margin-bottom:6px">팀장 <select data-lgtc="'+E(t.id)+'"><option value="">(없음)</option>'+t.m.map(n=>'<option'+(t.cap===n?' selected':'')+'>'+E(n)+'</option>').join('')+'</select></label>'+
-    t.m.map(n=>memRow(t,n,!(mode==='draft'&&dr.on))).join('')+'<div class="lg-avg">'+t.m.length+'명 · 평균 '+teamAvg(t)+((()=>{const have=new Set(Object.values(posOf(t))),miss=KO5.filter((_,i)=>!have.has(i));return t.m.length&&miss.length?' · <span style="color:var(--bad)">빈 라인: '+miss.join('·')+'</span>':'';})())+'</div></div>').join('')+'</div>';
+    t.m.map(n=>memRow(t,n,!(mode==='draft'&&dr.on)&&!(L.au&&L.au.on))).join('')+'<div class="lg-avg">'+t.m.length+'명 · 평균 '+teamAvg(t)+(t.pr&&Object.keys(t.pr).length?' · 쓴 예산 '+auSpent(t)+' / 남은 '+auLeft(t):'')+((()=>{const have=new Set(Object.values(posOf(t))),miss=KO5.filter((_,i)=>!have.has(i));return t.m.length&&miss.length?' · <span style="color:var(--bad)">빈 라인: '+miss.join('·')+'</span>':'';})())+'</div></div>').join('')+'</div>';
   return h;}
 function matchName(R,m,side){const id=side==='a'?m.A:m.B;return id?(id==='BYE'?'부전승':R.nm(id)):(side==='a'?m.pa:m.pb)||'미정';}
 function vSch(){const R=LG.resolve(L),ms=R.M.filter(m=>!m.bye&&!(m.A==='BYE'||m.B==='BYE'));
@@ -424,6 +473,7 @@ function bind(){const root=$('lgroot');
       tm.m.sort((a,b)=>(po[a]??9)-(po[b]??9));});return;}
     if(d.lgtc){change(()=>{const tm=L.teams.find(x=>x.id===d.lgtc);if(tm)tm.cap=t.value;});return;}
     if(d.lgput){const id=t.value;if(!id)return;change(()=>{const tm=L.teams.find(x=>x.id===id);if(tm&&!assigned().has(d.lgput))tm.m.push(d.lgput);});return;}
+    if(d.lgau){change(()=>{L.au=Object.assign(auO(),L.au&&L.au.on?L.au:{});const k=d.lgau;L.au[k]=k==='ord'?t.value:Math.max(0,Math.floor(+t.value||0));if(k==='size')L.au.size=Math.max(2,Math.min(10,L.au.size));},false);return;}
     if(d.lgcap!==undefined){change(()=>{L.dr.caps[+d.lgcap]=t.value;},false);return;}
     if(d.lgsch){change(()=>{const ms=fromIn(t.value);if(ms)L.sch[d.lgsch]=ms;else delete L.sch[d.lgsch];},false);return;}
     if(d.lgcm){change(()=>{const v=t.value.slice(0,1000);if(v.trim())L.cm[d.lgcm]=v;else delete L.cm[d.lgcm];},false);return;}
@@ -445,6 +495,8 @@ function bind(){const root=$('lgroot');
     if(d.lgdel){const n=d.lgdel;if(!confirm(n+' 님을 리그 참가자에서 뺄까요? (팀에서도 빠집니다)'))return;
       change(()=>{const p=L.ps.find(x=>x.n===n);if(p&&p.src==='sg')L.rm[p.k||nidL(p.g)||nidL(p.n)]=Date.now();L.ps=L.ps.filter(x=>x.n!==n);L.teams.forEach(t=>{t.m=t.m.filter(x=>x!==n);if(t.cap===n)t.cap='';});});return;}
     if(d.lgx){const [tid,n]=d.lgx.split('|');change(()=>{const t=L.teams.find(x=>x.id===tid);if(t){t.m=t.m.filter(x=>x!==n);if(t.cap===n)t.cap='';}});return;}
+    if(d.lgaub){change(()=>auBid(d.lgaub));return;}
+    if(d.lgaux){const i=root.querySelector('[data-lgaui="'+d.lgaux+'"]'),v=Math.floor(+(i&&i.value)||0);if(!v){say('금액을 적어 주세요.',1);return;}change(()=>auBid(d.lgaux,v));return;}
     if(d.lgpick){change(()=>drPick(d.lgpick));return;}
     if(d.lgup!==undefined||d.lgdn!==undefined){const i=+(d.lgup!==undefined?d.lgup:d.lgdn),j=d.lgup!==undefined?i-1:i+1;if(j<0||j>=L.teams.length)return;change(()=>{const a=L.teams;[a[i],a[j]]=[a[j],a[i]];});return;}
     if(d.lgschx){change(()=>{delete L.sch[d.lgschx];});return;}
@@ -475,9 +527,16 @@ function bind(){const root=$('lgroot');
       change(()=>{L.ps.push({n,g,t:tr,r1,r2:r2!==r1?r2:'',memo:'',src:'admin',at:Date.now()});});say(n+' 님을 추가했어요.');}
     if(act==='auto'){if(L.teams.some(t=>t.m.length)&&!confirm('지금 팀 구성을 지우고 자동으로 다시 나눌까요?'))return;change(()=>{autoBalance();});}
     if(act==='seed')change(seedByScore);
-    if(act==='clear'){if(!confirm('모든 팀을 비울까요?'))return;change(()=>{L.teams.forEach(t=>{t.m=[];t.cap='';});L.dr={caps:[],picks:[],on:0};});}
+    if(act==='clear'){if(!confirm('모든 팀을 비울까요?'))return;change(()=>{L.teams.forEach(t=>{t.m=[];t.cap='';});L.dr={caps:[],picks:[],on:0};L.teams.forEach(t=>{delete t.pr;});if(L.au)L.au.on=0;});}
     if(act==='capsauto'){const A=L.ps.map(p=>p.n).sort((a,b)=>val(b)-val(a));change(()=>{L.dr.caps=L.teams.map((_,i)=>A[i]||'');});}
     if(act==='drstart'){if(L.teams.some(t=>t.m.length)&&!confirm('지금 팀 구성을 비우고 드래프트를 시작할까요?'))return;let ok=false;change(()=>{ok=drStart();});if(ok)say('드래프트를 시작했어요.');}
+    if(act==='austart'){if(L.teams.some(t=>t.m.length)&&!confirm('지금 팀 구성을 비우고 경매를 시작할까요?'))return;let ok=false;change(()=>{ok=auStart();});if(ok)say('경매를 시작했어요.');}
+    if(act==='ausell')change(auSell);
+    if(act==='aupass')change(auPass);
+    if(act==='aubidx')change(()=>{if(L.au)L.au.bid=null;});
+    if(act==='auundo')change(auUndo);
+    if(act==='aufill'){if(!confirm('남은 '+((L.au&&L.au.q.length)||0)+'명을 자리가 빈 팀에 최소가로 넣을까요?'))return;change(auFill);}
+    if(act==='auend'){if(!confirm('경매를 끝낼까요? (낙찰 결과와 낙찰가는 그대로 남아요)'))return;change(()=>{if(L.au){L.au.on=0;L.au.bid=null;}});}
     if(act==='drundo')change(drUndo);
     if(act==='drend')change(()=>{L.dr.on=0;});
     if(act==='bulk'){const R=LG.resolve(L),over=$('lgso').checked,ms=R.M.filter(m=>!m.bye&&!(m.A==='BYE'||m.B==='BYE')&&(over||!L.sch[m.id]));
