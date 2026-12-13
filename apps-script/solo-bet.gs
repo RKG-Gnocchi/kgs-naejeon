@@ -23,9 +23,9 @@ var CONFIG = {
   teamScore: 'sum',                    // 팀 점수: 'sum' = 팀원 합계, 'avg' = 팀원 평균
   kind: 'team'                         // 대결 방식: 'team' = 팀전(팀 순위도 냄), 'solo' = 개인전(팀 없이 개인 순위만)
 };
-var VER = '2026-12-14 개인전·전체 삭제';
+var VER = '2026-12-14b 개인전·전체 삭제';
 var GRACE = 10 * 60 * 1000;          // 끝 시각 뒤 이만큼 안에 잡힌 기록까지 정산에 넣음(10분마다 확인하므로)   // …/exec 응답의 "ver" 로 지금 도는 코드 확인
-var CK = 'data-v5';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
+var CK = 'data-v6';                  // 응답 캐시 이름(코드가 바뀌면 같이 바꿔 예전 캐시를 안 씀)
 var PLATFORM = 'kr', REGION = 'asia';
 var FB_PROJECT = 'rkg-lol';   // 기사단 내전 사이트의 Firebase 프로젝트(운영진 확인용)
 var KT = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아몬드', MASTER: '마스터', GRANDMASTER: '그랜드마스터', CHALLENGER: '챌린저' }, KR = { IV: '4', III: '3', II: '2', I: '1' };
@@ -214,7 +214,10 @@ function admin_(b) {
       prop_('RULE', JSON.stringify(o)); msg = '설정을 저장했어요.';
     } else if (op === 'delall') {
       /* 참가자 모두 지우기: players 시트와 그 기록(snaps)을 비움. 규칙·후원은 그대로 */
-      var cnt0 = 0;['players', 'snaps'].forEach(function (nm) { var s0 = sheet_(nm, nm === 'players' ? PH : SH), last = s0.getLastRow(); if (last > 1) { if (nm === 'players') cnt0 = last - 1; s0.deleteRows(2, last - 1); } });
+      /* 고정된 제목 줄만 남기고 줄을 모두 지우면 구글 시트가 거부함("고정되지 않은 행을 모두 삭제할 수 없습니다") → 2번째 줄은 내용만 비우고 3번째 줄부터 지움 */
+      var cnt0 = 0;['players', 'snaps'].forEach(function (nm) { var s0 = sheet_(nm, nm === 'players' ? PH : SH), last = s0.getLastRow(); if (last > 1) {
+        if (nm === 'players') cnt0 = players_().length;
+        s0.getRange(2, 1, last - 1, Math.max(1, s0.getLastColumn())).clearContent(); if (last > 2) s0.deleteRows(3, last - 2); } });
       msg = '참가자 ' + cnt0 + '명과 그 기록을 모두 지웠어요.';
     } else if (op === 'teams') {
       var sh2 = sheet_('players', PH), v2 = sh2.getDataRange().getValues(), m = b.m || {}, cnt = 0, low2 = function (s) { return String(s).replace(/\s+/g, '').toLowerCase(); }, mm = {};
