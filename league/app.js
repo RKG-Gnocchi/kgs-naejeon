@@ -19,7 +19,40 @@ let D=null,R=null,TAB='rules',CM=null,SEL=null;
 /* ---------- 데이터 읽기 ---------- */
 function apply(j){let d=null;try{d=JSON.parse(j);}catch(_){}if(!d||!d.id){empty();return;}D=d;R=LG.resolve(D);render();}
 function empty(){document.querySelectorAll('section[data-p]').forEach(s=>{s.innerHTML='<div class="emp">아직 공개된 리그가 없어요.</div>';});$('#lname').textContent='리그 준비 중';}
-function load(){
+/* ---------- 경매(실시간): pub/lgauc 를 구독, 팀장은 PIN 으로 입찰(접수함 #A1) ---------- */
+let AU=null,AUOFF=0,AUSENT=null;
+function aucListen(){if(!(window.firebase&&firebase.apps&&firebase.apps.length))return;try{firebase.firestore().doc('pub/lgauc').onSnapshot(s=>{const x=s.exists&&s.data();let d=null;
+  if(x&&typeof x.j==='string'){try{d=JSON.parse(x.j);}catch(_){}}AU=d;if(d&&d.at)AUOFF=d.at-Date.now();if(D)drawAuc();},()=>{});}catch(_){}}
+const aucMe=()=>{try{return JSON.parse(localStorage.getItem('lg-cap-'+(D&&D.id))||'null');}catch(_){return null;}};
+function drawAuc(){const b=document.querySelector('[data-t="auc"]'),sec=$('[data-p="auc"]'),A=AU&&D&&AU.lg===D.id?AU:null,show=!!(A&&(A.on||(A.log||[]).length));
+  if(b){b.hidden=!show;const lv=b.querySelector('.live');if(lv)lv.hidden=!(A&&A.on);}if(!show){if(TAB==='auc')setTab('teams',true);sec.innerHTML='';return;}
+  const me=aucMe(),mt=me&&A.teams.find(t=>t.id===me.t),nx=A.bid?A.bid.p+A.inc:A.min,TT=id=>(A.teams.find(t=>t.id===id)||{name:'?'}).name;
+  let h='';
+  if(A.on&&A.cur){const c=A.cur;h+='<div class="card"><div class="ax"><div class="axp"><span class="lbl">지금 경매 중 · 남은 '+A.left+'명</span><b class="nm">'+E(c.n)+'</b><small>'+E(String(c.r||'').replace(/\|/g,'·'))+' · '+E(c.t||'티어 미입력')+(c.cs!=null?' · 점수 '+c.cs:'')+' · 내전 '+(c.g||0)+'판'+(c.g?' '+Math.round(c.w/c.g*100)+'%':'')+'</small>'+((c.mm||[]).length?'<small>주요 챔프 '+E(c.mm.join(', '))+'</small>':'')+
+      ((A.next||[]).length?'<small>다음: '+A.next.map(E).join(' › ')+'</small>':'')+'</div>'+
+      '<div class="axb"><span class="lbl">현재 최고가</span><b>'+(A.bid?A.bid.p+'점':'-')+'</b><small>'+(A.bid?E(TT(A.bid.t)):'아직 입찰 없음 · 최소 '+A.min+'점')+'</small>'+(A.auto&&A.end?'<span class="axt" id="aucd"></span>':'<small>운영진이 낙찰을 정해요</small>')+'</div></div></div>';}
+  else if(A.on)h+='<div class="card"><b>모든 참가자 경매가 끝났어요.</b> 운영진이 마무리하는 중이에요.</div>';
+  else h+='<div class="card"><b>경매가 끝났어요.</b></div>';
+  if(A.on){h+='<div class="card cap"><h2>팀장 입찰</h2>';
+    if(!mt)h+='<p class="mute" style="margin:0;font-size:13.5px">팀장만 입찰할 수 있어요. 운영진에게 받은 PIN을 넣어 주세요.</p><div class="row"><select id="acT"><option value="">내 팀 고르기</option>'+A.teams.map(t=>'<option value="'+E(t.id)+'">'+E(t.name)+' · 팀장 '+E(t.cap)+'</option>').join('')+'</select><input id="acP" inputmode="numeric" maxlength="6" placeholder="PIN" style="width:110px"><button type="button" class="btn dark" data-ac="in">팀장으로 들어가기</button></div>';
+    else{const can=mt.max>=nx&&!(A.bid&&A.bid.t===mt.id)&&!!A.cur,rj=(A.rj||[]).filter(x=>x.t===mt.id&&AUSENT&&x.at>=AUSENT-5000).slice(-1)[0];
+      h+='<div class="me">'+E(mt.name)+' 팀장 <b>'+E(mt.cap)+'</b> · 남은 예산 <b>'+mt.left+'</b>점 · 남은 자리 <b>'+mt.need+'</b> · 최대 입찰 <b>'+mt.max+'</b>점 <button type="button" class="btn sm" data-ac="out">나가기</button></div>'+
+        '<div class="row"><button type="button" class="btn dark bb" data-ac="bid" data-p="'+nx+'"'+(can?'':' disabled')+'>'+nx+'점 부르기</button>'+(mt.max>=nx+A.inc*4?'<button type="button" class="btn bb" data-ac="bid" data-p="'+(nx+A.inc*4)+'"'+(can?'':' disabled')+'>'+(nx+A.inc*4)+'점</button>':'')+
+        '<input id="acA" type="number" step="'+A.inc+'" min="'+nx+'" max="'+mt.max+'" placeholder="금액" style="width:110px"><button type="button" class="btn" data-ac="bidx"'+(A.cur&&mt.max>=A.min?'':' disabled')+'>부르기</button></div>'+
+        '<p class="msg'+(rj?' bad':'')+'" id="acM" role="status">'+(A.bid&&A.bid.t===mt.id?'지금 우리 팀이 최고가예요.':rj?'입찰이 거절됐어요: '+E(rj.why):AUSENT&&Date.now()-AUSENT<15000?'입찰을 보냈어요. 잠시 뒤 반영돼요.':mt.need<=0?'팀 인원이 다 찼어요.':'')+'</p>';}
+    h+='</div>';}
+  h+='<div class="card"><h2>팀 현황</h2><div class="scroll"><table class="axtm"><thead><tr><th>팀</th><th>남은 예산</th><th>남은 자리</th><th>최대 입찰</th><th>멤버 (낙찰가)</th></tr></thead><tbody>'+
+    A.teams.map(t=>'<tr class="'+(A.bid&&A.bid.t===t.id?'top ':'')+(mt&&mt.id===t.id?'mine':'')+'"><td><b>'+E(t.name)+'</b><div class="mm">팀장 '+E(t.cap)+'</div></td><td>'+t.left+'</td><td>'+t.need+'</td><td>'+t.max+'</td><td class="mm">'+t.m.map(([n,p])=>E(n)+(p!=null?' '+p:'')).join(', ')+'</td></tr>').join('')+'</tbody></table></div></div>';
+  if((A.log||[]).length)h+='<div class="card"><h2>최근 결과</h2><ol class="axl">'+A.log.map(x=>'<li>'+E(x.n)+' → '+(x.t?E(TT(x.t))+' '+x.p+'점'+(x.auto?' (자동 배정)':''):'유찰')+'</li>').join('')+'</ol></div>';
+  sec.innerHTML=h;aucTick();}
+function aucTick(){const el=document.getElementById('aucd');if(!el||!AU||!AU.end)return;const s=Math.max(0,Math.ceil((AU.end-(Date.now()+AUOFF))/1000));el.textContent=s>0?'남은 시간 '+s+'초'+(AU.bid?' (더 부르면 '+AU.tb+'초로 늘어나요)':''):'마감 처리 중…';el.className='axt'+(s<=5?' hot':'');}
+setInterval(aucTick,500);
+function aucSend(p){const me=aucMe(),A=AU,m=$('#acM');if(!me||!A||!A.on)return;p=Math.floor(+p||0);const mt=A.teams.find(t=>t.id===me.t),nx=A.bid?A.bid.p+A.inc:A.min,bad=t=>{if(m){m.textContent=t;m.className='msg bad';}};
+  if(!(p>=nx))return bad(nx+'점 이상 불러야 해요.');if(mt&&p>mt.max)return bad('최대 '+mt.max+'점까지 부를 수 있어요.');
+  const txt='[리그 경매] '+(mt?mt.name:'')+' '+p+'점\n#A1:'+b64e({v:1,lg:D.id,t:me.t,pin:me.pin,k:A.lot,p,at:Date.now()});
+  AUSENT=Date.now();if(m){m.textContent='입찰을 보내는 중…';m.className='msg';}
+  firebase.firestore().collection('inbox').add({c:txt,t:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{if(m&&m.textContent==='입찰을 보내는 중…')m.textContent='입찰을 보냈어요. 잠시 뒤 반영돼요.';}).catch(err=>bad('보내지 못했어요 ('+((err&&err.code)||'오류')+'). 다시 눌러 주세요.'));}
+function load(){aucListen();
   if(window.firebase&&firebase.apps&&firebase.apps.length){try{firebase.firestore().doc('pub/league').onSnapshot(s=>{const x=s.exists&&s.data();if(x&&typeof x.j==='string')apply(x.j);else empty();},()=>rest());return;}catch(_){}}
   rest();}
 function rest(){fetch(REST).then(r=>r.ok?r.json():null).then(x=>{const j=x&&x.fields&&x.fields.j&&x.fields.j.stringValue;if(j)apply(j);else empty();}).catch(()=>{document.querySelectorAll('section[data-p]').forEach(s=>{s.innerHTML='<div class="emp">리그 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>';});});}
@@ -34,7 +67,7 @@ function render(){
   $('#lfmt').textContent=(LG.FMT[R.o.fmt]||{}).n||'';
   const st=$('#lstate'),done=R.champ;st.textContent=done?'종료':D.open?'참가 신청 받는 중':R.M.some(m=>m.done&&real(m))?'진행 중':'준비 중';st.className='hx-state'+(D.open&&!done?' on':'');
   $('#lat').textContent=(D.at||'')+' 기준';
-  drawHome();drawRules();drawSch();drawTeams();drawBracket();drawStand();drawJoin();drawSp();}
+  drawHome();drawRules();drawSch();drawTeams();drawBracket();drawStand();drawJoin();drawSp();drawAuc();}
 
 /* ---------- 규칙 ---------- */
 /* 개요: 우승·다가오는 경기·최근 결과·후원 요약 */
@@ -206,6 +239,11 @@ document.querySelector('nav.lt').addEventListener('click',e=>{const b=e.target.c
 addEventListener('hashchange',()=>setTab(location.hash.slice(1),false));
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;
   if(b.dataset.cm!==undefined){const d=+b.dataset.cm;if(!d){const k=kd(Date.now());CM={y:k.y,m:k.m};}else{let m=CM.m+d,y=CM.y;if(m<0){m=11;y--;}if(m>11){m=0;y++;}CM={y,m};}drawSch();return;}
+  if(b.dataset.ac){const k=b.dataset.ac;
+    if(k==='in'){const t=$('#acT').value,p=String($('#acP').value||'').trim();if(!t||!/^\d{4,6}$/.test(p)){const m=document.createElement('p');m.className='msg bad';m.textContent='팀과 PIN(숫자)을 넣어 주세요.';b.parentNode.after(m);return;}
+      try{localStorage.setItem('lg-cap-'+D.id,JSON.stringify({t,pin:p}));}catch(_){}drawAuc();return;}
+    if(k==='out'){try{localStorage.removeItem('lg-cap-'+D.id);}catch(_){}AUSENT=null;drawAuc();return;}
+    if(k==='bid'){aucSend(b.dataset.p);return;}if(k==='bidx'){aucSend(($('#acA')||{}).value);return;}return;}
   if(b.dataset.topen){const k=b.dataset.topen,TM=D.teams.filter(t=>t.m.length);
     if(k==='all'){const all=TM.every(t=>TOPEN.has(t.id));TM.forEach(t=>{if(all)TOPEN.delete(t.id);else TOPEN.add(t.id);});drawTeams();return;}
     if(TOPEN.has(k))TOPEN.delete(k);else TOPEN.add(k);const c=document.querySelector('[data-tc="'+k+'"]'),op=TOPEN.has(k);

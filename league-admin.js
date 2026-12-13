@@ -25,7 +25,7 @@ function blank(){const lot={},teams=[];for(let i=1;i<=6;i++){teams.push({id:'t'+
 function norm(x){const b=blank();x=Object.assign(b,x||{});['ps','teams','sp'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[];});['rm','lot','res','sch','cm','sprm'].forEach(k=>{if(!x[k]||typeof x[k]!=='object')x[k]={};});
   if(!x.dr||typeof x.dr!=='object')x.dr={caps:[],picks:[],on:0};x.teams.forEach(t=>{if(!Array.isArray(t.m))t.m=[];if(!(t.id in x.lot))x.lot[t.id]=Math.random();});return x;}
 function save(now){const g=G();if(!g||!g.DB||!L)return;clearTimeout(saveT);
-  const go=()=>{saveT=null;const j=JSON.stringify(L);if(j===lastSaved)return;lastSaved=j;g.DB.doc('league/cur').set(L).catch(e=>{say('저장하지 못했어요 ('+((e&&e.code)||'오류')+').',1);});schedulePub();};
+  const go=()=>{saveT=null;const j=JSON.stringify(L);if(j===lastSaved)return;lastSaved=j;g.DB.doc('league/cur').set(L).catch(e=>{say('저장하지 못했어요 ('+((e&&e.code)||'오류')+').',1);});schedulePub();auPub();};
   if(now)go();else saveT=setTimeout(go,400);}
 const pending=()=>!!saveT;
 function change(f,redraw){f();save();if(redraw!==false)draw(true);}
@@ -230,7 +230,7 @@ function seedByScore(){DV=null;const s=t=>{const v=t.m.map(val).sort((a,b)=>b-a)
 /* 팀장 드래프트: 스네이크 순서 (1→N, N→1, …) */
 const drTurn=()=>{const N=L.teams.length,k=L.dr.picks.length,r=Math.floor(k/N),c=k%N;return r%2?N-1-c:c;};
 /* ---------- 경매: 팀장마다 같은 예산, 한 명씩 올려 최고가 팀이 낙찰. 유찰은 뒤로, 남은 사람은 최소가로 자동 배정 ---------- */
-const AUD={bud:1000,min:10,inc:10,size:5,ord:'score'};
+const AUD={bud:1000,min:10,inc:10,size:5,ord:'score',auto:1,tb:20,ts:40};
 const auO=()=>Object.assign({},AUD,L.au||{});
 const auSpent=t=>Object.entries(t.pr||{}).reduce((a,[n,p])=>a+(t.m.includes(n)?+p||0:0),0);
 const auLeft=t=>auO().bud-auSpent(t),auNeed=t=>Math.max(0,auO().size-t.m.length);
@@ -242,21 +242,55 @@ function auStart(){const a=auO(),caps=L.teams.map((t,i)=>L.dr.caps[i]||'');
   let q=L.ps.map(p=>p.n).filter(n=>!caps.includes(n));
   if(a.ord==='score')q.sort((x,y)=>val(y)-val(x));else if(a.ord==='rand'){for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}}
   L.teams.forEach((t,i)=>{t.cap=caps[i];t.m=[caps[i]];t.pr={};t.pos={};});L.dr.on=0;
-  L.au=Object.assign({},a,{on:1,q,bid:null,log:[],pass:0});return true;}
-function auBid(tid,amt){const a=L.au,t=L.teams.find(x=>x.id===tid);if(!a||!a.on||!a.q.length||!t)return;
-  const cur=a.bid?a.bid.p:0,p=amt!=null?amt:(a.bid?cur+a.inc:a.min);
-  if(p<a.min){say('최소 '+a.min+'점부터예요.',1);return;}if(a.bid&&p<=cur){say('지금 최고가('+cur+'점)보다 높아야 해요.',1);return;}
-  if(p>auMax(t)){say(t.name+'은(는) 최대 '+auMax(t)+'점까지 부를 수 있어요(남은 '+auLeft(t)+'점, 남은 자리 '+auNeed(t)+').',1);return;}
-  a.bid={t:tid,p};say('');}
-function auSell(){const a=L.au;if(!a||!a.bid||!a.q.length)return;const n=a.q.shift(),t=L.teams.find(x=>x.id===a.bid.t);t.m.push(n);t.pr=t.pr||{};t.pr[n]=a.bid.p;a.log.push({n,t:t.id,p:a.bid.p});a.bid=null;say(n+' → '+t.name+' '+t.pr[n]+'점 낙찰.');}
-function auPass(){const a=L.au;if(!a||!a.q.length)return;const n=a.q.shift();a.q.push(n);a.log.push({n,t:'',p:0});a.bid=null;a.pass=(a.pass||0)+1;say(n+' 유찰 — 맨 뒤로 보냈어요.');}
+  const pins={};L.teams.forEach(t=>{pins[t.id]=String(1000+Math.floor(Math.random()*9000));});
+  L.au=Object.assign({},a,{on:1,q,bid:null,log:[],pass:0,pins,lot:0,rj:[],np:0});auNext(L.au);return true;}
+/* 다음 매물로: 번호(lot)를 올려 지난 매물에 대한 입찰을 무효로, 자동 진행이면 시작 대기 시간부터 */
+function auNext(a){a.lot=(+a.lot||0)+1;a.ls=Date.now();a.bid=null;a.end=a.on&&a.auto&&a.q.length?Date.now()+a.ts*1000:0;}
+/* 입찰: 틀리면 이유 문구를 돌려줌(운영진 화면이면 바로 보여 줌). src='cap' 은 공개 화면 팀장 입찰 */
+function auBid(tid,amt,src){const a=L.au,t=L.teams.find(x=>x.id===tid);if(!a||!a.on||!a.q.length||!t)return '지금은 경매 중이 아니에요.';
+  const cur=a.bid?a.bid.p:0,p=amt!=null?Math.floor(+amt):(a.bid?cur+a.inc:a.min),bad=m=>{if(src!=='cap')say(m,1);return m;};
+  if(!(p>0))return bad('금액을 확인해 주세요.');if(a.bid&&a.bid.t===tid)return bad('이미 '+t.name+'이(가) 최고가예요.');
+  if(p<a.min)return bad('최소 '+a.min+'점부터예요.');if(a.bid&&p<=cur)return bad('지금 최고가('+cur+'점)보다 높아야 해요.');
+  if(p>auMax(t))return bad(t.name+'은(는) 최대 '+auMax(t)+'점까지 부를 수 있어요(남은 '+auLeft(t)+'점, 남은 자리 '+auNeed(t)+').');
+  a.bid={t:tid,p,src:src||'admin',at:Date.now()};a.np=0;if(a.auto)a.end=Date.now()+a.tb*1000;if(src!=='cap')say('');return '';}
+function auSell(){const a=L.au;if(!a||!a.bid||!a.q.length)return;const n=a.q.shift(),t=L.teams.find(x=>x.id===a.bid.t);t.m.push(n);t.pr=t.pr||{};t.pr[n]=a.bid.p;a.log.push({n,t:t.id,p:a.bid.p});a.np=0;auNext(a);say(n+' → '+t.name+' '+t.pr[n]+'점 낙찰.');}
+function auPass(){const a=L.au;if(!a||!a.q.length)return;const n=a.q.shift();a.q.push(n);a.log.push({n,t:'',p:0});a.pass=(a.pass||0)+1;a.np=(a.np||0)+1;auNext(a);say(n+' 유찰 — 맨 뒤로 보냈어요.');}
 function auUndo(){const a=L.au;if(!a||!a.log.length)return;const x=a.log.pop();a.bid=null;
   if(x.t){const t=L.teams.find(y=>y.id===x.t);if(t){t.m=t.m.filter(n=>n!==x.n);if(t.pr)delete t.pr[x.n];}}else{a.q=a.q.filter(n=>n!==x.n);}
-  a.q.unshift(x.n);say(x.n+' 경매를 되돌렸어요.');}
+  a.q.unshift(x.n);a.np=0;auNext(a);say(x.n+' 경매를 되돌렸어요.');}
 /* 남은 사람: 자리가 빈 팀에 최소가로(남은 예산 많은 팀부터) */
 function auFill(){const a=L.au;if(!a)return;let k=0;while(a.q.length){const ok=L.teams.filter(t=>auNeed(t)>0).sort((x,y)=>auLeft(y)-auLeft(x));if(!ok.length)break;
     const t=ok[0],n=a.q.shift(),p=Math.min(a.min,Math.max(0,auLeft(t)));t.m.push(n);t.pr=t.pr||{};t.pr[n]=p;a.log.push({n,t:t.id,p,auto:1});k++;}
-  a.bid=null;say(k+'명을 자리가 빈 팀에 최소가로 넣었어요'+(a.q.length?' (자리가 없어 남은 사람 '+a.q.length+'명은 후보 없이 남음)':'')+'.');}
+  auNext(a);say(k+'명을 자리가 빈 팀에 최소가로 넣었어요'+(a.q.length?' (자리가 없어 남은 사람 '+a.q.length+'명은 후보 없이 남음)':'')+'.');}
+/* ---------- 공개 화면 실시간 경매판 pub/lgauc (PIN 은 넣지 않음) ---------- */
+let AUPK='';
+function auPack(){const a=L.au;if(!a)return {lg:L.id,on:0};const n=a.on?a.q[0]||'':'',s=n?stat(n):null;
+  return {lg:L.id,on:a.on?1:0,min:a.min,inc:a.inc,bud:a.bud,size:a.size,auto:a.auto?1:0,tb:a.tb,ts:a.ts,lot:a.lot||0,end:a.end||0,
+    cur:n?{n,r:s.r,t:s.t,cs:s.cs,g:s.g,w:s.w,mm:mainChamps(n).map(x=>x[0]).slice(0,4)}:null,left:a.on?a.q.length:0,next:a.on?a.q.slice(1,6):[],bid:a.bid?{t:a.bid.t,p:a.bid.p,src:a.bid.src||''}:null,
+    teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',left:auLeft(t),need:auNeed(t),max:auMax(t),m:t.m.map(x=>[x,t.pr&&t.pr[x]!=null?t.pr[x]:null])})),
+    log:(a.log||[]).slice(-10).reverse(),rj:(a.rj||[]).slice(-12)};}
+function auPub(){const g=G();if(!g||!g.DB||!g.CAN||!L||!L.au)return;const P=auPack(),k=JSON.stringify(P);if(k===AUPK)return;AUPK=k;P.at=Date.now();g.DB.doc('pub/lgauc').set(P).catch(()=>{AUPK='';});}
+/* 팀장 입찰(#A1) 받기: 주인 화면이 접수함을 실시간으로 보고, 들어온 순서(서버 시각)대로 처리 */
+let AUL=null;const AUSEEN=new Set();
+function auListen(){const g=G();if(AUL||!g||!g.OWNER||!window.firebase||!firebase.firestore)return;
+  try{const fs=firebase.firestore(),TS=firebase.firestore.Timestamp;
+    AUL=fs.collection('inbox').where('t','>',TS.fromMillis(Date.now()-30*6e4)).onSnapshot(q=>{const add=[];
+      q.docs.forEach(d=>{if(AUSEEN.has(d.id))return;const x=d.data({serverTimestamps:'estimate'})||{},c=String(x.c||''),m=c.match(/#A1:([A-Za-z0-9_-]+)/);if(!m){AUSEEN.add(d.id);return;}
+        let o=null;try{o=b64d(m[1]);}catch(_){}AUSEEN.add(d.id);if(o)add.push(Object.assign(o,{_t:x.t&&x.t.toMillis?x.t.toMillis():Date.now(),_id:d.id}));});
+      if(add.length)auTake(add.sort((a,b)=>a._t-b._t));},err=>{console.warn('경매 입찰 읽기',err&&err.code);AUL=null;});}catch(e){console.warn(e);}}
+function auTake(list){const a=L&&L.au;if(!a||!a.on||!READY)return;let ch=0;a.rj=a.rj||[];
+  const rj=(o,why)=>{a.rj.push({t:o.t,why,k:o.k,at:Date.now()});a.rj=a.rj.slice(-12);ch=1;};
+  list.forEach(o=>{if(o.lg!==L.id||!a.pins||!a.pins[o.t])return;if(o._t<(a.ls||0)-2000&&o.k!==a.lot)return; /* 지난 매물 입찰(새로고침 전 것)은 조용히 버림 */
+    if(String(o.pin||'')!==String(a.pins[o.t])){rj(o,'PIN이 틀렸어요.');return;}
+    if(o.k!==a.lot){rj(o,'이미 다음 사람으로 넘어갔어요.');return;}
+    const e=auBid(o.t,o.p,'cap');if(e)rj(o,e);else ch=1;});
+  if(ch){save(true);draw();}}
+/* 자동 진행: 마감 시각이 지나면 입찰이 있으면 낙찰, 없으면 유찰. 한 바퀴 모두 유찰이면 멈춤 */
+function auTick(){const a=L&&L.au,g=G();if(!a||!a.on||!a.auto||!a.end||!g||!g.OWNER||!READY)return;
+  const cd=document.getElementById('lgaucd');if(cd)cd.textContent=Math.max(0,Math.ceil((a.end-Date.now())/1000))+'초';
+  if(Date.now()<a.end||!a.q.length)return;
+  if(a.bid)change(auSell);else{change(auPass);if((a.np||0)>=a.q.length){a.auto=0;a.end=0;save(true);draw(true);say('한 바퀴 모두 유찰돼서 자동 진행을 멈췄어요. "남은 사람 최소가로 자동 배정"을 쓰거나 다시 켜 주세요.',1);}}}
+setInterval(auTick,500);
 function drStart(){const caps=L.teams.map((t,i)=>L.dr.caps[i]||'');if(caps.some(c=>!c)){say('팀마다 팀장을 골라 주세요.',1);return false;}
   if(new Set(caps).size!==caps.length){say('팀장이 겹쳐요.',1);return false;}
   L.teams.forEach((t,i)=>{t.cap=caps[i];t.m=[caps[i]];t.pos={};delete t.pr;});if(L.au)L.au.on=0;L.dr.picks=[];L.dr.on=1;return true;}
@@ -424,8 +458,15 @@ function vTeam(){const A=assigned(),free=L.ps.filter(p=>!A.has(p.n)).map(p=>p.n)
         '<label class="f">올리는 순서<select data-lgau="ord"><option value="score"'+(a.ord==='score'?' selected':'')+'>점수 높은 순</option><option value="rand"'+(a.ord==='rand'?' selected':'')+'>무작위</option><option value="sg"'+(a.ord==='sg'?' selected':'')+'>신청 순</option></select></label></div>'+
         '<div class="lg-row" style="margin-top:10px"><button type="button" data-lgact="capsauto">점수 높은 순으로 팀장 채우기</button><button type="button" class="go" data-lgact="austart">경매 시작 (팀을 비우고 시작)</button></div>';}
     else{const A=L.au,n=A.q[0],s=n?stat(n):null,bt=A.bid&&L.teams.find(t=>t.id===A.bid.t);
+      h+='<div class="lg-row" style="margin:8px 0;font-size:13px;align-items:center"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-lgauauto'+(A.auto?' checked':'')+' style="width:auto"> 자동 진행</label>'+
+        '<label class="f" style="flex-direction:row;align-items:center;gap:4px">입찰 뒤 <input type="number" data-lgaut="tb" value="'+A.tb+'" min="5" max="120" style="width:64px">초 안에 더 없으면 낙찰</label>'+
+        '<label class="f" style="flex-direction:row;align-items:center;gap:4px">첫 입찰 기다림 <input type="number" data-lgaut="ts" value="'+A.ts+'" min="5" max="300" style="width:64px">초 (없으면 유찰)</label>'+
+        (A.auto&&A.end?'<b style="color:var(--accent)">남은 시간 <span id="lgaucd">'+Math.max(0,Math.ceil((A.end-Date.now())/1000))+'초</span></b>':'')+'</div>'+
+        (G().OWNER?'':'<p style="font-size:12.5px;color:var(--bad);margin:0 0 8px">팀장 입찰 받기와 자동 진행은 주인 화면이 열려 있을 때 돌아가요.</p>')+
+        '<details style="margin:0 0 10px"><summary style="font-size:13px;cursor:pointer">팀장 PIN (팀장에게 따로 알려 주세요 · 공개 리그 사이트 [경매] 탭에서 입찰)</summary><div class="lg-row" style="margin-top:6px;font-size:13px">'+L.teams.map(t=>'<span style="border:1px solid var(--line);border-radius:6px;padding:4px 8px">'+E(t.name)+' ('+E(t.cap)+') <b style="font-family:ui-monospace,monospace;letter-spacing:1px">'+E((A.pins||{})[t.id]||'-')+'</b> <button type="button" class="sm" data-lgaupin="'+E(t.id)+'">새로</button></span>').join('')+'</div></details>'+
+        ((A.rj||[]).length?'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">최근 거절된 팀장 입찰: '+A.rj.slice(-4).reverse().map(x=>E(((L.teams.find(t=>t.id===x.t)||{}).name)||'?')+' — '+E(x.why)).join(' · ')+'</p>':'');
       h+=(n?'<div class="lg-auc"><div class="lg-auc-p"><span class="lg-auc-k">경매 중 · 남은 '+A.q.length+'명</span><b>'+E(n)+'</b><small>'+E((s.r||'').replace(/\|/g,'·'))+' · '+E(s.t||'-')+' · 점수 '+(s.cs!=null?s.cs:'-')+' · 내전 '+s.g+'판'+(s.g?' '+Math.round(s.w/s.g*100)+'%':'')+((mainChamps(n)||[]).length?' · '+E(mainChamps(n).map(x=>x[0]).slice(0,3).join(', ')):'')+'</small></div>'+
-          '<div class="lg-auc-b"><span class="lg-auc-k">현재 최고가</span><b>'+(A.bid?A.bid.p+'점':'-')+'</b><small>'+(bt?E(bt.name)+' (팀장 '+E(bt.cap)+')':'아직 입찰 없음 · 최소 '+A.min+'점')+'</small></div></div>'+
+          '<div class="lg-auc-b"><span class="lg-auc-k">현재 최고가</span><b>'+(A.bid?A.bid.p+'점':'-')+'</b><small>'+(bt?E(bt.name)+' (팀장 '+E(bt.cap)+')'+(A.bid.src==='cap'?' · 팀장 입찰':''):'아직 입찰 없음 · 최소 '+A.min+'점')+'</small></div></div>'+
           '<div class="lg-scroll"><table class="lg-t"><thead><tr><th>팀</th><th>남은 예산</th><th>남은 자리</th><th>최대 입찰</th><th>입찰</th></tr></thead><tbody>'+L.teams.map(t=>{const mx=auMax(t),nx=A.bid?A.bid.p+A.inc:A.min;
             return '<tr'+(A.bid&&A.bid.t===t.id?' style="background:var(--ok-bg)"':'')+'><td><b>'+E(t.name)+'</b> <small style="color:var(--muted)">'+E(t.cap)+'</small></td><td class="n">'+auLeft(t)+'</td><td class="n">'+auNeed(t)+'</td><td class="n">'+mx+'</td><td style="white-space:nowrap"><button type="button" class="sm go" data-lgaub="'+E(t.id)+'"'+(mx>=nx&&!(A.bid&&A.bid.t===t.id)?'':' disabled')+'>+'+(A.bid?A.inc:A.min)+' → '+nx+'</button> <input type="number" data-lgaui="'+E(t.id)+'" placeholder="금액" step="'+A.inc+'" style="width:80px"'+(mx>=A.min?'':' disabled')+'> <button type="button" class="sm" data-lgaux="'+E(t.id)+'"'+(mx>=A.min?'':' disabled')+'>부르기</button></td></tr>';}).join('')+'</tbody></table></div>'+
           '<div class="lg-row" style="margin-top:10px"><button type="button" class="go" data-lgact="ausell"'+(A.bid?'':' disabled')+'>낙찰</button><button type="button" data-lgact="aupass">유찰 (맨 뒤로)</button><button type="button" data-lgact="aubidx"'+(A.bid?'':' disabled')+'>입찰 취소</button><button type="button" data-lgact="auundo"'+(A.log.length?'':' disabled')+'>한 명 되돌리기</button><button type="button" data-lgact="aufill">남은 사람 최소가로 자동 배정</button><button type="button" data-lgact="auend">경매 끝내기</button></div>'+
@@ -503,6 +544,8 @@ function bind(){const root=$('lgroot');
       tm.m.sort((a,b)=>(po[a]??9)-(po[b]??9));});return;}
     if(d.lgtc){change(()=>{const tm=L.teams.find(x=>x.id===d.lgtc);if(tm)tm.cap=t.value;});return;}
     if(d.lgput){const id=t.value;if(!id)return;change(()=>{const tm=L.teams.find(x=>x.id===id);if(tm&&!assigned().has(d.lgput))tm.m.push(d.lgput);});return;}
+    if(d.lgauauto!==undefined&&L.au){change(()=>{L.au.auto=t.checked?1:0;L.au.np=0;L.au.end=L.au.auto&&L.au.on&&L.au.q.length?Date.now()+(L.au.bid?L.au.tb:L.au.ts)*1000:0;});return;}
+    if(d.lgaut&&L.au){change(()=>{L.au[d.lgaut]=Math.max(5,Math.min(300,Math.floor(+t.value||0)));});return;}
     if(d.lgau){change(()=>{L.au=Object.assign(auO(),L.au&&L.au.on?L.au:{});const k=d.lgau;L.au[k]=k==='ord'?t.value:Math.max(0,Math.floor(+t.value||0));if(k==='size')L.au.size=Math.max(2,Math.min(10,L.au.size));},false);return;}
     if(d.lgapc&&AP){if(t.checked)AP.on.add(d.lgapc);else AP.on.delete(d.lgapc);draw(true);return;}
     if(d.lgapall!==undefined&&AP){AP.on=new Set(t.checked?AP.list.map(x=>x.n):[]);draw(true);return;}
@@ -528,6 +571,7 @@ function bind(){const root=$('lgroot');
       change(()=>{const p=L.ps.find(x=>x.n===n);if(p&&p.src==='sg')L.rm[p.k||nidL(p.g)||nidL(p.n)]=Date.now();L.ps=L.ps.filter(x=>x.n!==n);L.teams.forEach(t=>{t.m=t.m.filter(x=>x!==n);if(t.cap===n)t.cap='';});});return;}
     if(d.lgx){const [tid,n]=d.lgx.split('|');change(()=>{const t=L.teams.find(x=>x.id===tid);if(t){t.m=t.m.filter(x=>x!==n);if(t.cap===n)t.cap='';}});return;}
     if(d.lgaub){change(()=>auBid(d.lgaub));return;}
+    if(d.lgaupin){if(!confirm('이 팀의 PIN을 새로 만들까요? 예전 PIN으로는 입찰할 수 없게 돼요.'))return;change(()=>{L.au.pins=Object.assign({},L.au.pins,{[d.lgaupin]:String(1000+Math.floor(Math.random()*9000))});});return;}
     if(d.lgaux){const i=root.querySelector('[data-lgaui="'+d.lgaux+'"]'),v=Math.floor(+(i&&i.value)||0);if(!v){say('금액을 적어 주세요.',1);return;}change(()=>auBid(d.lgaux,v));return;}
     if(d.lgpick){change(()=>drPick(d.lgpick));return;}
     if(d.lgup!==undefined||d.lgdn!==undefined){const i=+(d.lgup!==undefined?d.lgup:d.lgdn),j=d.lgup!==undefined?i-1:i+1;if(j<0||j>=L.teams.length)return;change(()=>{const a=L.teams;[a[i],a[j]]=[a[j],a[i]];});return;}
@@ -568,13 +612,13 @@ function bind(){const root=$('lgroot');
     if(act==='clear'){if(!confirm('모든 팀을 비울까요?'))return;change(()=>{L.teams.forEach(t=>{t.m=[];t.cap='';});L.dr={caps:[],picks:[],on:0};L.teams.forEach(t=>{delete t.pr;});if(L.au)L.au.on=0;});}
     if(act==='capsauto'){const A=L.ps.map(p=>p.n).sort((a,b)=>val(b)-val(a));change(()=>{L.dr.caps=L.teams.map((_,i)=>A[i]||'');});}
     if(act==='drstart'){if(L.teams.some(t=>t.m.length)&&!confirm('지금 팀 구성을 비우고 드래프트를 시작할까요?'))return;let ok=false;change(()=>{ok=drStart();});if(ok)say('드래프트를 시작했어요.');}
-    if(act==='austart'){if(L.teams.some(t=>t.m.length)&&!confirm('지금 팀 구성을 비우고 경매를 시작할까요?'))return;let ok=false;change(()=>{ok=auStart();});if(ok)say('경매를 시작했어요.');}
+    if(act==='austart'){if(L.teams.some(t=>t.m.length)&&!confirm('지금 팀 구성을 비우고 경매를 시작할까요?'))return;let ok=false;change(()=>{ok=auStart();});if(ok){auListen();say('경매를 시작했어요. 팀장 PIN을 팀장에게 알려 주세요.');}}
     if(act==='ausell')change(auSell);
     if(act==='aupass')change(auPass);
     if(act==='aubidx')change(()=>{if(L.au)L.au.bid=null;});
     if(act==='auundo')change(auUndo);
     if(act==='aufill'){if(!confirm('남은 '+((L.au&&L.au.q.length)||0)+'명을 자리가 빈 팀에 최소가로 넣을까요?'))return;change(auFill);}
-    if(act==='auend'){if(!confirm('경매를 끝낼까요? (낙찰 결과와 낙찰가는 그대로 남아요)'))return;change(()=>{if(L.au){L.au.on=0;L.au.bid=null;}});}
+    if(act==='auend'){if(!confirm('경매를 끝낼까요? (낙찰 결과와 낙찰가는 그대로 남아요)'))return;change(()=>{if(L.au){L.au.on=0;L.au.bid=null;L.au.end=0;}});}
     if(act==='drundo')change(drUndo);
     if(act==='drend')change(()=>{L.dr.on=0;});
     if(act==='bulk'){const R=LG.resolve(L),over=$('lgso').checked,ms=R.M.filter(m=>!m.bye&&!(m.A==='BYE'||m.B==='BYE')&&(over||!L.sch[m.id]));
@@ -591,7 +635,7 @@ function start(){const root=$('lgroot');if(!root)return;const g=G();
   root.hidden=false;root.innerHTML='<p class="sub">리그 정보를 불러오는 중…</p>';bind();
   g.DB.doc('league/cur').onSnapshot(s=>{const d=s.exists?s.data():null;const j=JSON.stringify(d||null);if(d&&j===lastSaved)return;if(d&&pending())return; /* 아직 저장 안 한 내 변경이 있으면 그걸 먼저 저장(곧 다시 들어옴) */
     if(!d){L=blank();READY=true;if(g.CAN)save(true);draw();return;}
-    L=norm(JSON.parse(j));lastSaved=JSON.stringify(L);READY=true;draw();schedulePub(1500);},err=>{root.innerHTML='<div class="err">리그 정보를 읽지 못했어요 ('+E((err&&err.code)||'오류')+').</div>';});
+    L=norm(JSON.parse(j));lastSaved=JSON.stringify(L);READY=true;draw();schedulePub(1500);if(L.au&&L.au.on)auListen();auPub();},err=>{root.innerHTML='<div class="err">리그 정보를 읽지 못했어요 ('+E((err&&err.code)||'오류')+').</div>';});
   if(g.OWNER){g.DB.doc('pub/league').get().then(s=>{const d=s.exists?s.data():null;PUBK=d&&d.key||null;schedulePub(2000);}).catch(()=>{});
     setInterval(()=>{if(READY&&!document.hidden)schedulePub(0);},30000);}}
 let n=0;(function wait(){try{if(typeof SNAPMODE!=='undefined'&&SNAPMODE)return;if(typeof DB!=='undefined'&&DB){start();return;}}catch(_){}if(++n<120)setTimeout(wait,500);})();

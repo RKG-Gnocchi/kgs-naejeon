@@ -93,6 +93,18 @@ section[data-p][hidden]{display:none}
 .auc b{font-size:26px;color:var(--ink)}.auc small{font-size:13px;color:var(--mute)}.aucb{background:var(--teal-bg);border:1px solid var(--teal-l);padding:10px 14px}.aucb b{color:var(--teal)}
 .aucl,.aucr{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mute)}.aucl b{font-size:14px;color:var(--ink)}.aucr span{color:var(--sub)}
 @media (max-width:720px){.aucg{grid-template-columns:1fr}}
+.live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:middle;animation:lv 1.2s ease-in-out infinite}@keyframes lv{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.live{animation:none}}
+.ax{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.axp{display:flex;flex-direction:column;gap:4px}.axp b.nm{font-size:30px;color:var(--ink);line-height:1.2}.axp small{font-size:13.5px;color:var(--mute)}
+.axb{border:1px solid var(--teal-l);background:var(--teal-bg);padding:14px 16px;display:flex;flex-direction:column;gap:2px}.axb b{font-size:30px;color:var(--teal);font-variant-numeric:tabular-nums}.axb small{font-size:13px;color:var(--sub)}
+.axt{font-size:15px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}.axt.hot{color:var(--red)}
+.cap{display:flex;flex-direction:column;gap:10px}.cap .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cap select,.cap input{font-size:15px;padding:9px 11px;border:1px solid var(--line2);background:var(--bg);color:var(--text);border-radius:0}
+.cap .bb{font-size:16px;padding:12px 18px}.cap .me{font-size:14px;color:var(--sub)}.cap .me b{color:var(--ink)}
+.axtm{border-collapse:collapse;width:100%;font-size:14px}.axtm th{font-size:12px;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}.axtm td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.axtm tr.top td{background:var(--teal-bg)}.axtm tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--sub)}.axtm .mm{font-size:12.5px;color:var(--mute)}
+.axl{margin:0;padding-left:20px;font-size:13.5px}.axl li{margin:2px 0}
+@media (max-width:720px){.ax{grid-template-columns:1fr}.axp b.nm,.axb b{font-size:26px}}
 .tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}
 button.tch{width:100%;font:inherit;text-align:left;background:none;border:0;border-left:4px solid var(--sub);cursor:pointer;color:inherit}
 button.tch:hover{background:var(--bg)}.tch .r{margin-left:auto}.tc:not(.open) button.tch{border-bottom:0}
@@ -195,7 +207,7 @@ button.tch:hover{background:var(--bg)}.tch .r{margin-left:auto}.tc:not(.open) bu
 <main>
 <header class="hx-top"><div class="hx-tt"><span class="hx-eb">기사단 리그전</span><h1 id="lname">리그</h1></div><div class="hx-meta"><span class="hx-mode" id="lfmt"></span><span class="hx-state" id="lstate"></span><span class="hx-at" id="lat"></span></div></header>
 <nav class="lt" role="tablist" aria-label="리그 화면">
-<button type="button" role="tab" data-t="home" aria-selected="true">개요</button><button type="button" role="tab" data-t="rules" aria-selected="false">규칙</button><button type="button" role="tab" data-t="sch" aria-selected="false">일정</button><button type="button" role="tab" data-t="teams" aria-selected="false">팀</button><button type="button" role="tab" data-t="bracket" aria-selected="false">대진표</button><button type="button" role="tab" data-t="stand" aria-selected="false">전적</button><button type="button" role="tab" data-t="join" aria-selected="false">신청</button><button type="button" role="tab" data-t="sp" aria-selected="false">후원</button>
+<button type="button" role="tab" data-t="home" aria-selected="true">개요</button><button type="button" role="tab" data-t="rules" aria-selected="false">규칙</button><button type="button" role="tab" data-t="sch" aria-selected="false">일정</button><button type="button" role="tab" data-t="teams" aria-selected="false">팀</button><button type="button" role="tab" data-t="bracket" aria-selected="false">대진표</button><button type="button" role="tab" data-t="stand" aria-selected="false">전적</button><button type="button" role="tab" data-t="join" aria-selected="false">신청</button><button type="button" role="tab" data-t="sp" aria-selected="false">후원</button><button type="button" role="tab" data-t="auc" aria-selected="false" hidden>경매<span class="live" aria-hidden="true"></span></button>
 </nav>
 <section data-p="home" role="tabpanel"><div class="emp">리그 정보를 불러오는 중…</div></section>
 <section data-p="rules" role="tabpanel" hidden></section>
@@ -205,6 +217,7 @@ button.tch:hover{background:var(--bg)}.tch .r{margin-left:auto}.tc:not(.open) bu
 <section data-p="stand" role="tabpanel" hidden></section>
 <section data-p="join" role="tabpanel" hidden></section>
 <section data-p="sp" role="tabpanel" hidden></section>
+<section data-p="auc" role="tabpanel" hidden></section>
 <footer class="foot"><a href="../">기사단 내전 홈</a><span>시각은 모두 한국 시간(KST)입니다.</span></footer>
 </main>
 <script src="app.js"></script>

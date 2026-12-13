@@ -14,11 +14,11 @@ function docRef(path){return {id:path.split('/').pop(),path,
   get:async()=>snap(path),set:async d=>write(path,d),update:async d=>{if(!store.has(path))throw {code:'not-found'};write(path,Object.assign({},store.get(path),d));},
   delete:async()=>write(path,undefined),
   onSnapshot(n,e){let last;const f=()=>{const s=JSON.stringify(store.get(path)===undefined?null:store.get(path));if(s===last)return;last=s;n(snap(path));};subs.add(f);setTimeout(f,0);return ()=>subs.delete(f);}};}
-function colRef(name,ord){const list=()=>{let ks=[...store.keys()].filter(k=>k.startsWith(name+'/')&&k.split('/').length===2);
-    let docs=ks.map(snap);if(ord)docs.sort((a,b)=>{const x=a.data()[ord],y=b.data()[ord];return (x&&x.ms||0)-(y&&y.ms||0);});
+function colRef(name,ord,flt){const list=()=>{let ks=[...store.keys()].filter(k=>k.startsWith(name+'/')&&k.split('/').length===2);
+    let docs=ks.map(snap);if(flt){const [f,op,v]=flt,num=x=>x&&x.ms!=null?x.ms:x&&x.__sv?Date.now():x;docs=docs.filter(d=>{const x=num(d.data()[f]),y=num(v);return op==='>'?x>y:op==='>='?x>=y:op==='<'?x<y:op==='=='?x===y:true;});}if(ord)docs.sort((a,b)=>{const x=a.data()[ord],y=b.data()[ord];return (x&&x.ms||0)-(y&&y.ms||0);});
     return {docs:docs.map(d=>Object.assign(d,{data:o=>d.exists?clone(store.get(name+'/'+d.id)):undefined})),size:docs.length,empty:!docs.length,forEach(f){this.docs.forEach(f);}};};
   return {id:name,doc:id=>docRef(name+'/'+(id||('auto'+Date.now().toString(36)+(seq++)))),get:async()=>list(),
-    add:async d=>{const r=docRef(name+'/auto'+Date.now().toString(36)+(seq++));await r.set(d);return r;},orderBy:f=>colRef(name,f),
+    add:async d=>{const r=docRef(name+'/auto'+Date.now().toString(36)+(seq++));await r.set(d);return r;},orderBy:f=>colRef(name,f,flt),where:(f,op,v)=>colRef(name,ord,[f,op,v]),
     onSnapshot(n,e){let last;const f=()=>{const q=list(),s=JSON.stringify(q.docs.map(d=>[d.id,store.get(name+'/'+d.id)]));if(s===last)return;last=s;n(q);};subs.add(f);setTimeout(f,0);return ()=>subs.delete(f);}};}
 const FS={doc:docRef,collection:n=>colRef(n),batch(){const ops=[];return {set:(r,d)=>ops.push([r,d]),commit:async()=>ops.forEach(([r,d])=>write(r.path,d))};},
   runTransaction:async fn=>fn({get:async r=>snap(r.path),set:(r,d)=>write(r.path,d)})};
