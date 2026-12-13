@@ -38,8 +38,16 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.fill('[data-lgk="rules"]','지각 15분이면 몰수패.\n피어리스 드래프트.');await P.locator('[data-lgk="rules"]').evaluate(e=>e.blur());await P.waitForTimeout(600);
   let L=await lg();assert.equal(L.teams.length,4);assert.equal(L.o.fmt,'rr_po4');assert.ok(L.rules.includes('몰수패'));t('설정 저장');
   // 참가자: 풀에서 20명
+  // 자동 선택 라인 균형(참가자 0명): 10명 → 주 라인마다 2명
+  await P.click('[data-lgsub="ps"]');await P.fill('[data-lgap="n"]','10');await P.selectOption('[data-lgap="days"]','0');await P.click('[data-lgact="apgo"]');
+  {const txt=await P.textContent('#lgbody');assert.ok(txt.includes('주 라인: 탑 2 · 정글 2 · 미드 2 · 원딜 2 · 서폿 2'),txt.slice(0,300));}await P.click('[data-lgact="apx"]');t('자동 선택 라인 균형');
   await P.click('[data-lgsub="ps"]');await P.fill('#lgpln',['가람','나래','다온','라온','마루','바다','사랑','아라','자두','차돌','카이','타미','파도','하늘','강산','누리','도담','로아','미르','보라'].join(','));
   await P.click('[data-lgact="addpool"]');await P.waitForTimeout(600);L=await lg();assert.equal(L.ps.length,20);t('풀에서 20명 추가');
+  // 자동 선택: 기존 20명 빼고 다시 → 남은 2명(풀 22명) 중 후보
+  await P.evaluate(()=>{});{const before=(await lg()).ps.length;await P.fill('[data-lgap="n"]','5');await P.selectOption('[data-lgap="days"]','0');await P.click('[data-lgact="apgo"]');
+    const rows=await P.$$eval('[data-lgapc]',e=>e.map(x=>x.dataset.lgapc));assert.equal(rows.length,2);await P.uncheck('[data-lgapc="'+rows[0]+'"]');await P.click('[data-lgact="apadd"]');await P.waitForTimeout(600);
+    L=await lg();assert.equal(L.ps.length,before+1);assert.ok(L.ps.some(p=>p.n===rows[1]));await P.click('[data-lgdel="'+rows[1]+'"]');await P.waitForTimeout(600);L=await lg();assert.equal(L.ps.length,before);}
+  t('풀에서 자동 선택(미리 보기·체크 해제·추가)');
   // 직접 추가
   await P.fill('#lgan','외부인');await P.fill('#lgag','외부인#KR9');await P.fill('#lgat','골드2');await P.selectOption('#lgar1','미드');await P.click('[data-lgact="addman"]');await P.waitForTimeout(500);
   L=await lg();assert.equal(L.ps.length,21);await P.click('[data-lgdel="외부인"]');await P.waitForTimeout(500);L=await lg();assert.equal(L.ps.length,20);t('직접 추가·빼기');
