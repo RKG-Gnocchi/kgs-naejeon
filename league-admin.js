@@ -150,6 +150,7 @@ function pack(){const names=new Set(L.ps.map(p=>p.n));L.teams.forEach(t=>t.m.for
   const res={};Object.keys(L.res).forEach(k=>{const r=L.res[k];res[k]={a:r.a,b:r.b,s:(r.s||[]).map(x=>{if(!x||!x.w)return null;const o={w:x.w};if(x.pc)o.pc=x.pc;if(x.kda)o.kda=x.kda;if(x.len)o.len=x.len;return o;})};});
   const cm={};Object.keys(L.cm).forEach(k=>{const v=String(L.cm[k]||'').split('\n').map(s=>s.trim()).filter(Boolean);if(v.length)cm[k]=v;});
   return {v:1,id:L.id,name:L.name,open:!!L.open,rules:L.rules||'',o:L.o,teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',m:t.m.slice(),pos:posOf(t),pr:Object.fromEntries(Object.entries(t.pr||{}).filter(([n])=>t.m.includes(n)))})),au:L.au&&(L.au.on||(L.au.log||[]).length)?{on:L.au.on?1:0,bud:L.au.bud,cur:L.au.on?L.au.q[0]||'':'',left:L.au.on?L.au.q.length:0,bid:L.au.on&&L.au.bid?L.au.bid:null,last:(L.au.log||[]).slice(-6).reverse()}:null,lot:L.lot,res,sch:L.sch,
+    aur:L.tm==='auc'||L.au?(()=>{const a=auO();return {bud:a.bud,min:a.min,inc:a.inc,size:a.size,auto:a.auto?1:0,tb:a.tb,ts:a.ts,note:L.caprule||''};})():null,
     ps:L.ps.map(p=>({n:p.n,r1:p.r1||'',r2:p.r2||'',t:p.t||'',src:p.src||''})),st,an:analyze(),cm,sp:L.sp.map(d=>({id:d.id,n:d.n,c:d.c,b:d.b,at:d.at,st:d.st,ok:d.ok||0}))};}
 function schedulePub(ms){const g=G();if(!g||!g.OWNER||!READY)return;clearTimeout(pubT);pubT=setTimeout(()=>publish(false),ms==null?5000:ms);}
 async function publish(force){const g=G();if(!g||!g.OWNER||!g.DB||!L||pubBusy)return;
@@ -264,8 +265,10 @@ function auFill(){const a=L.au;if(!a)return;let k=0;while(a.q.length){const ok=L
   auNext(a);say(k+'명을 자리가 빈 팀에 최소가로 넣었어요'+(a.q.length?' (자리가 없어 남은 사람 '+a.q.length+'명은 후보 없이 남음)':'')+'.');}
 /* ---------- 공개 화면 실시간 경매판 pub/lgauc (PIN 은 넣지 않음) ---------- */
 let AUPK='';
-function auPack(){const a=L.au;if(!a)return {lg:L.id,on:0};const n=a.on?a.q[0]||'':'',s=n?stat(n):null;
-  return {lg:L.id,on:a.on?1:0,min:a.min,inc:a.inc,bud:a.bud,size:a.size,auto:a.auto?1:0,tb:a.tb,ts:a.ts,lot:a.lot||0,end:a.end||0,
+/* 팀장 규칙: 경매 설정으로 자동 요약 + 운영진이 쓴 글(L.caprule) → 공개 사이트 [규칙]·[경매] 탭 */
+function capRuleBox(){return '<label class="f" style="margin-top:10px">팀장 규칙 (운영진 글 · 공개 사이트 [규칙]·[경매] 탭에 자동 요약과 함께 보여요)<textarea data-lgk="caprule" maxlength="3000" style="min-height:90px" placeholder="예) 팀장은 경매 10분 전까지 접속. 입찰 철회 불가. 담합·대리 입찰 금지.">'+E(L.caprule||'')+'</textarea></label>';}
+function auPack(){const a=L.au;if(!a)return {lg:L.id,on:0,note:L.caprule||''};const n=a.on?a.q[0]||'':'',s=n?stat(n):null;
+  return {lg:L.id,note:L.caprule||'',on:a.on?1:0,min:a.min,inc:a.inc,bud:a.bud,size:a.size,auto:a.auto?1:0,tb:a.tb,ts:a.ts,lot:a.lot||0,end:a.end||0,
     cur:n?{n,r:s.r,t:s.t,cs:s.cs,g:s.g,w:s.w,mm:mainChamps(n).map(x=>x[0]).slice(0,4)}:null,left:a.on?a.q.length:0,next:a.on?a.q.slice(1,6):[],bid:a.bid?{t:a.bid.t,p:a.bid.p,src:a.bid.src||''}:null,
     teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',left:auLeft(t),need:auNeed(t),max:auMax(t),m:t.m.map(x=>[x,t.pr&&t.pr[x]!=null?t.pr[x]:null])})),
     log:(a.log||[]).slice(-10).reverse(),rj:(a.rj||[]).slice(-12)};}
@@ -456,13 +459,14 @@ function vTeam(){const A=assigned(),free=L.ps.filter(p=>!A.has(p.n)).map(p=>p.n)
         '<div class="lg-row">'+L.teams.map((t,i)=>'<label class="f">'+E(t.name)+capOpt(i)+'</label>').join('')+'</div>'+
         '<div class="lg-row" style="margin-top:10px"><label class="f">팀 예산(점)'+num('bud',a.bud)+'</label><label class="f">최소 입찰가'+num('min',a.min,80)+'</label><label class="f">올림 단위'+num('inc',a.inc,80)+'</label><label class="f">팀 인원(팀장 포함)'+num('size',a.size,80).replace('step="10"','step="1"')+'</label>'+
         '<label class="f">올리는 순서<select data-lgau="ord"><option value="score"'+(a.ord==='score'?' selected':'')+'>점수 높은 순</option><option value="rand"'+(a.ord==='rand'?' selected':'')+'>무작위</option><option value="sg"'+(a.ord==='sg'?' selected':'')+'>신청 순</option></select></label></div>'+
-        '<div class="lg-row" style="margin-top:10px"><button type="button" data-lgact="capsauto">점수 높은 순으로 팀장 채우기</button><button type="button" class="go" data-lgact="austart">경매 시작 (팀을 비우고 시작)</button></div>';}
+        capRuleBox()+'<div class="lg-row" style="margin-top:10px"><button type="button" data-lgact="capsauto">점수 높은 순으로 팀장 채우기</button><button type="button" class="go" data-lgact="austart">경매 시작 (팀을 비우고 시작)</button></div>';}
     else{const A=L.au,n=A.q[0],s=n?stat(n):null,bt=A.bid&&L.teams.find(t=>t.id===A.bid.t);
       h+='<div class="lg-row" style="margin:8px 0;font-size:13px;align-items:center"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-lgauauto'+(A.auto?' checked':'')+' style="width:auto"> 자동 진행</label>'+
         '<label class="f" style="flex-direction:row;align-items:center;gap:4px">입찰 뒤 <input type="number" data-lgaut="tb" value="'+A.tb+'" min="5" max="120" style="width:64px">초 안에 더 없으면 낙찰</label>'+
         '<label class="f" style="flex-direction:row;align-items:center;gap:4px">첫 입찰 기다림 <input type="number" data-lgaut="ts" value="'+A.ts+'" min="5" max="300" style="width:64px">초 (없으면 유찰)</label>'+
         (A.auto&&A.end?'<b style="color:var(--accent)">남은 시간 <span id="lgaucd">'+Math.max(0,Math.ceil((A.end-Date.now())/1000))+'초</span></b>':'')+'</div>'+
         (G().OWNER?'':'<p style="font-size:12.5px;color:var(--bad);margin:0 0 8px">팀장 입찰 받기와 자동 진행은 주인 화면이 열려 있을 때 돌아가요.</p>')+
+        '<details style="margin:0 0 10px"><summary style="font-size:13px;cursor:pointer">팀장 규칙 (공개)</summary>'+capRuleBox()+'</details>'+
         '<details style="margin:0 0 10px"><summary style="font-size:13px;cursor:pointer">팀장 PIN (팀장에게 따로 알려 주세요 · 공개 리그 사이트 [경매] 탭에서 입찰)</summary><div class="lg-row" style="margin-top:6px;font-size:13px">'+L.teams.map(t=>'<span style="border:1px solid var(--line);border-radius:6px;padding:4px 8px">'+E(t.name)+' ('+E(t.cap)+') <b style="font-family:ui-monospace,monospace;letter-spacing:1px">'+E((A.pins||{})[t.id]||'-')+'</b> <button type="button" class="sm" data-lgaupin="'+E(t.id)+'">새로</button></span>').join('')+'</div></details>'+
         ((A.rj||[]).length?'<p style="font-size:12px;color:var(--muted);margin:0 0 8px">최근 거절된 팀장 입찰: '+A.rj.slice(-4).reverse().map(x=>E(((L.teams.find(t=>t.id===x.t)||{}).name)||'?')+' — '+E(x.why)).join(' · ')+'</p>':'');
       h+=(n?'<div class="lg-auc"><div class="lg-auc-p"><span class="lg-auc-k">경매 중 · 남은 '+A.q.length+'명</span><b>'+E(n)+'</b><small>'+E((s.r||'').replace(/\|/g,'·'))+' · '+E(s.t||'-')+' · 점수 '+(s.cs!=null?s.cs:'-')+' · 내전 '+s.g+'판'+(s.g?' '+Math.round(s.w/s.g*100)+'%':'')+((mainChamps(n)||[]).length?' · '+E(mainChamps(n).map(x=>x[0]).slice(0,3).join(', ')):'')+'</small></div>'+
@@ -533,7 +537,7 @@ function bind(){const root=$('lgroot');
   root.addEventListener('focusout',()=>setTimeout(()=>{if(root._pend&&!root.contains(document.activeElement))draw();},50));
   root.addEventListener('input',e=>{const t=e.target;if(t.id==='lgdrq'){DRQ=t.value;const q=DRQ.trim().toLowerCase();root.querySelectorAll('[data-lgpick]').forEach(b=>{b.hidden=!!q&&!b.textContent.toLowerCase().includes(q);});}});
   root.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
-    if(d.lgk){const v=t.value;if(d.lgk==='nT'){change(()=>setTeamCount(+v));}else change(()=>{L[d.lgk]=v.slice(0,d.lgk==='rules'?5000:40);},false);return;}
+    if(d.lgk){const v=t.value;if(d.lgk==='nT'){change(()=>setTeamCount(+v));}else change(()=>{L[d.lgk]=v.slice(0,d.lgk==='rules'?5000:d.lgk==='caprule'?3000:40);},false);return;}
     if(d.lgo){const v=t.value;change(()=>{if(d.lgo==='fmt'){L.o.fmt=v;if(v==='rr3')L.o.bo=3;if(v==='rr1')L.o.bo=1;}else if(d.lgo==='open')L.open=v==='1';else if(d.lgo==='gf2')L.o.gf2=v==='1';else L.o[d.lgo]=+v;});return;}
     if(d.lgp!==undefined){change(()=>{L.o.pts=Object.assign({},LG.DEF.pts,L.o.pts||{});L.o.pts[d.lgp]=+t.value||0;});return;}
     if(d.lgtb!==undefined){change(()=>{const a=(L.o.tb||LG.DEF.tb).slice();a[+d.lgtb]=t.value;L.o.tb=a.filter((x,i)=>x&&a.indexOf(x)===i);});return;}

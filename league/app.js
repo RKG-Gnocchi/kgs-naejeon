@@ -33,6 +33,7 @@ function drawAuc(){const b=document.querySelector('[data-t="auc"]'),sec=$('[data
       '<div class="axb"><span class="lbl">현재 최고가</span><b>'+(A.bid?A.bid.p+'점':'-')+'</b><small>'+(A.bid?E(TT(A.bid.t)):'아직 입찰 없음 · 최소 '+A.min+'점')+'</small>'+(A.auto&&A.end?'<span class="axt" id="aucd"></span>':'<small>운영진이 낙찰을 정해요</small>')+'</div></div></div>';}
   else if(A.on)h+='<div class="card"><b>모든 참가자 경매가 끝났어요.</b> 운영진이 마무리하는 중이에요.</div>';
   else h+='<div class="card"><b>경매가 끝났어요.</b></div>';
+  const cr=capRules(A.min!=null?A:D.aur,A.note!=null?A.note:D.aur&&D.aur.note);
   if(A.on){h+='<div class="card cap"><h2>팀장 입찰</h2>';
     if(!mt)h+='<p class="mute" style="margin:0;font-size:13.5px">팀장만 입찰할 수 있어요. 운영진에게 받은 PIN을 넣어 주세요.</p><div class="row"><select id="acT"><option value="">내 팀 고르기</option>'+A.teams.map(t=>'<option value="'+E(t.id)+'">'+E(t.name)+' · 팀장 '+E(t.cap)+'</option>').join('')+'</select><input id="acP" inputmode="numeric" maxlength="6" placeholder="PIN" style="width:110px"><button type="button" class="btn dark" data-ac="in">팀장으로 들어가기</button></div>';
     else{const can=mt.max>=nx&&!(A.bid&&A.bid.t===mt.id)&&!!A.cur,rj=(A.rj||[]).filter(x=>x.t===mt.id&&AUSENT&&x.at>=AUSENT-5000).slice(-1)[0];
@@ -44,6 +45,7 @@ function drawAuc(){const b=document.querySelector('[data-t="auc"]'),sec=$('[data
   h+='<div class="card"><h2>팀 현황</h2><div class="scroll"><table class="axtm"><thead><tr><th>팀</th><th>남은 예산</th><th>남은 자리</th><th>최대 입찰</th><th>멤버 (낙찰가)</th></tr></thead><tbody>'+
     A.teams.map(t=>'<tr class="'+(A.bid&&A.bid.t===t.id?'top ':'')+(mt&&mt.id===t.id?'mine':'')+'"><td><b>'+E(t.name)+'</b><div class="mm">팀장 '+E(t.cap)+'</div></td><td>'+t.left+'</td><td>'+t.need+'</td><td>'+t.max+'</td><td class="mm">'+t.m.map(([n,p])=>E(n)+(p!=null?' '+p:'')).join(', ')+'</td></tr>').join('')+'</tbody></table></div></div>';
   if((A.log||[]).length)h+='<div class="card"><h2>최근 결과</h2><ol class="axl">'+A.log.map(x=>'<li>'+E(x.n)+' → '+(x.t?E(TT(x.t))+' '+x.p+'점'+(x.auto?' (자동 배정)':''):'유찰')+'</li>').join('')+'</ol></div>';
+  if(cr)h+='<details class="card"'+(mt?'':' open')+'><summary style="cursor:pointer;font-size:17px;font-weight:800;color:var(--ink)">팀장 규칙</summary><div style="margin-top:12px">'+cr+'</div></details>';
   sec.innerHTML=h;aucTick();}
 function aucTick(){const el=document.getElementById('aucd');if(!el||!AU||!AU.end)return;const s=Math.max(0,Math.ceil((AU.end-(Date.now()+AUOFF))/1000));el.textContent=s>0?'남은 시간 '+s+'초'+(AU.bid?' (더 부르면 '+AU.tb+'초로 늘어나요)':''):'마감 처리 중…';el.className='axt'+(s<=5?' hot':'');}
 setInterval(aucTick,500);
@@ -82,9 +84,21 @@ function drawHome(){const ms=R.M.filter(m=>real(m)&&!m.done&&m.at&&m.at>=Date.no
     (ms.length?'<div class="card"><h2>다가오는 경기</h2><div class="nx">'+ms.map(m=>'<div class="nxi"><span class="d">'+fmtD(m.at)+' '+fmtT(m.at)+' · '+E(m.rl)+' · '+boN(m.bo)+'</span><b>'+E(side(m,'a'))+' vs '+E(side(m,'b'))+'</b></div>').join('')+'</div></div>':'')+
     (rc.length?'<div class="card"><h2>최근 결과</h2><div class="nx">'+rc.map(m=>'<div class="nxi"><span class="d">'+(m.at?fmtD(m.at)+' · ':'')+E(m.rl)+'</span><b>'+E(TN(m.A))+' <span class="sc">'+m.wa+' : '+m.wb+'</span> '+E(TN(m.B))+'</b></div>').join('')+'</div></div>':'')+
     (sp.length?'<div class="card"><h2>후원</h2><div class="nx">'+sp.slice(0,4).map(d=>'<div class="nxi"><span class="d">'+E(d.n)+(d.c?' · '+E(d.c):'')+'</span><b>'+E(d.b)+'</b></div>').join('')+'</div>'+(sp.length>4?'<p style="margin:10px 0 0"><a href="#sp">후원 '+sp.length+'건 모두 보기</a></p>':'')+'</div>':'');}
+/* 팀장(경매) 규칙: 설정값으로 자동 요약 + 운영진 글 */
+function capRules(o,note){if(!o)return '';const L=[];
+  L.push('팀 예산은 '+o.bud+'점, 팀 인원은 팀장 포함 '+o.size+'명이에요. 팀장은 경매로 '+(o.size-1)+'명을 데려와요.');
+  L.push('입찰은 최소 '+o.min+'점부터, '+o.inc+'점 단위로 올려요. 같은 팀이 연달아 부를 수는 없어요.');
+  L.push('최대 입찰가 = 남은 예산 − 최소 입찰가 × (남은 자리 − 1). 남은 자리를 채울 돈은 남겨 둬야 해요.');
+  L.push(o.auto?'첫 입찰을 '+o.ts+'초 기다리고, 아무도 안 부르면 유찰돼요. 입찰 뒤 '+o.tb+'초 동안 더 부르는 팀이 없으면 낙찰되고, 새 입찰이 들어오면 '+o.tb+'초부터 다시 세요.':'낙찰과 유찰은 운영진이 정해요.');
+  L.push('유찰된 사람은 순서 맨 뒤로 가서 다시 나와요. 끝까지 남은 사람은 자리가 빈 팀에 최소 입찰가로 배정될 수 있어요.');
+  L.push('입찰은 공개 리그 사이트 [경매] 탭에서 운영진이 준 PIN으로 해요. PIN은 다른 사람에게 알려 주지 마세요.');
+  L.push('낙찰가와 남은 예산은 모두 공개돼요. 들어온 입찰은 되돌릴 수 없어요.');
+  const nt=String(note||note===0?note:'').trim();
+  return '<ul class="sum">'+L.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul>'+(nt?'<p class="rules" style="margin-top:12px">'+E(nt)+'</p>':'');}
 function drawRules(){
   $('[data-p="rules"]').innerHTML='<div class="card"><h2>방식 요약</h2><ul class="sum">'+LG.summary(D).map(s=>'<li>'+E(s)+'</li>').join('')+'</ul></div>'+
-    (D.rules?'<div class="card"><h2>규칙</h2><p class="rules">'+E(D.rules)+'</p></div>':'<div class="emp">운영진이 아직 세부 규칙을 적지 않았어요.</div>');}
+    (D.rules?'<div class="card"><h2>규칙</h2><p class="rules">'+E(D.rules)+'</p></div>':'<div class="emp">운영진이 아직 세부 규칙을 적지 않았어요.</div>')+
+    (D.aur?'<div class="card" id="caprules"><h2>팀장 규칙 (경매)</h2>'+capRules(D.aur,D.aur.note)+'</div>':'');}
 
 /* ---------- 일정: 월간 달력 + .ics ---------- */
 function evs(){return R.M.filter(m=>real(m)&&m.at).sort((a,b)=>a.at-b.at);}
