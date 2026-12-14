@@ -41,4 +41,5 @@ Firebase 무료(Spark) 한도 안: 하루 읽기 5만·쓰기 2만. 관리자 �
 - 경매 팀장 입찰: 공개 사이트 [경매] 탭에서 팀장이 PIN 으로 `[리그 경매] …\n#A1:<base64 {lg,t,pin,k(매물 번호),p}>` 를 inbox 에 넣음 → 주인 화면이 inbox 를 실시간 구독해 처리(PIN·매물 번호·최대가 확인), 자동 진행이면 마감 시각에 낙찰/유찰. 실시간 경매판은 `pub/lgauc`(PIN 없음).
 - 공개 후원: `[리그 후원] …\n#D1:<base64 JSON {lg,n,c,b,at}>` → 운영진 리그전 탭 "후원"에서 승인하면 후원 목록으로(`L.sp[].st` 'q'→'ok', 거절·삭제는 `L.sprm` 에 남겨 다시 안 들어옴).
 - 공개 신청: `[리그 신청] …\n#L1:<base64 JSON {lg,n,g,t,r1,r2,memo,dy,hr,at}>` (dy 가능 요일 0=일…6=토, hr 가능 시작 시각 18~23, 비면 상관없음` 를 inbox 에 넣음 → `gfPull()` 이 `lgForm()` 을 불러 참가자로 넣음(같은 라이엇 ID는 한 명, 운영진이 뺀 신청은 다시 안 들어옴).
+- 스크립트를 고치면 `index.html`·`league/index.html` 의 `?v=` 값을 바꿀 것(GitHub Pages 가 JS 를 10분쯤 캐시해서, 안 바꾸면 예전 화면이 보일 수 있음).
 - 테스트: `node tests/engine.test.js` (대진·순위), `node tests/league.e2e.js` (Playwright + 가짜 Firebase `tests/fake-firebase.js`).

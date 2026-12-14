@@ -476,7 +476,8 @@ function vTeam(){const A=assigned(),free=L.ps.filter(p=>!A.has(p.n)).map(p=>p.n)
         '<div class="lg-row">'+L.teams.map((t,i)=>'<label class="f">'+E(t.name)+capOpt(i)+'</label>').join('')+'</div>'+
         '<div class="lg-row" style="margin-top:10px"><label class="f">팀 예산(점)'+num('bud',a.bud)+'</label><label class="f">최소 입찰가'+num('min',a.min,80)+'</label><label class="f">올림 단위'+num('inc',a.inc,80)+'</label><label class="f">팀 인원(팀장 포함)'+num('size',a.size,80).replace('step="10"','step="1"')+'</label>'+
         '<label class="f">올리는 순서<select data-lgau="ord"><option value="score"'+(a.ord==='score'?' selected':'')+'>점수 높은 순</option><option value="rand"'+(a.ord==='rand'?' selected':'')+'>무작위</option><option value="sg"'+(a.ord==='sg'?' selected':'')+'>신청 순</option></select></label></div>'+
-        capRuleBox()+'<div class="lg-row" style="margin-top:10px"><button type="button" data-lgact="capsauto">점수 높은 순으로 팀장 채우기</button><button type="button" class="go" data-lgact="austart">경매 시작 (팀을 비우고 시작)</button></div>';}
+        capRuleBox()+'<div class="lg-row" style="margin-top:10px"><button type="button" data-lgact="capsauto">점수 높은 순으로 팀장 채우기</button><button type="button" class="go" data-lgact="austart">'+(L.au&&(L.au.log||[]).length?'경매 다시 시작':'경매 시작')+' (팀을 비우고 시작)</button></div>'+
+        (L.teams.some(t=>t.m.length)?'<div style="margin-top:14px"><b style="font-size:13px">라인 배치표 (지금 팀)</b>'+laneTbl('')+'</div>':'');}
     else{const A=L.au,n=A.q[0],s=n?stat(n):null,bt=A.bid&&L.teams.find(t=>t.id===A.bid.t);
       h+='<div class="lg-row" style="margin:8px 0;font-size:13px;align-items:center"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-lgauauto'+(A.auto?' checked':'')+' style="width:auto"> 자동 진행</label>'+
         '<label class="f" style="flex-direction:row;align-items:center;gap:4px">입찰 뒤 <input type="number" data-lgaut="tb" value="'+A.tb+'" min="5" max="120" style="width:64px">초 안에 더 없으면 낙찰</label>'+
