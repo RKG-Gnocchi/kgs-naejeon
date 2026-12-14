@@ -864,6 +864,14 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 </div>
 <div class="box scroll"><table class="in p norid" id="pt"></table></div>
 </div>
+<div class="box" id="nmbox" hidden style="margin-top:16px;padding:14px 16px">
+<h3 style="margin:0 0 4px">이름 합치기 <small class="sc">같은 사람이 이름 여러 개로 나뉘었을 때</small></h3>
+<p class="sub" style="margin:0 0 10px">옛 이름으로 남은 경기 기록·토토 베팅·스티커·대표 칭호·직접 준 칭호·댓글·이전 전적·신청·방을 모두 새 이름으로 바꿔요. 내전 점수·칭호·토토 포인트는 바뀐 기록으로 다시 계산돼요. 되돌리기 어려우니 미리 보기로 확인한 뒤 합쳐 주세요.</p>
+<div class="bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label class="opt">옛 이름 <input id="nmold" list="nmolddl" maxlength="30" placeholder="예: 쇼메" style="width:150px"></label><datalist id="nmolddl"></datalist>
+<span>→</span><label class="opt">남길 이름 <select id="nmnew"></select></label>
+<button type="button" id="nmprev">미리 보기</button><button type="button" class="go" id="nmgo" disabled>합치기</button></div>
+<div id="nmout" class="sc" style="margin-top:8px"></div>
+</div>
 </section>
 <section class="tp" data-tab="records" role="tabpanel">
 <h2>내전 기록</h2>
@@ -1515,7 +1523,7 @@ function poolView(){if(!PSORT.k)return pool;const a=pool.slice(),sv=PSORT.k==='c
   else a.sort((x,y)=>{const u=sv(x),v=sv(y);if(u===null&&v===null)return String(x.n||'').localeCompare(String(y.n||''),'ko');if(u===null)return 1;if(v===null)return -1;return PSORT.d*(v-u)||String(x.n||'').localeCompare(String(y.n||''),'ko');});
   return a;}
 const psTh=(k,t)=>{const on=PSORT.k===k,ar=on?(k==='n'?(PSORT.d>0?' ▲':' ▼'):(PSORT.d>0?' ▼':' ▲')):'';return `<button class="sm srt${on?' on':''}" data-ps="${k}" title="누를 때마다 ${k==='n'?'가나다순 → 역순':'높은 순 → 낮은 순'} → 등록순">${t}${ar}</button>`;};
-function drawPool(){
+function drawPool(){try{nmDraw();}catch(_){}
   const el=document.getElementById('pt');
   if(el.contains(document.activeElement)){pend=true;return;}
   pend=false;
@@ -2528,6 +2536,42 @@ function drawPGrid(){const el=document.getElementById('pgrid');if(!el)return;
         '<span class="rec2 r">'+(x.w+x.l?x.w+'승 '+x.l+'패 · '+Math.round(x.w/(x.w+x.l)*100)+'%':'기록 없음')+'</span></button>'+ex;}).join('')
     :'<div class="empty">조건에 맞는 참가자가 없어요.</div>';
   if(vis.length)el.insertAdjacentHTML('afterbegin','<div class="prh" aria-hidden="true"><span>이름 · 티어</span><span>라인 · 챔프폭</span><span>주 라인 점수</span><span class="r">내전 점수</span><span class="r">전적</span></div>');if(PV==='viz')drawPViz();}
+/* ---------- 이름 합치기(주인만): 옛 이름이 남은 모든 기록을 새 이름으로. 값이 정확히 옛 이름인 글자와 키만 바꿈 ---------- */
+function nmMerge(x,y){if(Array.isArray(x)&&Array.isArray(y))return x.concat(y);if(typeof x==='number'&&typeof y==='number')return x>1e12||y>1e12?Math.max(x,y):x+y;
+  if(x&&y&&typeof x==='object'&&typeof y==='object'){const o=Object.assign({},x);Object.keys(y).forEach(k=>{o[k]=k in o?nmMerge(o[k],y[k]):y[k];});return o;}return x;}
+function nmRen(v,a,b){if(typeof v==='string')return v.trim()===a?b:v;if(Array.isArray(v))return v.map(x=>nmRen(x,a,b));
+  if(v&&typeof v==='object'){const o={};Object.keys(v).forEach(k=>{const nk=k.trim()===a?b:k,nv=nmRen(v[k],a,b);o[nk]=nk in o?nmMerge(o[nk],nv):nv;});return o;}return v;}
+const nmHas=(v,a)=>JSON.stringify(nmRen(v,a,'\u0000'))!==JSON.stringify(v);
+/* 바꿀 문서 목록: [이름표, 경로, 쓸 내용(update 또는 set), 방식] */
+function nmPlan(a,b){const L=[],docFields=(col,o,skip)=>{const up={};Object.keys(o).forEach(k=>{if(skip.includes(k))return;const nv=nmRen(o[k],a,b);if(JSON.stringify(nv)!==JSON.stringify(o[k]))up[k]=nv;});return up;};
+  (games||[]).concat(ARAMG||[],EXTG||[]).forEach(g=>{const up=docFields('games',g,['id']);if(Object.keys(up).length)L.push(['경기 기록','games/'+g.id,up,'u']);});
+  (SGL||[]).forEach(x=>{const up=docFields('signup',x,['uid']);if(Object.keys(up).length)L.push(['신청','signup/'+x.uid,up,'u']);});
+  (rooms||[]).forEach(r=>{const up=docFields('rooms',r,['id','ls','cand']);if(Object.keys(up).length)L.push(['내전 방','rooms/'+r.id,up,'u']);});
+  const M=[['토토 베팅','meta/toto',{b:TOTOB}],['토토 스티커','meta/totostk',{k:TOTOSK}],['이전 전적','meta/base',{m:base}],['대표 칭호','meta/rep',{m:REP,at:REPAT}],['직접 준 칭호','meta/ttc',{m:TTCM}],['댓글','meta/pcm',{m:PCM}],['칼바람 기록','meta/kal',{m:KAL}],['방 보관','meta/rarc',{m:RARC}]];
+  M.forEach(([lb,path,o])=>{if(nmHas(o,a))L.push([lb,path,nmRen(o,a,b),'s']);});
+  return L;}
+function nmDraw(){const box=document.getElementById('nmbox');if(!box)return;box.hidden=!(DB&&OWNER&&!SNAPMODE);if(box.hidden)return;
+  const sel=document.getElementById('nmnew'),cur=sel.value,P=(pool||[]).map(p=>String(p.n||'').trim()).filter(Boolean).sort((x,y)=>x.localeCompare(y,'ko'));
+  sel.innerHTML=P.map(n=>'<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('');
+  /* 옛 이름 후보: 기록에는 있는데 명단에는 없는 이름 */
+  const inP=new Set(P),cand=new Set();(games||[]).concat(ARAMG||[],EXTG||[]).forEach(g=>(g.w||[]).concat(g.l||[]).forEach(n=>{n=String(n||'').trim();if(n&&!inP.has(n))cand.add(n);}));
+  Object.values(TOTOB||{}).forEach(x=>{const n=String(x&&x.n||'').trim();if(n&&!inP.has(n))cand.add(n);});
+  document.getElementById('nmolddl').innerHTML=[...cand].sort((x,y)=>x.localeCompare(y,'ko')).map(n=>'<option value="'+esc(n)+'">').join('');}
+let NMP=null;
+document.addEventListener('click',async e=>{const t=e.target;if(!t||!t.id||!/^nm(prev|go)$/.test(t.id)||!(DB&&OWNER))return;
+  const out=document.getElementById('nmout'),a=String(document.getElementById('nmold').value||'').trim(),b=String(document.getElementById('nmnew').value||'').trim(),go=document.getElementById('nmgo');
+  if(t.id==='nmprev'){NMP=null;go.disabled=true;
+    if(!a||!b){out.textContent='옛 이름과 남길 이름을 골라 주세요.';return;}if(a===b){out.textContent='두 이름이 같아요.';return;}
+    const L=nmPlan(a,b),cnt={};L.forEach(x=>{cnt[x[0]]=(cnt[x[0]]||0)+1;});const inPool=(pool||[]).some(p=>String(p.n||'').trim()===a);
+    out.innerHTML=L.length?'<b>“'+esc(a)+'” → “'+esc(b)+'”</b>로 바꿀 곳: '+Object.entries(cnt).map(([k,v])=>esc(k)+' '+v+'건').join(' · ')+(inPool?'<br><span style="color:#b8323f">기사단원 명단에 “'+esc(a)+'”도 따로 있어요. 합친 뒤 그 카드를 지워 주세요.</span>':''):'“'+esc(a)+'” 이름이 남은 기록이 없어요.';
+    if(L.length){NMP={a,b,L};go.disabled=false;}return;}
+  if(!NMP||NMP.a!==a||NMP.b!==b){out.textContent='먼저 미리 보기를 눌러 주세요.';go.disabled=true;return;}
+  if(!confirm('“'+a+'” 이름으로 남은 기록 '+NMP.L.length+'곳을 “'+b+'”(으)로 바꿀까요? 되돌리기 어려워요.'))return;
+  go.disabled=true;let ok=0,bad=[];
+  for(const [lb,path,o,how] of NMP.L){try{await (how==='u'?DB.doc(path).update(o):DB.doc(path).set(o));ok++;out.textContent='바꾸는 중… '+ok+'/'+NMP.L.length;}catch(err){bad.push(lb+'('+path+')');}}
+  TOTOC=null;TTC=null;NMP=null;
+  out.innerHTML=bad.length?'<span style="color:#b8323f">'+ok+'곳은 바꿨지만 '+bad.length+'곳은 못 바꿨어요: '+esc(bad.join(', '))+'. 다시 미리 보기 → 합치기를 눌러 주세요.</span>':'“'+esc(a)+'” 기록 '+ok+'곳을 “'+esc(b)+'”(으)로 합쳤어요. 공개 화면에는 몇 초 안에 반영돼요.';
+  try{sync();drawPool();nmDraw();}catch(_){}schedulePub(1500);});
 /* ---------- 칭호: 경기 기록·참가자 풀·건의·신청으로 자동 판정. 등급은 색으로만(일반 회색·희귀 초록·영웅 파랑·전설 노랑) ---------- */
 var TTD=[['첫 발걸음',0,'내전 1판 참여'],['기사단 단골',0,'내전 10판 참여'],['기사단의 기둥',1,'내전 30판 참여'],['내전 악귀',1,'(매달 말 집계) 한 달 동안 열린 내전 날(3일 이상)의 80% 이상 참여'],['선빵필승',1,'가장 먼저 내전을 신청한 횟수 5회 이상'],
  ['승리의 맛',0,'첫 승리 (최종 승패 기준)'],['3연승 질주',1,'3연승 (3판2선은 최종 승리 기준)'],['무패 행진',2,'5연승 (3판2선은 최종 승리 기준)'],['승률 깡패',2,'10판 이상, 승률 65% 이상 (최종 승패 기준)'],['역전의 명수',1,'3판2선에서 첫 판을 지고 최종 승리'],['불굴',0,'3연패 뒤 바로 승리'],
