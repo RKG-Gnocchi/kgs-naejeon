@@ -421,6 +421,11 @@ function vSet(){const o=LG.opts(L),f=o.fmt,n=L.teams.length,B=[[1,'단판'],[3,'
     '<div class="lg-row" style="margin-top:12px"><button type="button" data-lgact="newlg">새 리그 시작…</button><span style="font-size:12.5px;color:var(--muted)">지금 리그는 league/arc-'+E(L.id)+' 로 보관하고 빈 리그를 엽니다.</span></div></div>';}
 function lnTxt(p){return [p.r1,p.r2].filter(Boolean).join('·');}
 let AVED='',CHED='';
+/* 리그 참가자 주·부 라인: 표에서 바로 고침(이번 리그에만 적용, 기사단원 정보는 그대로) */
+function lnCell(p){const pf=prefOf(p.n).all,r1=p.r1||pf[0]||'',r2=String(p.r2!=null&&(p.r1||p.r2)?p.r2:pf.slice(1).join('|')).split('|')[0]||'',
+    o=(v,none)=>(none?'<option value="">'+none+'</option>':'')+LANES.map(x=>'<option'+(x===v?' selected':'')+'>'+x+'</option>').join('');
+  return '<span style="display:flex;gap:4px;white-space:nowrap"><select data-lglr1="'+E(p.n)+'" title="주 라인" style="width:auto;padding:3px 4px;font-size:12.5px">'+(r1?'':'<option value="">주 라인</option>')+o(r1)+'</select>'+
+    '<select data-lglr2="'+E(p.n)+'" title="부 라인" style="width:auto;padding:3px 4px;font-size:12.5px"'+(r1==='전라인'?' disabled':'')+'>'+o(r2,'부 없음')+'</select></span>';}
 const CWS=['일반','장인/2챔','준원챔(-10)','준원챔(-15)','완전 원챔'];
 function chCell(p){const mc=mainChamps(p.n).map(x=>x[0]),w=widthOf(p.n);
   if(CHED!==p.n)return '<span style="font-size:12.5px">'+(w?'<b>'+E(w)+'</b>'+(p.cw?'':' <small style="color:var(--muted)">(풀)</small>')+'<br>':'')+(mc.length?E(mc.join(', ')):'<span style="color:var(--muted)">미입력</span>')+'</span> <button type="button" class="sm" data-lgched="'+E(p.n)+'">수정</button>';
@@ -467,7 +472,7 @@ function apHtml(){const o=Object.assign({},APD,AP&&AP.o||{});if(!o.n)o.n=Math.ma
   return h;}
 function vPs(){const A=assigned(),names=new Set(L.ps.map(p=>p.n));const pl=G().pool.map(p=>String(p.n||'').trim()).filter(n=>n&&!names.has(n)).sort((a,b)=>a.localeCompare(b,'ko'));
   const rows=L.ps.slice().sort((a,b)=>(+a.at||0)-(+b.at||0)).map((p,i)=>{const s=stat(p.n),t=L.teams.find(x=>x.id===A.get(p.n));
-    return '<tr><td class="n">'+(i+1)+'</td><td><b>'+E(p.n)+'</b>'+(p.src==='sg'?'<span class="lg-tag">신청</span>':p.src==='pool'?'<span class="lg-tag p">풀</span>':'<span class="lg-tag c">직접</span>')+(s.inPool?'':'<span class="lg-tag c" title="참가자 풀에 없는 이름이라 내전 기록을 못 찾아요">풀에 없음</span>')+'</td><td>'+E(p.g||'')+'</td><td>'+E(lnTxt(p)||s.r.replace(/\|/g,'·'))+'</td><td>'+E(s.t||'')+'</td><td class="n">'+s.g+'판 '+(s.g?Math.round(s.w/s.g*100)+'%':'')+'</td><td class="n">'+(s.cs!=null?s.cs:'-')+'</td><td>'+chCell(p)+'</td><td>'+avCell(p)+'</td><td>'+E(p.memo||'')+'</td><td>'+(t?E(t.name):'')+'</td><td><button type="button" class="sm" data-lgdel="'+E(p.n)+'">빼기</button></td></tr>';}).join('');
+    return '<tr><td class="n">'+(i+1)+'</td><td><b>'+E(p.n)+'</b>'+(p.src==='sg'?'<span class="lg-tag">신청</span>':p.src==='pool'?'<span class="lg-tag p">풀</span>':'<span class="lg-tag c">직접</span>')+(s.inPool?'':'<span class="lg-tag c" title="참가자 풀에 없는 이름이라 내전 기록을 못 찾아요">풀에 없음</span>')+'</td><td>'+E(p.g||'')+'</td><td>'+lnCell(p)+'</td><td>'+E(s.t||'')+'</td><td class="n">'+s.g+'판 '+(s.g?Math.round(s.w/s.g*100)+'%':'')+'</td><td class="n">'+(s.cs!=null?s.cs:'-')+'</td><td>'+chCell(p)+'</td><td>'+avCell(p)+'</td><td>'+E(p.memo||'')+'</td><td>'+(t?E(t.name):'')+'</td><td><button type="button" class="sm" data-lgdel="'+E(p.n)+'">빼기</button></td></tr>';}).join('');
   return '<div class="lg-card"><h3>참가자 풀에서 추가</h3><div class="lg-row"><input list="lgpl" id="lgpln" placeholder="이름 검색" style="min-width:200px"><datalist id="lgpl">'+pl.map(n=>'<option value="'+E(n)+'">').join('')+'</datalist><button type="button" class="go" data-lgact="addpool">추가</button>'+
     '<span style="font-size:12.5px;color:var(--muted)">쉼표로 여러 명을 한 번에 넣을 수 있어요.</span></div>'+
     apHtml()+'<h3 style="margin-top:14px">직접 추가 (풀에 없는 사람)</h3><div class="lg-row"><input id="lgan" placeholder="이름" maxlength="20" style="width:120px"><input id="lgag" placeholder="라이엇 ID (이름#태그)" maxlength="40" style="width:180px"><input id="lgat" placeholder="티어 (예: 다이아2)" maxlength="20" style="width:130px">'+
@@ -583,6 +588,10 @@ function bind(){const root=$('lgroot');
     if(d.lgau){change(()=>{L.au=Object.assign(auO(),L.au&&L.au.on?L.au:{});const k=d.lgau;L.au[k]=k==='ord'?t.value:Math.max(0,Math.floor(+t.value||0));if(k==='size')L.au.size=Math.max(2,Math.min(10,L.au.size));},false);return;}
     if(d.lgapc&&AP){if(t.checked)AP.on.add(d.lgapc);else AP.on.delete(d.lgapc);draw(true);return;}
     if(d.lgapall!==undefined&&AP){AP.on=new Set(t.checked?AP.list.map(x=>x.n):[]);draw(true);return;}
+    if(d.lglr1||d.lglr2){const n=d.lglr1||d.lglr2,v=t.value;change(()=>{const p=L.ps.find(x=>x.n===n);if(!p)return;
+      if(!p.r1&&!p.r2){const pf=prefOf(n).all;p.r1=pf[0]||'';p.r2=pf.slice(1).join('|');}
+      if(d.lglr1){p.r1=v;const r2=String(p.r2||'').split('|').filter(x=>x&&x!==v);p.r2=v==='전라인'?'':r2.join('|');}else{p.r2=v&&v!==p.r1?v:'';}});
+      say(n+' 님 라인을 '+(()=>{const p=L.ps.find(x=>x.n===n)||{};return (p.r1||'-')+(p.r2?' / 부 '+p.r2.replace(/\|/g,'·'):'');})()+'(으)로 바꿨어요.');return;}
     if(d.lgcap!==undefined){change(()=>{L.dr.caps[+d.lgcap]=t.value;},false);return;}
     if(d.lgsch){change(()=>{const ms=fromIn(t.value);if(ms)L.sch[d.lgsch]=ms;else delete L.sch[d.lgsch];},false);return;}
     if(d.lgcm){change(()=>{const v=t.value.slice(0,1000);if(v.trim())L.cm[d.lgcm]=v;else delete L.cm[d.lgcm];},false);return;}

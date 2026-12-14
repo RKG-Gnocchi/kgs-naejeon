@@ -51,6 +51,9 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   // 직접 추가
   await P.fill('#lgan','외부인');await P.fill('#lgag','외부인#KR9');await P.fill('#lgat','골드2');await P.selectOption('#lgar1','미드');await P.click('[data-lgact="addman"]');await P.waitForTimeout(500);
   L=await lg();assert.equal(L.ps.length,21);await P.click('[data-lgdel="외부인"]');await P.waitForTimeout(500);L=await lg();assert.equal(L.ps.length,20);t('직접 추가·빼기');
+  {const g0=(await lg()).ps.find(p=>p.n==='다온');await P.selectOption('[data-lglr1="다온"]','정글');await P.waitForTimeout(600);let g=(await lg()).ps.find(p=>p.n==='다온');assert.equal(g.r1,'정글');
+   await P.selectOption('[data-lglr2="다온"]','서폿');await P.waitForTimeout(600);g=(await lg()).ps.find(p=>p.n==='다온');assert.deepEqual([g.r1,g.r2],['정글','서폿']);
+   await P.selectOption('[data-lglr1="다온"]',g0.r1);await P.selectOption('[data-lglr2="다온"]',g0.r2.split('|')[0]);await P.waitForTimeout(600);g=(await lg()).ps.find(p=>p.n==='다온');assert.equal(g.r1,g0.r1);t('참가자 주·부 라인 고치기');}
   // 공개 신청(#L1) 접수: lgForm
   const code=await P.evaluate(id=>{const o={v:1,lg:id,n:'신청자',g:'신청자#KR1',t:'플래티넘1',r1:'서폿',r2:'원딜',memo:'주말만',ch:'리신 20판, 바이',dy:[6,0,9],hr:[21,22],at:Date.now()};return '#L1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');},L.id);
   await P.evaluate(c=>window.lgForm([['2026. 12. 11 오후 9:00:00','[리그 신청]\n'+c]]),code);await P.waitForTimeout(500);
