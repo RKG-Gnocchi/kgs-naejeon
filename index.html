@@ -658,6 +658,8 @@ a.hx-go,a.hx-link{display:inline-flex;align-items:center;justify-content:center;
 a.hx-go:focus-visible{outline:2px solid #16191e;outline-offset:2px}
 .hx-alt{margin-top:12px;font-size:13px;color:#5b616b}.hx-alt summary{cursor:pointer}.hx-alt textarea{margin-top:8px;min-height:90px}
 .gfst{font-size:13px;color:var(--muted);margin:0;flex:1 1 240px}.cand.ar .chips .chip:not(:first-child){display:none}.rm.rme{display:flex;gap:8px;align-items:center}.rm .rmi{flex:1;min-width:0;font:inherit;font-size:15px;font-weight:700;padding:6px 10px}.rm [data-rn]{margin-left:auto}.mapnote{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--card);padding:12px 16px;margin:4px 0 10px}.mapnote.ar{border-left-color:#7a4fd0;background:color-mix(in oklab,#7a4fd0 6%,var(--card))}
+.v35pl{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7}.v35d{font-size:12.5px;color:var(--muted)}.v35d b{color:var(--text)}
+.filebtn[hidden]{display:none!important}
 .mapnote.ev{border-left-color:#d9822b;background:color-mix(in oklab,#d9822b 6%,var(--card))}
 .mapnote.ex{border-left-color:#1f9d6b;background:color-mix(in oklab,#1f9d6b 6%,var(--card))}.mapnote b{display:block;font-size:15px;margin-bottom:4px}.mapnote ul{margin:0;padding-left:18px;font-size:13px;line-height:1.8;color:var(--muted)}.mapnote em{font-style:normal;font-weight:700;color:var(--text)}.mapnote.ar em{color:#5b3fb8}.sgg+.sgg{border-top:1px solid var(--line)}.sggh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:color-mix(in oklab,var(--accent) 6%,transparent);border-bottom:1px solid var(--line)}.sggh b{font-size:14px}.sggn{font-size:12px;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted)}.sgg.ar .sggh{background:color-mix(in oklab,#7a4fd0 8%,transparent)}
 .sgg.ex .sggh{background:color-mix(in oklab,#1f9d6b 9%,transparent)}.sgge{padding:14px;color:var(--muted);font-size:13px}.sgrec{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 8px}
@@ -1954,7 +1956,7 @@ document.getElementById('ilist').addEventListener('click',e=>{const b=e.target.c
 const PH='__SN'+'AP__',PS='__SR'+'C__';
 const SKEL='<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const setSnap=S=>(S&&S.team)?{b:S.b||0,r:S.r||0,h:(S.hist||[]).map(x=>x.bw?1:0),c:(S.hist||[]).map(x=>x.c&&(x.c.b||[]).concat(x.c.r||[]).some(Boolean)?{b:x.c.b,r:x.c.r}:null)}:null;
-const snapRooms=()=>rooms.filter(r=>r.pick).map(r=>{const o={id:r.id,n:r.n||'',t:r.t,mode:r.mode||1,pick:r.pick};if(r.map==='aram'||r.map==='ext'||evKind(r.map))o.map=r.map;if(evKind(r.map)&&r.evd&&r.evd.pa===evPa(r))o.evd=r.evd;if(r.map==='ev35'){o.pen=Array.isArray(r.pen)?r.pen:V35DEF;if(r.penx)o.penx=r.penx;o.xr=(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)).map(g=>(g.w||[]).length===3?1:0);}if(r.map==='ext'){if(r.op)o.op=r.op;o.xr=exGames(r).map(g=>(g.w||[]).length?1:0);}if(r.nb)o.nb=1;if(rmEnded(r))o.end=1;if(isSer(r.mode||1)){const ss=setSnap(r.set);if(ss)o.s=ss;}return o;}).sort((a,b)=>b.t-a.t);
+const snapRooms=()=>rooms.filter(r=>r.pick).map(r=>{const o={id:r.id,n:r.n||'',t:r.t,mode:r.mode||1,pick:r.pick};if(r.map==='aram'||r.map==='ext'||evKind(r.map))o.map=r.map;if(evKind(r.map)&&r.evd&&r.evd.pa===evPa(r))o.evd=r.evd;if(r.map==='ev35'){if(r.p35)o.p35=r.p35;o.xr=(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)).map(g=>(g.w||[]).length===3?1:0);}if(r.map==='ext'){if(r.op)o.op=r.op;o.xr=exGames(r).map(g=>(g.w||[]).length?1:0);}if(r.nb)o.nb=1;if(rmEnded(r))o.end=1;if(isSer(r.mode||1)){const ss=setSnap(r.set);if(ss)o.s=ss;}return o;}).sort((a,b)=>b.t-a.t);
 const snapKey=(a,ic,su,sl,rv)=>JSON.stringify([(a||[]).map(r=>[r.t,r.pick||null,r.s||null].concat(r.nb?[1]:[])),ic||{},su||null,sl||[]].concat(rv?[rv]:[]));
 const snapRv=rs=>{const rv=rvSnap(rs),rb=rbSnap(),tm=tmSnap(rs),tb=tbSnap(),en=enSnap(rs),eb=ebSnap();return Object.keys(rv).length||rb||Object.keys(tm).length||tb||Object.keys(en).length||eb?{rv,rb,tm,tb,en,eb}:null;};
 /* 공개 화면에 보여 줄 현재 모집 신청자: 이름·라인·티어만 (라이엇 ID·메모는 빼고) */
@@ -3948,65 +3950,82 @@ function evBox(){const el=document.getElementById('evbox');if(!el)return;const m
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-evroll],[data-evone],[data-evfac]');if(!b||!(RM&&RM.pick&&DB&&CAN))return;
   if(b.dataset.evroll!==undefined)evSave(evRoll(RM));else if(b.dataset.evone!==undefined)evSave(evRoll(RM,b.dataset.evone));else evSave(evFac(RM));});
 /* ---------- 이벤트: 3대5 내전(고티어 3명 vs 저티어 5명). 후보 8명 → 티어 높은 3명 / 나머지 5명, 라인은 점수 합이 크게 자동 배치 후 바꿀 수 있음
-   고티어 페널티는 운영진이 체크(기본: 점멸 금지·와드 금지) + 직접 적기. 결과는 이벤트 전적(map:'evt', ev:'35') ---------- */
-const V35PEN=[['flash','점멸 금지','소환사 주문에 점멸을 들 수 없어요'],['ward','와드 금지','장신구·제어 와드·와드 아이템 모두 설치 금지(렌즈는 가능)'],['pick','챔피언 지정','고티어 챔피언을 저티어 팀이 골라 줘요'],['recall','귀환 금지','죽었을 때만 상점 이용'],['boots','신발 금지','신발 아이템을 살 수 없어요'],['ping','핑·채팅 금지','고티어끼리 핑·채팅·음성 없이']];
-const V35DEF=['flash','ward'];
+   고티어 페널티(랜덤): 처음 1개 → 고티어가 이기면 남은 것 중 1개 랜덤 추가 → 고티어가 지면 1개로 줄이고 고티어가 원하는 걸로 고름
+   랜덤 챔피언·랜덤 스펠·스킬 봉인은 판마다 사람별로 새로 뽑음. 결과는 이벤트 전적(map:'evt', ev:'35') ---------- */
+const V35PEN=[['champ','랜덤 챔피언','사람마다 자기 라인 주 챔피언 중 하나로'],['spell','랜덤 스펠','소환사 주문 2개를 랜덤으로(정글은 강타 + 1개)'],['hp','체력바 없애기','게임 설정에서 체력바를 끄고 해요'],['key','스킬 봉인','Q·W·E·R 중 하나를 쓰지 않아요(사람마다 랜덤)'],['voice','디코 합치기','고티어도 저티어 팀 음성 채널에 같이 들어가요']];
+const V35SP=['점멸','순간이동','점화','탈진','회복','방어막','정화','유체화'];
 let V35=null;   /* 편집 중: {P, h:[라인→P 인덱스|-1], l:[라인→P 인덱스]} */
 const is35=()=>!!(RM&&RM.map==='ev35');
-const v35Hi=t=>/마스터|그마|그랜드|챌/.test(String(t||'')),v35Lo=t=>/실버|브론즈|아이언/.test(String(t||''))||!String(t||'').trim();
-function v35Best(P,idx,k){/* idx 사람들을 서로 다른 라인 k개에(k=3이면 5라인 중 3개) 점수 합이 크게 */let best=null,bs=-1e9;const lane=[-1,-1,-1,-1,-1];
-  const go=(i)=>{if(i===idx.length){const s=lane.reduce((a,p,L)=>a+(p>=0?(+P[p].S[L]||0):0),0);if(s>bs){bs=s;best=lane.slice();}return;}
-    for(let L=0;L<5;L++){if(lane[L]>=0)continue;const p=idx[i];if(P[p].al&&!P[p].al[L]&&idx.length===5)continue;lane[L]=p;go(i+1);lane[L]=-1;}};
-  go(0);if(!best){const f=(i)=>{if(i===idx.length){const s=lane.reduce((a,p,L)=>a+(p>=0?(+P[p].S[L]||0):0),0);if(s>bs){bs=s;best=lane.slice();}return;}for(let L=0;L<5;L++){if(lane[L]>=0)continue;lane[L]=idx[i];f(i+1);lane[L]=-1;}};f(0);}
-  return best;}
-function v35Build(){const {P,errs}=exP(),out=document.getElementById('out');
-  if(errs.length){out.innerHTML=errs.map(e=>'<div class="err">'+esc(e)+'</div>').join('');return;}
+const v35Hi=t=>/마스터|그마|그랜드|챌/.test(String(t||''));
+const v35Nm=k=>(V35PEN.find(x=>x[0]===k)||[0,k])[1];
+function v35Best(P,idx){let best=null,bs=-1e9;const lane=[-1,-1,-1,-1,-1];
+  const run=strict=>{const go=i=>{if(i===idx.length){const s=lane.reduce((a,p,L)=>a+(p>=0?(+P[p].S[L]||0):0),0);if(s>bs){bs=s;best=lane.slice();}return;}
+    for(let L=0;L<5;L++){if(lane[L]>=0)continue;const p=idx[i];if(strict&&P[p].al&&!P[p].al[L])continue;lane[L]=p;go(i+1);lane[L]=-1;}};go(0);};
+  run(true);if(!best)run(false);return best;}
+function v35Build(){const {P,errs}=exP();
+  if(errs.length){document.getElementById('out').innerHTML=errs.map(e=>'<div class="err">'+esc(e)+'</div>').join('');return;}
   if(P.length!==8){v35Draw({t:'3대5는 후보가 딱 8명이어야 해요(고티어 3 + 저티어 5). 지금 '+P.length+'명이에요.',bad:1});return;}
   const tier=i=>{const p=pd(P[i].name)||{};return p.t||'';},sc=i=>P[i].S.reduce((a,b)=>a+b,0);
-  /* 마스터 이상을 먼저, 그다음 점수 높은 순으로 3명 */
   const ord=P.map((_,i)=>i).sort((a,b)=>(v35Hi(tier(b))-v35Hi(tier(a)))||sc(b)-sc(a)),H=ord.slice(0,3),Lw=ord.slice(3);
-  V35={P,h:v35Best(P,H,3),l:v35Best(P,Lw,5)};v35Draw();}
-function v35Pen(){return Array.isArray(RM&&RM.pen)?RM.pen:V35DEF;}
-function v35Draw(msg){const out=document.getElementById('out');if(!out||!is35())return;const KO5=['탑','정글','미드','원딜','서폿'],pk=RM.pick&&RM.pick.v35?RM.pick:null,pen=v35Pen();
-  let h='<div class="mapnote ev"><b>이벤트 내전 · 3대5</b><ul><li>위 표에 8명을 넣고 <em>3대5 팀 짜기</em>를 누르면 티어 높은 3명(마스터 이상 우선)이 고티어 팀, 나머지 5명이 저티어 팀이 돼요</li><li>라인은 자동으로 놓고, 칸마다 바꿀 수 있어요 · 고티어 페널티를 고른 뒤 확정해 주세요</li><li>결과는 <em>이벤트 전적</em>으로 따로 쌓여요 (내전 점수·칭호·토토에는 안 들어가요)</li></ul></div>';
-  h+='<div class="box" style="padding:12px 14px;margin-bottom:10px"><b>고티어 페널티</b> <span class="sc">공개 화면에 같이 나가요</span><div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px">'+V35PEN.map(([k,t,d])=>'<label class="opt" title="'+esc(d)+'"><input type="checkbox" data-v35pen="'+k+'"'+(pen.includes(k)?' checked':'')+(CAN?'':' disabled')+'> '+esc(t)+'</label>').join('')+'</div>'+
-    '<label class="opt" style="margin-top:8px;display:flex;gap:6px;align-items:center">그 밖에 <input id="v35px" maxlength="80" value="'+esc(RM.penx||'')+'" placeholder="예: 10분까지 정글 몹 금지" style="flex:1;min-width:0"'+(CAN?'':' disabled')+'></label></div>';
+  V35={P,h:v35Best(P,H),l:v35Best(P,Lw)};v35Draw();}
+/* 페널티 세부 뽑기: 고티어 3명(이름·라인) 기준 */
+function v35Detail(keys,pick){const H=[];(pick&&pick.L||[]).forEach((x,L)=>{if(x[0])H.push([x[0],L]);});const d={};
+  if(keys.includes('champ')){const used=new Set(),c={};H.forEach(([n,L])=>{const ch=evShuf(EVLN[L]||[]).find(x=>!used.has(x));c[n]=ch||'-';used.add(ch);});d.champ=c;}
+  if(keys.includes('spell')){const c={};H.forEach(([n,L])=>{const r=evShuf(V35SP);c[n]=L===1?['강타',r[0]]:[r[0],r[1]];});d.spell=c;}
+  if(keys.includes('key')){const c={};H.forEach(([n])=>{c[n]='QWER'[Math.floor(Math.random()*4)];});d.key=c;}
+  return d;}
+function v35Set(keys,why){if(!(RM&&DB&&CAN&&RM.pick&&RM.pick.v35))return;const p35={k:keys,d:v35Detail(keys,RM.pick),at:Date.now(),why:why||''};RM.p35=p35;DB.doc('rooms/'+RM.id).update({p35}).catch(()=>{});schedulePub(1500);}
+const v35Rand=(have)=>{const left=V35PEN.map(x=>x[0]).filter(k=>!have.includes(k));return left.length?evShuf(left)[0]:null;};
+function v35PenHtml(p35,pick){if(!p35||!p35.k||!p35.k.length)return '<div class="sc">아직 페널티가 없어요.</div>';const H=(pick&&pick.L||[]).map(x=>x[0]).filter(Boolean),d=p35.d||{};
+  return '<ol class="v35pl">'+p35.k.map(k=>{const row=V35PEN.find(x=>x[0]===k)||[k,k,''];let det='';
+    if(k==='champ'&&d.champ)det=H.map(n=>esc(n)+' <b>'+esc(d.champ[n]||'-')+'</b>').join(' · ');
+    else if(k==='spell'&&d.spell)det=H.map(n=>esc(n)+' <b>'+esc((d.spell[n]||[]).join('+'))+'</b>').join(' · ');
+    else if(k==='key'&&d.key)det=H.map(n=>esc(n)+' <b>'+esc(d.key[n]||'-')+' 봉인</b>').join(' · ');
+    return '<li><b>'+esc(row[1])+'</b> <span class="sc">'+esc(row[2])+'</span>'+(det?'<div class="v35d">'+det+'</div>':'')+'</li>';}).join('')+'</ol>';}
+function v35Draw(msg){const out=document.getElementById('out');if(!out||!is35())return;const KO5=['탑','정글','미드','원딜','서폿'],pk=RM.pick&&RM.pick.v35?RM.pick:null,p35=RM.p35&&RM.p35.k?RM.p35:null;
+  let h='<div class="mapnote ev"><b>이벤트 내전 · 3대5</b><ul><li>위 표에 8명을 넣고 <em>3대5 팀 짜기</em>를 누르면 티어 높은 3명(마스터 이상 우선)이 고티어 팀, 나머지 5명이 저티어 팀이 돼요</li><li>확정하면 고티어 페널티 1개가 랜덤으로 붙어요 · <em>고티어가 이기면</em> 남은 것 중 1개 랜덤 추가 · <em>고티어가 지면</em> 1개로 줄이고 고티어가 원하는 걸로 골라요</li><li>페널티: '+V35PEN.map(x=>x[1]).join(' · ')+' (랜덤 챔피언·스펠·봉인은 판마다 새로 뽑아요)</li><li>결과는 <em>이벤트 전적</em>으로 따로 쌓여요 (내전 점수·칭호·토토에는 안 들어가요)</li></ul></div>';
   if(V35){const P=V35.P,used=V35.h.concat(V35.l).filter(i=>i>=0),opt=(sel,side,L)=>'<select data-v35="'+side+'" data-l="'+L+'"><option value="-1">— 비움 —</option>'+P.map((p,j)=>'<option value="'+j+'"'+(j===sel?' selected':'')+'>'+esc(p.name)+' · '+esc((pd(p.name)||{}).t||'')+'</option>').join('')+'</select>';
     const sum=a=>r1(a.reduce((s,i,L)=>s+(i>=0?+P[i].S[L]||0:0),0)),bn=P.map((_,j)=>j).filter(j=>!used.includes(j));
     h+='<div class="box cand"><div class="ch">3대5 팀 <small>고티어 '+sum(V35.h)+' : 저티어 '+sum(V35.l)+'</small></div><div class="scroll"><table class="tm"><thead><tr><th>라인</th><th class="b">고티어 (3명)</th><th class="b">점수</th><th class="r">저티어 (5명)</th><th class="r">점수</th></tr></thead><tbody>'+
       KO5.map((k,L)=>'<tr><th>'+k+'</th><td class="b">'+opt(V35.h[L],'h',L)+'</td><td class="n b">'+(V35.h[L]>=0?P[V35.h[L]].S[L]:'-')+'</td><td class="r">'+opt(V35.l[L],'l',L)+'</td><td class="n r">'+(V35.l[L]>=0?P[V35.l[L]].S[L]:'-')+'</td></tr>').join('')+'</tbody></table></div>'+
       (bn.length?'<div class="sc" style="padding:6px 2px">빠진 사람: '+bn.map(j=>esc(P[j].name)).join(', ')+'</div>':'')+
       (CAN?'<div class="bar"><button class="go" data-v35ok>이 구성으로 확정</button></div>':'')+'</div>';}
-  if(pk){const G=(EVG||[]).filter(g=>g.room===RM.id&&(+g.t||0)>=(+RM.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)),H=pk.L.map(x=>x[0]).filter(Boolean),Lw=pk.L.map(x=>x[4]).filter(Boolean),hw=G.filter(g=>(g.w||[]).length===3).length;
+  if(pk){const G=(EVG||[]).filter(g=>g.room===RM.id&&(+g.t||0)>=(+RM.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)),hw=G.filter(g=>(g.w||[]).length===3).length,ks=p35?p35.k:[];
+    h+='<div class="box" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>고티어 페널티 '+ks.length+'개</b>'+(p35&&p35.why?'<span class="sc">'+esc(p35.why)+'</span>':'')+'</div>'+v35PenHtml(p35,pk)+
+      (CAN?'<div class="bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px">'+(ks.length?'<button type="button" class="sm" data-v35re>세부 다시 뽑기</button>':'<button type="button" class="sm go" data-v35first>페널티 뽑기</button>')+
+        (ks.length===1?'<label class="opt">고티어가 고른 페널티로 바꾸기 <select data-v35pick>'+V35PEN.map(x=>'<option value="'+x[0]+'"'+(x[0]===ks[0]?' selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select></label>':'')+'</div>':'')+'</div>';
     h+='<div class="box rec"><b>확정된 3대5</b><div style="margin:6px 0">고티어: '+pk.L.map((x,L)=>x[0]?'<span class="pill">'+KO5[L]+' '+esc(x[0])+'</span>':'').join(' ')+'</div><div>저티어: '+pk.L.map((x,L)=>'<span class="pill">'+KO5[L]+' '+esc(x[4])+'</span>').join(' ')+'</div>'+
       (CAN?'<div class="bar" style="margin-top:8px">경기 결과 기록 <button data-v35w="h">고티어 승</button><button data-v35w="l">저티어 승</button>'+(G.length?'<button class="sm" data-v35u>마지막 기록 되돌리기</button>':'')+'</div>':'')+
-      (G.length?'<div class="sc">고티어 '+hw+'승 · 저티어 '+(G.length-hw)+'승 · '+G.map((g,i)=>(i+1)+'판 '+((g.w||[]).length===3?'고티어':'저티어')+' 승').join(' · ')+'</div>':'')+'</div>';}
+      (G.length?'<div class="sc">고티어 '+hw+'승 · 저티어 '+(G.length-hw)+'승 · '+G.map((g,i)=>(i+1)+'판 '+((g.w||[]).length===3?'고티어':'저티어')+' 승'+(g.p35&&g.p35.length?'(페널티 '+g.p35.length+'개)':'')).join(' · ')+'</div>':'')+'</div>';}
   if(msg)h='<div class="'+(msg.bad?'err':'box rec')+'">'+esc(msg.t)+'</div>'+h;
   out.innerHTML=h;}
 document.getElementById('out').addEventListener('change',e=>{const t=e.target;if(!is35())return;
-  if(t.dataset&&t.dataset.v35&&V35){const side=t.dataset.v35,L=+t.dataset.l,v=+t.value,A=V35[side],o=A.indexOf(v),B=V35[side==='h'?'l':'h'],ob=B.indexOf(v);
-    if(v>=0&&o>=0&&o!==L)A[o]=A[L];if(v>=0&&ob>=0){B[ob]=A[L]>=0&&A[L]!==v?A[L]:-1;}A[L]=v;v35Draw();return;}
-  if(!(DB&&CAN))return;
-  if(t.dataset&&t.dataset.v35pen){const s=new Set(v35Pen());t.checked?s.add(t.dataset.v35pen):s.delete(t.dataset.v35pen);RM.pen=V35PEN.map(x=>x[0]).filter(k=>s.has(k));DB.doc('rooms/'+RM.id).update({pen:RM.pen}).catch(()=>{});schedulePub(1500);return;}
-  if(t.id==='v35px'){RM.penx=String(t.value).trim().slice(0,80);DB.doc('rooms/'+RM.id).update({penx:RM.penx}).catch(()=>{});schedulePub(1500);}});
+  if(t.dataset&&t.dataset.v35&&V35){const side=t.dataset.v35,L=+t.dataset.l,v=+t.value,A=V35[side],o=A.indexOf(v),B=V35[side==='h'?'l':'h'],ob=B.indexOf(v),prev=A[L];
+    if(v>=0&&o>=0&&o!==L)A[o]=prev;if(v>=0&&ob>=0)B[ob]=prev>=0&&prev!==v?prev:-1;A[L]=v;v35Draw();return;}
+  if(t.dataset&&t.dataset.v35pick!==undefined&&DB&&CAN){v35Set([t.value],'고티어가 고른 페널티');v35Draw();}});
 document.getElementById('out').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||!is35()||!(DB&&CAN))return;
   if(b.dataset.v35ok!==undefined){if(!V35)return;const P=V35.P,h=V35.h,l=V35.l;
     if(h.filter(i=>i>=0).length!==3)return v35Draw({t:'고티어는 3명이어야 해요.',bad:1});if(l.some(i=>i<0))return v35Draw({t:'저티어 다섯 라인을 모두 채워 주세요.',bad:1});
     if(new Set(h.filter(i=>i>=0).concat(l)).size!==8)return v35Draw({t:'같은 사람이 두 번 들어갔어요.',bad:1});
     const pick={v35:1,L:[0,1,2,3,4].map(L=>{const a=h[L]>=0?P[h[L]]:null,b=P[l[L]];return [a?a.name:'',a&&(a.po||a.off)[L]?1:0,a&&a.one?1:0,a?a.S[L]:0,b.name,(b.po||b.off)[L]?1:0,b.one?1:0,b.S[L]];}),
       s:[r1(h.reduce((s,i,L)=>s+(i>=0?+P[i].S[L]||0:0),0)),r1(l.reduce((s,i,L)=>s+(+P[i].S[L]||0),0))],ch:[],nm:[]};
-    const up={pick,pickAt:Date.now()};if(!Array.isArray(RM.pen))up.pen=V35DEF.slice();Object.assign(RM,up);V35=null;
-    DB.doc('rooms/'+RM.id).update(up).catch(()=>{});v35Draw({t:'3대5 구성을 확정했어요. 공개 화면에 나가요.'});drawRooms();return;}
-  if(b.dataset.v35w){const pk=RM.pick;if(!(pk&&pk.v35))return;const H=pk.L.map(x=>x[0]).filter(Boolean),Lw=pk.L.map(x=>x[4]).filter(Boolean),hw=b.dataset.v35w==='h';b.disabled=true;
-    DB.collection('games').add({...mapTag(RM.id),w:hw?H:Lw,l:hw?Lw:H,t:Date.now(),m:1,room:RM.id,by:MYID||null,pen:v35Pen()}).then(()=>v35Draw({t:(hw?'고티어':'저티어')+' 승리를 이벤트 전적으로 기록했어요.'})).catch(err=>v35Draw({t:'기록하지 못했어요 ('+((err&&err.code)||'오류')+')',bad:1}));return;}
-  if(b.dataset.v35u!==undefined){const G=(EVG||[]).filter(g=>g.room===RM.id&&(+g.t||0)>=(+RM.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)),g=G[G.length-1];if(!g||!confirm('마지막 3대5 기록을 지울까요?'))return;
-    DB.doc('games/'+g.id).delete().then(()=>v35Draw({t:'마지막 기록을 되돌렸어요.'})).catch(()=>v35Draw({t:'지우지 못했어요.',bad:1}));}});
+    const up={pick,pickAt:Date.now()};Object.assign(RM,up);V35=null;
+    const k0=[v35Rand([])],p35={k:k0,d:v35Detail(k0,pick),at:Date.now(),why:'첫 판 랜덤'};up.p35=p35;RM.p35=p35;
+    DB.doc('rooms/'+RM.id).update(up).catch(()=>{});v35Draw({t:'3대5 구성을 확정했어요. 고티어 페널티: '+v35Nm(k0[0])+'.'});drawRooms();schedulePub(1500);return;}
+  if(b.dataset.v35first!==undefined){v35Set([v35Rand([])],'랜덤');v35Draw();return;}
+  if(b.dataset.v35re!==undefined){v35Set((RM.p35&&RM.p35.k)||[],(RM.p35&&RM.p35.why)||'');v35Draw();return;}
+  if(b.dataset.v35w){const pk=RM.pick;if(!(pk&&pk.v35))return;const H=pk.L.map(x=>x[0]).filter(Boolean),Lw=pk.L.map(x=>x[4]).filter(Boolean),hw=b.dataset.v35w==='h',cur=(RM.p35&&RM.p35.k)||[];b.disabled=true;
+    DB.collection('games').add({...mapTag(RM.id),w:hw?H:Lw,l:hw?Lw:H,t:Date.now(),m:1,room:RM.id,by:MYID||null,p35:cur.slice()}).then(()=>{
+      /* 다음 판 페널티: 고티어 승 → 랜덤 1개 추가, 고티어 패 → 1개(지금 첫 번째 것, 고티어가 바꿀 수 있음) */
+      let next,why;if(hw){const add=v35Rand(cur);next=add?cur.concat([add]):cur.slice();why=add?'고티어 승리 → “'+v35Nm(add)+'” 추가':'고티어 승리 (페널티를 모두 달았어요)';}else{next=cur.length?[cur[0]]:[v35Rand([])];why='고티어 패배 → 1개로 줄임(원하는 걸로 바꿀 수 있어요)';}
+      v35Set(next,why);v35Draw({t:(hw?'고티어':'저티어')+' 승리를 이벤트 전적으로 기록했어요. 다음 판 페널티 '+next.length+'개.'});}).catch(err=>v35Draw({t:'기록하지 못했어요 ('+((err&&err.code)||'오류')+')',bad:1}));return;}
+  if(b.dataset.v35u!==undefined){const G=(EVG||[]).filter(g=>g.room===RM.id&&(+g.t||0)>=(+RM.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)),g=G[G.length-1];if(!g||!confirm('마지막 3대5 기록을 지울까요? 페널티도 그 판 때로 돌아가요.'))return;
+    DB.doc('games/'+g.id).delete().then(()=>{if(Array.isArray(g.p35))v35Set(g.p35,'되돌림');v35Draw({t:'마지막 기록을 되돌렸어요.'});}).catch(()=>v35Draw({t:'지우지 못했어요.',bad:1}));}});
 /* 공개 화면: 3대5 카드 */
-function v35View(r){const KO5=['탑','정글','미드','원딜','서폿'],pk=r.pick,pen=Array.isArray(r.pen)?r.pen:V35DEF,X=r.xr||[];
-  const pl=V35PEN.filter(x=>pen.includes(x[0])).map(x=>'<li><b>'+esc(x[1])+'</b> '+esc(x[2])+'</li>').join('')+(r.penx?'<li><b>그 밖에</b> '+esc(r.penx)+'</li>':'');
+function v35View(r){const KO5=['탑','정글','미드','원딜','서폿'],pk=r.pick,X=r.xr||[];
   const col=(side,title,cls)=>'<div class="hx-col"><h2 class="'+cls+'">'+title+'</h2>'+pk.L.map((x,L)=>{const n=side==='h'?x[0]:x[4],s=side==='h'?x[3]:x[7];if(!n)return '';return '<div class="hx-p '+(side==='h'?'b':'r')+'"><span class="hx-nm"><b>'+esc(n)+'</b></span><span class="hx-ic" role="img" title="'+KO5[L]+'" aria-label="'+KO5[L]+'">'+LANEICO[L]+'</span><span class="hx-sc">'+s+'</span></div>';}).join('')+'</div>';
   return (X.length?'<div class="hx-games">'+X.map((w,i)=>'<span class="'+(w?'b':'r')+'">'+(i+1)+'판 '+(w?'고티어':'저티어')+' 승</span>').join('')+'</div>':'')+
-    '<div class="hx-ev"><div class="hx-evh"><b>고티어 페널티</b></div>'+(pl?'<ul class="hx-evp">'+pl+'</ul>':'<div class="hx-evs">페널티 없음</div>')+'</div>'+
+    '<div class="hx-ev"><div class="hx-evh"><b>고티어 페널티 '+((r.p35&&r.p35.k||[]).length)+'개</b>'+(r.p35&&r.p35.why?' <span class="hx-evs" style="display:inline">· '+esc(r.p35.why)+'</span>':'')+'</div>'+(pk?v35PenHtml(r.p35,pk):'')+'<div class="hx-evs">고티어가 이기면 페널티 1개 랜덤 추가 · 지면 1개로 줄이고 원하는 걸로 골라요</div></div>'+
     (pk?'<div class="hx-board" aria-label="3대5"><div class="hx-half b"><span class="hx-tl">고티어 3명</span><span class="hx-total">'+pk.s[0]+'</span></div><div class="hx-vs"><span class="hx-vsl">VS</span><span class="hx-diff">3대5</span></div><div class="hx-half r"><span class="hx-total">'+pk.s[1]+'</span><span class="hx-tl">저티어 5명</span></div></div><div class="hx-teams">'+col('h','고티어','hx-b')+col('l','저티어','hx-r')+'</div>':'<div class="hx-emp">아직 확정된 구성이 없습니다.</div>');}
 /* 공개 화면: 방 카드 아래 이벤트 결과 */
 function evView(r){const k=evKind(r.map);if(!k)return '';const d=r.evd&&r.evd.k===k?r.evd:null,KO5=['탑','정글','미드','원딜','서폿'];
@@ -4014,7 +4033,7 @@ function evView(r){const k=evKind(r.map);if(!k)return '';const d=r.evd&&r.evd.k=
   if(!d)return box('이벤트 · '+evName(r.map),'<div class="hx-evs">팀 확정 뒤 운영진이 '+(k==='rnd'?'챔피언':'진영')+'을 뽑아요.</div>');
   if(k==='rnd'){const L=(r.pick&&r.pick.L)||[];return box('랜덤 챔프 · 이 챔피언으로 해요','<div class="hx-evt">'+L.map((x,i)=>'<div><span>'+KO5[i]+'</span><em class="b">'+esc(x[0])+' <b>'+esc(d.c[x[0]]||'-')+'</b></em><em class="r">'+esc(x[4])+' <b>'+esc(d.c[x[4]]||'-')+'</b></em></div>').join('')+'</div>');}
   return box('진영 대결 · 자기 진영 챔피언만','<div class="hx-evf">'+['b','r'].map(s=>'<div class="'+s+'"><b>'+(s==='b'?'블루':'레드')+' · '+esc(d[s])+'</b><small>'+(EVFAC[d[s]]||[]).map(esc).join(' · ')+'</small></div>').join('')+'</div>');}
-const EVCSS='.hx-ev{border:1px solid #e4e2dc;border-left:4px solid #d9822b;background:#fffaf3;padding:12px 16px;margin:0 0 18px}.hx-evh b{font-size:15px;color:#16191e}.hx-evs{font-size:13px;color:#5b616b;margin-top:4px}.hx-evp{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#2a2e35}.hx-evp b{color:#16191e}'+
+const EVCSS='.hx-ev{border:1px solid #e4e2dc;border-left:4px solid #d9822b;background:#fffaf3;padding:12px 16px;margin:0 0 18px}.hx-evh b{font-size:15px;color:#16191e}.hx-evs{font-size:13px;color:#5b616b;margin-top:4px}.hx-evp{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#2a2e35}.hx-evp b{color:#16191e}.v35pl{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7}.v35pl .sc{font-size:12px}.v35d{font-size:12.5px;color:#5b616b}.v35d b{color:#16191e}'+
  '.hx-evt{display:flex;flex-direction:column;gap:6px;margin-top:8px}.hx-evt>div{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;font-size:13.5px}.hx-evt span{font-size:12px;color:#5b616b;font-weight:700}.hx-evt em{font-style:normal;overflow-wrap:anywhere}.hx-evt em.b{color:#2f5fd0}.hx-evt em.r{color:#c8323c}.hx-evt em b{color:#16191e}'+
  '.hx-evf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}.hx-evf>div{padding:10px 12px;background:#fff;border:1px solid #e4e2dc}.hx-evf .b{border-top:3px solid #2f5fd0}.hx-evf .r{border-top:3px solid #c8323c}.hx-evf b{display:block;font-size:15px;color:#16191e}.hx-evf small{display:block;font-size:12.5px;color:#5b616b;line-height:1.6;margin-top:4px}'+
  '@media (max-width:640px){.hx-evf{grid-template-columns:minmax(0,1fr)}.hx-evt>div{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:6px;font-size:12.5px}}';
