@@ -149,8 +149,8 @@ function pack(){const names=new Set(L.ps.map(p=>p.n));L.teams.forEach(t=>t.m.for
   const st={};[...names].forEach(n=>{const s=stat(n);st[n]={mm:mainChamps(n).map(x=>x[0]),cw:widthOf(n),t:s.t,r:s.r,g:s.g,w:s.w,l:s.l,s:s.s,cs:s.cs,ls:s.ls,lp:s.lp,mc:s.mc,f:s.f};});
   const res={};Object.keys(L.res).forEach(k=>{const r=L.res[k];res[k]={a:r.a,b:r.b,s:(r.s||[]).map(x=>{if(!x||!x.w)return null;const o={w:x.w};if(x.pc)o.pc=x.pc;if(x.kda)o.kda=x.kda;if(x.len)o.len=x.len;return o;})};});
   const cm={};Object.keys(L.cm).forEach(k=>{const v=String(L.cm[k]||'').split('\n').map(s=>s.trim()).filter(Boolean);if(v.length)cm[k]=v;});
-  return {v:1,id:L.id,name:L.name,open:!!L.open,rules:L.rules||'',o:L.o,teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',m:t.m.slice(),pos:posOf(t),pr:Object.fromEntries(Object.entries(t.pr||{}).filter(([n])=>t.m.includes(n)))})),au:L.au&&(L.au.on||(L.au.log||[]).length)?{on:L.au.on?1:0,bud:L.au.bud,cur:L.au.on?L.au.q[0]||'':'',left:L.au.on?L.au.q.length:0,bid:L.au.on&&L.au.bid?L.au.bid:null,last:(L.au.log||[]).slice(-6).reverse()}:null,lot:L.lot,res,sch:L.sch,
-    aur:L.tm==='auc'||L.au?(()=>{const a=auO();return {bud:a.bud,min:a.min,inc:a.inc,size:a.size,auto:a.auto?1:0,tb:a.tb,ts:a.ts,note:L.caprule||''};})():null,
+  return {v:1,id:L.id,name:L.name,open:!!L.open,rules:L.rules||'',o:L.o,teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',m:t.m.slice(),pos:posOf(t),pr:Object.fromEntries(Object.entries(t.pr||{}).filter(([n])=>t.m.includes(n)))})),au:L.au&&(L.au.on||(L.au.log||[]).length)?{on:L.au.on?1:0,bud:L.au.bud,bt:Object.fromEntries(L.teams.map(t=>[t.id,budOf(t)])),cur:L.au.on?L.au.q[0]||'':'',left:L.au.on?L.au.q.length:0,bid:L.au.on&&L.au.bid?L.au.bid:null,last:(L.au.log||[]).slice(-6).reverse()}:null,lot:L.lot,res,sch:L.sch,
+    aur:L.tm==='auc'||L.au?(()=>{const a=auO();return {bud:a.bud,btx:L.teams.some(t=>budOf(t)!==a.bud)?L.teams.map(t=>[t.name,budOf(t)]):null,min:a.min,inc:a.inc,size:a.size,auto:a.auto?1:0,tb:a.tb,ts:a.ts,note:L.caprule||''};})():null,
     ps:L.ps.map(p=>({n:p.n,r1:p.r1||'',r2:p.r2||'',t:p.t||'',src:p.src||''})),st,an:analyze(),cm,sp:L.sp.map(d=>({id:d.id,n:d.n,c:d.c,b:d.b,at:d.at,st:d.st,ok:d.ok||0}))};}
 function schedulePub(ms){const g=G();if(!g||!g.OWNER||!READY)return;clearTimeout(pubT);pubT=setTimeout(()=>publish(false),ms==null?5000:ms);}
 async function publish(force){const g=G();if(!g||!g.OWNER||!g.DB||!L||pubBusy)return;
@@ -234,7 +234,9 @@ const drTurn=()=>{const N=L.teams.length,k=L.dr.picks.length,r=Math.floor(k/N),c
 const AUD={bud:1000,min:10,inc:10,size:5,ord:'score',auto:1,tb:20,ts:40};
 const auO=()=>Object.assign({},AUD,L.au||{});
 const auSpent=t=>Object.entries(t.pr||{}).reduce((a,[n,p])=>a+(t.m.includes(n)?+p||0:0),0);
-const auLeft=t=>auO().bud-auSpent(t),auNeed=t=>Math.max(0,auO().size-t.m.length);
+/* 팀 예산: 팀별로 정했으면 그 값(bt), 아니면 기본 예산 */
+const budOf=t=>{const a=auO(),v=a.bt&&a.bt[t.id];return v!=null&&v!==''?+v:a.bud;};
+const auLeft=t=>budOf(t)-auSpent(t),auNeed=t=>Math.max(0,auO().size-t.m.length);
 /* 이 팀이 지금 부를 수 있는 최고가: 남은 자리마다 최소가는 남겨 둠 */
 const auMax=t=>auNeed(t)<=0?0:auLeft(t)-auO().min*(auNeed(t)-1);
 /* 경매 팀 라인: 운영진이 직접 정한 라인(t.posm)은 두고, 나머지는 주→부 라인 선호로 빈 라인에 자동 배정(넘치면 후보) */
@@ -250,7 +252,7 @@ function autoPos(t,fill){const old=t.pos||{},man=t.posm||{},po={},used=new Set()
 const auPosAll=fill=>L.teams.forEach(t=>autoPos(t,fill));
 function auStart(){const a=auO(),caps=L.teams.map((t,i)=>L.dr.caps[i]||'');
   if(caps.some(c=>!c)){say('팀마다 팀장을 골라 주세요.',1);return false;}if(new Set(caps).size!==caps.length){say('팀장이 겹쳐요.',1);return false;}
-  if(a.bud<a.min*(a.size-1)){say('예산이 너무 적어요: 최소 '+(a.min*(a.size-1))+'점은 있어야 '+(a.size-1)+'명을 살 수 있어요.',1);return false;}
+  {const low=L.teams.filter(t=>budOf(t)<a.min*(a.size-1));if(low.length){say('예산이 너무 적은 팀이 있어요('+low.map(t=>t.name+' '+budOf(t)+'점').join(', ')+'): 최소 '+(a.min*(a.size-1))+'점은 있어야 '+(a.size-1)+'명을 살 수 있어요.',1);return false;}}
   let q=L.ps.map(p=>p.n).filter(n=>!caps.includes(n));
   if(a.ord==='score')q.sort((x,y)=>val(y)-val(x));else if(a.ord==='rand'){for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}}
   L.teams.forEach((t,i)=>{t.cap=caps[i];t.m=[caps[i]];t.pr={};t.pos={};});L.dr.on=0;
@@ -297,7 +299,7 @@ function plHtml(pl,TN){const col=[...KO5,'전라인'],grp={};col.forEach(c=>{grp
 function auPack(){const a=L.au;if(!a)return {lg:L.id,on:0,note:L.caprule||''};const n=a.on?a.q[0]||'':'',s=n?stat(n):null;
   return {lg:L.id,note:L.caprule||'',on:a.on?1:0,min:a.min,inc:a.inc,bud:a.bud,size:a.size,auto:a.auto?1:0,tb:a.tb,ts:a.ts,lot:a.lot||0,end:a.end||0,
     cur:n?{n,r:s.r,t:s.t,cs:s.cs,g:s.g,w:s.w,mm:mainChamps(n).map(x=>x[0]).slice(0,4)}:null,left:a.on?a.q.length:0,next:a.on?a.q.slice(1,6):[],bid:a.bid?{t:a.bid.t,p:a.bid.p,src:a.bid.src||''}:null,
-    teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',pos:posOf(t),left:auLeft(t),need:auNeed(t),max:auMax(t),m:t.m.map(x=>[x,t.pr&&t.pr[x]!=null?t.pr[x]:null])})),
+    teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',pos:posOf(t),bud:budOf(t),left:auLeft(t),need:auNeed(t),max:auMax(t),m:t.m.map(x=>[x,t.pr&&t.pr[x]!=null?t.pr[x]:null])})),
     pl:auPl(),log:(a.log||[]).slice(-10).reverse(),rj:(a.rj||[]).slice(-12)};}
 function auPub(){const g=G();if(!g||!g.DB||!g.CAN||!L||!L.au)return;const P=auPack(),k=JSON.stringify(P);if(k===AUPK)return;AUPK=k;P.at=Date.now();g.DB.doc('pub/lgauc').set(P).catch(()=>{AUPK='';});}
 /* 팀장 입찰(#A1) 받기: 주인 화면이 접수함을 실시간으로 보고, 들어온 순서(서버 시각)대로 처리 */
@@ -490,7 +492,8 @@ function vTeam(){const A=assigned(),free=L.ps.filter(p=>!A.has(p.n)).map(p=>p.n)
   if(mode==='auc'){const a=auO(),on=L.au&&L.au.on;
     if(!on){const capOpt=i=>'<select data-lgcap="'+i+'"><option value="">팀장</option>'+L.ps.map(p=>'<option'+(dr.caps[i]===p.n?' selected':'')+'>'+E(p.n)+'</option>').join('')+'</select>',num=(k,v,w)=>'<input type="number" data-lgau="'+k+'" value="'+v+'" min="0" step="10" style="width:'+(w||90)+'px">';
       h+='<p style="font-size:13.5px;margin:10px 0">팀장마다 같은 예산을 주고, 참가자를 한 명씩 올려 가장 높게 부른 팀이 데려갑니다. 남은 자리마다 최소 입찰가는 남겨 둬야 해서 한 팀이 독식할 수 없어요. 아무도 안 부르면 유찰(맨 뒤로), 마지막에 남은 사람은 최소가로 자동 배정할 수 있어요.</p>'+
-        '<div class="lg-row">'+L.teams.map((t,i)=>'<label class="f">'+E(t.name)+capOpt(i)+'</label>').join('')+'</div>'+
+        '<div class="lg-row">'+L.teams.map((t,i)=>'<label class="f">'+E(t.name)+capOpt(i)+'<span style="display:flex;align-items:center;gap:4px;margin-top:4px">예산 <input type="number" data-lgaubt="'+E(t.id)+'" value="'+(a.bt&&a.bt[t.id]!=null?a.bt[t.id]:'')+'" placeholder="'+a.bud+'" min="0" step="10" style="width:80px"></span></label>').join('')+'</div>'+
+        '<div class="lg-row" style="margin-top:6px;font-size:12.5px;color:var(--muted);align-items:center">팀 예산 칸을 비우면 아래 기본 예산을 써요.<button type="button" class="sm" data-lgact="aubtauto">팀장 점수로 자동 조정</button><button type="button" class="sm" data-lgact="aubtclr">모두 같게</button></div>'+
         '<div class="lg-row" style="margin-top:10px"><label class="f">팀 예산(점)'+num('bud',a.bud)+'</label><label class="f">최소 입찰가'+num('min',a.min,80)+'</label><label class="f">올림 단위'+num('inc',a.inc,80)+'</label><label class="f">팀 인원(팀장 포함)'+num('size',a.size,80).replace('step="10"','step="1"')+'</label>'+
         '<label class="f">올리는 순서<select data-lgau="ord"><option value="score"'+(a.ord==='score'?' selected':'')+'>점수 높은 순</option><option value="rand"'+(a.ord==='rand'?' selected':'')+'>무작위</option><option value="sg"'+(a.ord==='sg'?' selected':'')+'>신청 순</option></select></label></div>'+
         capRuleBox()+'<div class="lg-row" style="margin-top:10px"><button type="button" data-lgact="capsauto">점수 높은 순으로 팀장 채우기</button><button type="button" class="go" data-lgact="austart">'+(L.au&&(L.au.log||[]).length?'경매 다시 시작':'경매 시작')+' (팀을 비우고 시작)</button></div>'+
@@ -507,7 +510,7 @@ function vTeam(){const A=assigned(),free=L.ps.filter(p=>!A.has(p.n)).map(p=>p.n)
       h+=(n?'<div class="lg-auc"><div class="lg-auc-p"><span class="lg-auc-k">경매 중 · 남은 '+A.q.length+'명</span><b>'+E(n)+'</b><small>'+E((s.r||'').replace(/\|/g,'·'))+' · '+E(s.t||'-')+' · 점수 '+(s.cs!=null?s.cs:'-')+' · 내전 '+s.g+'판'+(s.g?' '+Math.round(s.w/s.g*100)+'%':'')+((mainChamps(n)||[]).length?' · '+E(mainChamps(n).map(x=>x[0]).slice(0,3).join(', ')):'')+'</small></div>'+
           '<div class="lg-auc-b"><span class="lg-auc-k">현재 최고가</span><b>'+(A.bid?A.bid.p+'점':'-')+'</b><small>'+(bt?E(bt.name)+' (팀장 '+E(bt.cap)+')'+(A.bid.src==='cap'?' · 팀장 입찰':''):'아직 입찰 없음 · 최소 '+A.min+'점')+'</small></div></div>'+
           '<div class="lg-aug"><div><b style="font-size:13px">입찰</b><div class="lg-scroll"><table class="lg-t"><thead><tr><th>팀</th><th>남은 예산</th><th>남은 자리</th><th>최대 입찰</th><th>입찰</th></tr></thead><tbody>'+L.teams.map(t=>{const mx=auMax(t),nx=A.bid?A.bid.p+A.inc:A.min;
-            return '<tr'+(A.bid&&A.bid.t===t.id?' style="background:var(--ok-bg)"':'')+'><td><b>'+E(t.name)+'</b> <small style="color:var(--muted)">'+E(t.cap)+'</small></td><td class="n">'+auLeft(t)+'</td><td class="n">'+auNeed(t)+'</td><td class="n">'+mx+'</td><td style="white-space:nowrap"><button type="button" class="sm go" data-lgaub="'+E(t.id)+'"'+(mx>=nx&&!(A.bid&&A.bid.t===t.id)?'':' disabled')+'>+'+(A.bid?A.inc:A.min)+' → '+nx+'</button> <input type="number" data-lgaui="'+E(t.id)+'" placeholder="금액" step="'+A.inc+'" style="width:80px"'+(mx>=A.min?'':' disabled')+'> <button type="button" class="sm" data-lgaux="'+E(t.id)+'"'+(mx>=A.min?'':' disabled')+'>부르기</button></td></tr>';}).join('')+'</tbody></table></div>'+
+            return '<tr'+(A.bid&&A.bid.t===t.id?' style="background:var(--ok-bg)"':'')+'><td><b>'+E(t.name)+'</b> <small style="color:var(--muted)">'+E(t.cap)+'</small></td><td class="n">'+auLeft(t)+' <small style="color:var(--muted)">/ '+budOf(t)+'</small></td><td class="n">'+auNeed(t)+'</td><td class="n">'+mx+'</td><td style="white-space:nowrap"><button type="button" class="sm go" data-lgaub="'+E(t.id)+'"'+(mx>=nx&&!(A.bid&&A.bid.t===t.id)?'':' disabled')+'>+'+(A.bid?A.inc:A.min)+' → '+nx+'</button> <input type="number" data-lgaui="'+E(t.id)+'" placeholder="금액" step="'+A.inc+'" style="width:80px"'+(mx>=A.min?'':' disabled')+'> <button type="button" class="sm" data-lgaux="'+E(t.id)+'"'+(mx>=A.min?'':' disabled')+'>부르기</button></td></tr>';}).join('')+'</tbody></table></div>'+
           '<div class="lg-row" style="margin-top:10px"><button type="button" class="go" data-lgact="ausell"'+(A.bid?'':' disabled')+'>낙찰</button><button type="button" data-lgact="aupass">유찰 (맨 뒤로)</button><button type="button" data-lgact="aubidx"'+(A.bid?'':' disabled')+'>입찰 취소</button><button type="button" data-lgact="auundo"'+(A.log.length?'':' disabled')+'>한 명 되돌리기</button><button type="button" data-lgact="aufill">남은 사람 최소가로 자동 배정</button><button type="button" data-lgact="auend">경매 끝내기</button></div>'+
           (A.q.length>1?'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">다음 순서: '+A.q.slice(1,9).map(E).join(' › ')+(A.q.length>9?' …':'')+'</p>':'')+'</div><div><b style="font-size:13px">라인 배치표 (팀별)</b>'+laneTbl(n)+'</div><div><b style="font-size:13px">신청자 라인표 (주 라인별)</b>'+plHtml(auPl(),id=>((L.teams.find(t=>t.id===id)||{}).name)||'?')+'</div></div>'
         :'<div style="margin:8px 0"><b style="font-size:13px">라인 배치표</b>'+laneTbl('')+'</div><p class="lg-turn">경매가 끝났어요. 남은 예산: '+L.teams.map(t=>E(t.name)+' '+auLeft(t)+'점').join(' · ')+'</p><div class="lg-row"><button type="button" data-lgact="auundo"'+(A.log.length?'':' disabled')+'>한 명 되돌리기</button><button type="button" data-lgact="auend">경매 끝내기</button></div>')+
@@ -585,6 +588,7 @@ function bind(){const root=$('lgroot');
     if(d.lgput){const id=t.value;if(!id)return;change(()=>{const tm=L.teams.find(x=>x.id===id);if(tm&&!assigned().has(d.lgput))tm.m.push(d.lgput);});return;}
     if(d.lgauauto!==undefined&&L.au){change(()=>{L.au.auto=t.checked?1:0;L.au.np=0;L.au.end=L.au.auto&&L.au.on&&L.au.q.length?Date.now()+(L.au.bid?L.au.tb:L.au.ts)*1000:0;});return;}
     if(d.lgaut&&L.au){change(()=>{L.au[d.lgaut]=Math.max(5,Math.min(300,Math.floor(+t.value||0)));});return;}
+    if(d.lgaubt){change(()=>{L.au=Object.assign(auO(),L.au||{});L.au.bt=Object.assign({},L.au.bt||{});const v=String(t.value).trim();if(v==='')delete L.au.bt[d.lgaubt];else L.au.bt[d.lgaubt]=Math.max(0,Math.floor(+v||0));},false);return;}
     if(d.lgau){change(()=>{L.au=Object.assign(auO(),L.au&&L.au.on?L.au:{});const k=d.lgau;L.au[k]=k==='ord'?t.value:Math.max(0,Math.floor(+t.value||0));if(k==='size')L.au.size=Math.max(2,Math.min(10,L.au.size));},false);return;}
     if(d.lgapc&&AP){if(t.checked)AP.on.add(d.lgapc);else AP.on.delete(d.lgapc);draw(true);return;}
     if(d.lgapall!==undefined&&AP){AP.on=new Set(t.checked?AP.list.map(x=>x.n):[]);draw(true);return;}
@@ -655,6 +659,12 @@ function bind(){const root=$('lgroot');
     if(act==='clear'){if(!confirm('모든 팀을 비울까요?'))return;change(()=>{L.teams.forEach(t=>{t.m=[];t.cap='';});L.dr={caps:[],picks:[],on:0};L.teams.forEach(t=>{delete t.pr;});if(L.au)L.au.on=0;});}
     if(act==='capsauto'){const A=L.ps.map(p=>p.n).sort((a,b)=>val(b)-val(a));change(()=>{L.dr.caps=L.teams.map((_,i)=>A[i]||'');});}
     if(act==='drstart'){if(L.teams.some(t=>t.m.length)&&!confirm('지금 팀 구성을 비우고 드래프트를 시작할까요?'))return;let ok=false;change(()=>{ok=drStart();});if(ok)say('드래프트를 시작했어요.');}
+    if(act==='aubtauto'){const caps=L.teams.map((t,i)=>L.dr.caps[i]||t.cap||''),sc=caps.map(c=>c?val(c):null);if(sc.some(x=>x==null)){say('팀장을 먼저 모두 골라 주세요.',1);return;}
+      const a=auO(),mu=sc.reduce((x,y)=>x+y,0)/sc.length,r10=x=>Math.round(x/10)*10;
+      /* 팀장 점수가 평균보다 1점 높을 때마다 예산 −2% (최대 ±30%) */
+      change(()=>{L.au=Object.assign(auO(),L.au||{});L.au.bt={};L.teams.forEach((t,i)=>{const f=Math.max(.7,Math.min(1.3,1-(sc[i]-mu)*.02));L.au.bt[t.id]=r10(a.bud*f);});});
+      say('팀장 점수로 예산을 조정했어요: '+L.teams.map(t=>t.name+' '+budOf(t)).join(' · ')+' (평균보다 1점 높을 때마다 −2%, 최대 ±30%). 칸에서 직접 고칠 수 있어요.');return;}
+    if(act==='aubtclr'){change(()=>{if(L.au)L.au.bt={};});say('모든 팀 예산을 기본 예산으로 맞췄어요.');return;}
     if(act==='austart'){if(L.teams.some(t=>t.m.length)&&!confirm('지금 팀 구성을 비우고 경매를 시작할까요?'))return;let ok=false;change(()=>{ok=auStart();});if(ok){auListen();say('경매를 시작했어요. 팀장 PIN을 팀장에게 알려 주세요.');}}
     if(act==='ausell')change(auSell);
     if(act==='aupass')change(auPass);

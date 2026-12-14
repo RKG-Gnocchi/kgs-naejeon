@@ -133,6 +133,9 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   // 경매: 4팀 × 5명, 예산 100, 최소 10
   await P.click('[data-lgtm="auc"]');await P.click('[data-lgact="capsauto"]');
   for(const [k,v] of [['bud','100'],['min','10'],['inc','10'],['size','5']]){await P.fill('[data-lgau="'+k+'"]',v);await P.locator('[data-lgau="'+k+'"]').evaluate(e=>e.blur());}
+  // 팀별 예산: 자동 조정 → 모두 같게 → 4팀만 120
+  await P.click('[data-lgact="aubtauto"]');await P.waitForTimeout(600);{const b=(await lg()).au.bt;assert.equal(Object.keys(b).length,4);assert.ok(Object.values(b).some(v=>v!==100),JSON.stringify(b));}
+  await P.click('[data-lgact="aubtclr"]');await P.fill('[data-lgaubt="t4"]','120');await P.locator('[data-lgaubt="t4"]').evaluate(e=>e.blur());await P.waitForTimeout(600);assert.deepEqual((await lg()).au.bt,{t4:120});
   await P.fill('[data-lgk="caprule"]','입찰 철회 불가. 담합 금지.');await P.locator('[data-lgk="caprule"]').evaluate(e=>e.blur());await P.waitForTimeout(500);
   await P.click('[data-lgact="austart"]');await P.waitForTimeout(600);L=await lg();assert.equal(L.au.on,1);assert.equal(L.au.q.length,16);const capLn=L.teams.map(t=>t.pos[t.cap]);assert.ok(capLn.every(x=>x!=null),'팀장 주 라인 배정');assert.ok(L.teams.every(t=>t.m.length===1));
   const first=L.au.q[0];await P.click('[data-lgaub="t1"]');await P.click('[data-lgaub="t2"]');await P.click('[data-lgact="ausell"]');await P.waitForTimeout(600);
@@ -145,7 +148,7 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.click('[data-lgaub="t3"]');await P.click('[data-lgact="ausell"]');await P.waitForTimeout(600);
   await P.screenshot({path:path.join(OUT,'admin-auction.png'),fullPage:false});
   await P.click('[data-lgsub="set"]');await P.click('[data-lgact="pub"]');await P.waitForTimeout(800);
-  const pubA=await P.evaluate(()=>JSON.parse(window.__STORE.get('pub/league').j));assert.equal(pubA.au.on,1);assert.equal(pubA.aur.note,'입찰 철회 불가. 담합 금지.');assert.equal(pubA.aur.bud,100);assert.equal(pubA.au.last[0].p,10);assert.equal(pubA.teams.find(t=>t.id==='t2').pr[first],20);
+  const pubA=await P.evaluate(()=>JSON.parse(window.__STORE.get('pub/league').j));assert.equal(pubA.au.on,1);assert.equal(pubA.aur.note,'입찰 철회 불가. 담합 금지.');assert.deepEqual(pubA.aur.btx.map(x=>x[1]),[100,100,100,120]);assert.equal(pubA.au.bt.t4,120);assert.equal(pubA.aur.bud,100);assert.equal(pubA.au.last[0].p,10);assert.equal(pubA.teams.find(t=>t.id==='t2').pr[first],20);
   // 팀장 입찰(공개 화면 → 접수함 #A1): 맞는 PIN 은 받고, 틀린 PIN·지난 매물은 거절, 자동 진행으로 낙찰
   await P.click('[data-lgsub="team"]');await P.fill('[data-lgaut="tb"]','5');await P.locator('[data-lgaut="tb"]').evaluate(e=>e.blur());await P.waitForTimeout(600);
   L=await lg();const pins=L.au.pins,lot=L.au.lot,curN=L.au.q[0];assert.ok(/^\d{4}$/.test(pins.t1));
@@ -154,7 +157,7 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await sendA({lg:L.id,t:'t1',pin:pins.t1,k:lot,p:10});await P.waitForTimeout(800);L=await lg();assert.deepEqual([L.au.bid.t,L.au.bid.p,L.au.bid.src],['t1',10,'cap']);
   await sendA({lg:L.id,t:'t2',pin:'0000',k:lot,p:30});await sendA({lg:L.id,t:'t3',pin:pins.t3,k:lot-1,p:40});await sendA({lg:L.id,t:'t4',pin:pins.t4,k:lot,p:10});await P.waitForTimeout(800);
   L=await lg();assert.deepEqual([L.au.bid.t,L.au.bid.p],['t1',10]);{const r=L.au.rj.slice(-3);assert.deepEqual(r.map(x=>x.t),['t2','t3','t4']);assert.ok(r[0].why.includes('PIN')&&r[1].why.includes('다음 사람')&&r[2].why.includes('최고가'));}
-  const lauc=await P.evaluate(()=>JSON.parse(window.__STORE.get('pub/lgauc').j));assert.ok(!JSON.stringify(lauc).includes(pins.t1)||!JSON.stringify(lauc).includes('"pins"'));assert.ok(!('pins' in lauc));assert.equal(lauc.bid.t,'t1');
+  const lauc=await P.evaluate(()=>JSON.parse(window.__STORE.get('pub/lgauc').j));assert.equal(lauc.teams.find(t=>t.id==='t4').bud,120);assert.ok(!JSON.stringify(lauc).includes(pins.t1)||!JSON.stringify(lauc).includes('"pins"'));assert.ok(!('pins' in lauc));assert.equal(lauc.bid.t,'t1');
   await P.waitForTimeout(5600);L=await lg();assert.equal(L.teams.find(t=>t.id==='t1').pr[curN],10,'자동 진행: 5초 뒤 낙찰');assert.equal(L.au.lot,lot+1);t('팀장 입찰: PIN 확인·지난 매물 거절·자동 낙찰');
   {L=await lg();const ok=L.teams.every(t=>{const v=Object.values(t.pos||{});return new Set(v).size===v.length&&t.m.filter(n=>t.pos[n]!=null).length===Math.min(5,t.m.length);});assert.ok(ok,'팀마다 라인 겹침 없이 배정');
    assert.ok((await P.textContent('#lgbody')).includes('라인 배치표'));assert.ok(await P.$$eval('.lg-lane th',e=>e.length)>=7);assert.ok((await P.textContent('#lgbody')).includes('신청자 라인표'));assert.ok(await P.$$eval('.lg-pl>div',e=>e.length)>=5);t('경매 라인 배치표(운영진)');}
@@ -171,7 +174,7 @@ async function page(br,url,user,seedObj,name){const ctx=await br.newContext({vie
   await P.click('[data-lgact="auend"]');await P.waitForTimeout(600);assert.ok((await P.textContent('#lgbody')).includes('라인 배치표 (지금 팀)'));assert.ok(await P.isVisible('[data-lgact="austart"]'));t('경매 끝낸 뒤에도 라인 배치표');
   {L=await lg();assert.deepEqual(L.teams.map(t=>t.pos[t.cap]),capLn,'낙찰·자동 배정·경매 끝까지 팀장 라인 그대로');
    assert.ok(L.teams.every(t=>new Set(Object.values(t.pos)).size===5),'경매 끝나면 빈 라인 채움');t('팀장 라인 고정·끝나면 빈 라인 채움');}
-  {const Qa=await page(br,B+'/league/#teams',null,Object.assign({},S,{'pub/league':{j:JSON.stringify(pubA),u:1}}),'league-auc');await Qa.waitForSelector('.auc');{await Qa.click('[data-t="rules"]');const rt=await Qa.textContent('#caprules');assert.ok(rt.includes('팀 예산은 100점')&&rt.includes('최대 입찰가')&&rt.includes('담합 금지'));await Qa.click('[data-t="teams"]');}const tx=await Qa.textContent('.auc');assert.ok(tx.includes('경매 진행 중')&&tx.includes('80'));
+  {const Qa=await page(br,B+'/league/#teams',null,Object.assign({},S,{'pub/league':{j:JSON.stringify(pubA),u:1}}),'league-auc');await Qa.waitForSelector('.auc');{await Qa.click('[data-t="rules"]');const rt=await Qa.textContent('#caprules');assert.ok(rt.includes('팀 예산은 팀마다 달라요')&&rt.includes('4팀 120점')&&rt.includes('최대 입찰가')&&rt.includes('담합 금지'));await Qa.click('[data-t="teams"]');}const tx=await Qa.textContent('.auc');assert.ok(tx.includes('경매 진행 중')&&tx.includes('80'));
     await Qa.screenshot({path:path.join(OUT,'league-auction.png'),fullPage:false});await Qa.context().close();t('공개 사이트 경매 진행 화면');}
   const store=await P.evaluate(()=>Object.fromEntries([...window.__STORE.entries()].map(([k,v])=>[k,JSON.parse(JSON.stringify(v))])));
   await P.context().close();

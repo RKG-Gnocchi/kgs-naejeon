@@ -53,7 +53,7 @@ function drawAuc(){const b=document.querySelector('[data-t="auc"]'),sec=$('[data
       return '<div class="plc"><h3>'+E(c)+' <small>남은 '+left+' / '+L2.length+'명</small></h3><ul>'+L2.map(x=>'<li class="'+x.st+'"><b>'+E(x.n)+'</b><small>'+E(x.ti||'')+(x.cs!=null?' · '+x.cs:'')+(x.r2?' · 부 '+E(x.r2):'')+'</small><em>'+stx(x)+'</em></li>').join('')+'</ul></div>';};
     h+='<div class="card"><h2>신청자 라인표</h2><p class="mute" style="font-size:12.5px;margin:-4px 0 12px">신청한 주 라인별로 모았어요. 위쪽이 아직 남은 사람(점수 높은 순), 아래쪽 흐린 줄이 이미 팀이 정해진 사람이에요.</p><div class="plg">'+KO.filter(c=>grp[c].length||c!=='전라인').map(c=>box(c,grp[c])).join('')+(oth.length?box('라인 미정',oth):'')+'</div></div>';}
   h+='<div class="card"><h2>팀 현황</h2><div class="scroll"><table class="axtm"><thead><tr><th>팀</th><th>남은 예산</th><th>남은 자리</th><th>최대 입찰</th><th>멤버 (낙찰가)</th></tr></thead><tbody>'+
-    A.teams.map(t=>'<tr class="'+(A.bid&&A.bid.t===t.id?'top ':'')+(mt&&mt.id===t.id?'mine':'')+'"><td><b>'+E(t.name)+'</b><div class="mm">팀장 '+E(t.cap)+'</div></td><td>'+t.left+'</td><td>'+t.need+'</td><td>'+t.max+'</td><td class="mm">'+t.m.map(([n,p])=>E(n)+(p!=null?' '+p:'')).join(', ')+'</td></tr>').join('')+'</tbody></table></div></div>';
+    A.teams.map(t=>'<tr class="'+(A.bid&&A.bid.t===t.id?'top ':'')+(mt&&mt.id===t.id?'mine':'')+'"><td><b>'+E(t.name)+'</b><div class="mm">팀장 '+E(t.cap)+'</div></td><td>'+t.left+(t.bud!=null?' <span class="mm">/ '+t.bud+'</span>':'')+'</td><td>'+t.need+'</td><td>'+t.max+'</td><td class="mm">'+t.m.map(([n,p])=>E(n)+(p!=null?' '+p:'')).join(', ')+'</td></tr>').join('')+'</tbody></table></div></div>';
   if((A.log||[]).length)h+='<div class="card"><h2>최근 결과</h2><ol class="axl">'+A.log.map(x=>'<li>'+E(x.n)+' → '+(x.t?E(TT(x.t))+' '+x.p+'점'+(x.auto?' (자동 배정)':''):'유찰')+'</li>').join('')+'</ol></div>';
   if(cr)h+='<details class="card"'+(mt?'':' open')+'><summary style="cursor:pointer;font-size:17px;font-weight:800;color:var(--ink)">팀장 규칙</summary><div style="margin-top:12px">'+cr+'</div></details>';
   sec.innerHTML=h;aucTick();}
@@ -96,7 +96,8 @@ function drawHome(){const ms=R.M.filter(m=>real(m)&&!m.done&&m.at&&m.at>=Date.no
     (sp.length?'<div class="card"><h2>후원</h2><div class="nx">'+sp.slice(0,4).map(d=>'<div class="nxi"><span class="d">'+E(d.n)+(d.c?' · '+E(d.c):'')+'</span><b>'+E(d.b)+'</b></div>').join('')+'</div>'+(sp.length>4?'<p style="margin:10px 0 0"><a href="#sp">후원 '+sp.length+'건 모두 보기</a></p>':'')+'</div>':'');}
 /* 팀장(경매) 규칙: 설정값으로 자동 요약 + 운영진 글 */
 function capRules(o,note){if(!o)return '';const L=[];
-  L.push('팀 예산은 '+o.bud+'점, 팀 인원은 팀장 포함 '+o.size+'명이에요. 팀장은 경매로 '+(o.size-1)+'명을 데려와요.');
+  const bx=o.btx||(o.teams&&o.teams.some(t=>t.bud!=null&&t.bud!==o.bud)?o.teams.map(t=>[t.name,t.bud]):null);
+  L.push((bx?'팀 예산은 팀마다 달라요('+bx.map(x=>x[0]+' '+x[1]+'점').join(', ')+')':'팀 예산은 '+o.bud+'점')+', 팀 인원은 팀장 포함 '+o.size+'명이에요. 팀장은 경매로 '+(o.size-1)+'명을 데려와요.');
   L.push('입찰은 최소 '+o.min+'점부터, '+o.inc+'점 단위로 올려요. 같은 팀이 연달아 부를 수는 없어요.');
   L.push('최대 입찰가 = 남은 예산 − 최소 입찰가 × (남은 자리 − 1). 남은 자리를 채울 돈은 남겨 둬야 해요.');
   L.push(o.auto?'첫 입찰을 '+o.ts+'초 기다리고, 아무도 안 부르면 유찰돼요. 입찰 뒤 '+o.tb+'초 동안 더 부르는 팀이 없으면 낙찰되고, 새 입찰이 들어오면 '+o.tb+'초부터 다시 세요.':'낙찰과 유찰은 운영진이 정해요.');
@@ -165,7 +166,7 @@ function tSum(t,a){const pos=t.pos||{},order=t.m.slice().sort((x,y)=>(pos[x]??9)
   return mem+(bits.length?'<div class="tsl">'+bits.join('')+'</div>':'');}
 function drawTeams(){const TM=D.teams.filter(t=>t.m.length);
   if(!TM.length){$('[data-p="teams"]').innerHTML='<div class="emp">아직 팀이 구성되지 않았어요.</div>';return;}
-  const allOpen=TM.every(t=>TOPEN.has(t.id)),au=D.au,left=t=>au?au.bud-Object.values(t.pr||{}).reduce((a,b)=>a+(+b||0),0):null;
+  const allOpen=TM.every(t=>TOPEN.has(t.id)),au=D.au,left=t=>au?((au.bt&&au.bt[t.id]!=null)?au.bt[t.id]:au.bud)-Object.values(t.pr||{}).reduce((a,b)=>a+(+b||0),0):null;
   const auc=au&&au.on?'<div class="card auc"><div class="aucg"><div><span class="lbl">경매 진행 중 · 남은 '+au.left+'명</span><b>'+E(au.cur||'-')+'</b>'+(au.cur&&D.st&&D.st[au.cur]?'<small>'+E(String(D.st[au.cur].r||'').replace(/\|/g,'·'))+' · '+E(D.st[au.cur].t||'')+(D.st[au.cur].cs!=null?' · 점수 '+D.st[au.cur].cs:'')+'</small>':'')+'</div>'+
     '<div class="aucb"><span class="lbl">현재 최고가</span><b>'+(au.bid?au.bid.p+'점':'-')+'</b><small>'+(au.bid?E(TN(au.bid.t)):'아직 입찰 없음')+'</small></div></div>'+
     '<div class="aucl">'+TM.map(t=>'<span>'+E(t.name)+' <b>'+left(t)+'</b>점</span>').join('')+'</div>'+
