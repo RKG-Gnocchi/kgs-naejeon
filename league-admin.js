@@ -238,13 +238,16 @@ const auLeft=t=>auO().bud-auSpent(t),auNeed=t=>Math.max(0,auO().size-t.m.length)
 /* 이 팀이 지금 부를 수 있는 최고가: 남은 자리마다 최소가는 남겨 둠 */
 const auMax=t=>auNeed(t)<=0?0:auLeft(t)-auO().min*(auNeed(t)-1);
 /* 경매 팀 라인: 운영진이 직접 정한 라인(t.posm)은 두고, 나머지는 주→부 라인 선호로 빈 라인에 자동 배정(넘치면 후보) */
-function autoPos(t){const man=t.posm||{},po={},fixed=new Set();
-  Object.keys(man).forEach(n=>{if(!t.m.includes(n))return;const v=man[n];if(v==='b'){fixed.add(n);return;}const Li=(t.pos||{})[n];if(Li!=null&&Li>=0&&Li<5&&!Object.values(po).includes(Li)){po[n]=Li;fixed.add(n);}});
-  const free=t.m.filter(n=>!fixed.has(n)),lanes=[0,1,2,3,4].filter(i=>!Object.values(po).includes(i));
-  if(free.length&&lanes.length){const bench=Math.max(0,free.length-lanes.length),C=free.map(n=>lanes.map(Li=>laneCost(n,Li,false)).concat(Array(bench).fill(3)));
-    const asg=free.length<=lanes.length+bench?hungarian(C):[];asg.forEach((c,i)=>{if(c>=0&&c<lanes.length)po[free[i]]=lanes[c];});}
+/* 경매 팀 라인: 한 번 정해진 라인은 그대로 둠(새로고침·다음 낙찰에도 안 바뀜). 새로 들어온 사람만
+   비어 있는 주→부 라인에 넣고, 맞는 라인이 없으면 후보로 둠. 팀이 다 차면(또는 경매 끝) 후보로 빈 라인을 채움 */
+function autoPos(t,fill){const old=t.pos||{},man=t.posm||{},po={},used=new Set();
+  t.m.forEach(n=>{const Li=old[n];if(Li!=null&&Li>=0&&Li<5&&!used.has(+Li)){po[n]=+Li;used.add(+Li);}});
+  t.m.forEach(n=>{if(po[n]!=null||man[n]==='b')return;let best=-1,bc=1e9;[0,1,2,3,4].forEach(i=>{if(used.has(i))return;const c=laneCost(n,i,false);if(c<bc){bc=c;best=i;}});
+    if(best>=0&&bc<4){po[n]=best;used.add(best);}});
+  if(fill||t.m.length>=auO().size){const empty=[0,1,2,3,4].filter(i=>!used.has(i)),bench=t.m.filter(n=>po[n]==null&&man[n]!=='b');
+    if(empty.length&&bench.length){const extra=Math.max(0,bench.length-empty.length),C=bench.map(n=>empty.map(i=>laneCost(n,i,false)).concat(Array(extra).fill(50)));hungarian(C).forEach((c,k)=>{if(c>=0&&c<empty.length)po[bench[k]]=empty[c];});}}
   t.pos=po;}
-const auPosAll=()=>L.teams.forEach(autoPos);
+const auPosAll=fill=>L.teams.forEach(t=>autoPos(t,fill));
 function auStart(){const a=auO(),caps=L.teams.map((t,i)=>L.dr.caps[i]||'');
   if(caps.some(c=>!c)){say('팀마다 팀장을 골라 주세요.',1);return false;}if(new Set(caps).size!==caps.length){say('팀장이 겹쳐요.',1);return false;}
   if(a.bud<a.min*(a.size-1)){say('예산이 너무 적어요: 최소 '+(a.min*(a.size-1))+'점은 있어야 '+(a.size-1)+'명을 살 수 있어요.',1);return false;}
@@ -271,7 +274,7 @@ function auUndo(){const a=L.au;if(!a||!a.log.length)return;const x=a.log.pop();a
 /* 남은 사람: 자리가 빈 팀에 최소가로(남은 예산 많은 팀부터) */
 function auFill(){const a=L.au;if(!a)return;let k=0;while(a.q.length){const ok=L.teams.filter(t=>auNeed(t)>0).sort((x,y)=>auLeft(y)-auLeft(x));if(!ok.length)break;
     const t=ok[0],n=a.q.shift(),p=Math.min(a.min,Math.max(0,auLeft(t)));t.m.push(n);t.pr=t.pr||{};t.pr[n]=p;a.log.push({n,t:t.id,p,auto:1});k++;}
-  auPosAll();auNext(a);say(k+'명을 자리가 빈 팀에 최소가로 넣었어요'+(a.q.length?' (자리가 없어 남은 사람 '+a.q.length+'명은 후보 없이 남음)':'')+'.');}
+  auPosAll(true);auNext(a);say(k+'명을 자리가 빈 팀에 최소가로 넣었어요'+(a.q.length?' (자리가 없어 남은 사람 '+a.q.length+'명은 후보 없이 남음)':'')+'.');}
 /* ---------- 공개 화면 실시간 경매판 pub/lgauc (PIN 은 넣지 않음) ---------- */
 let AUPK='';
 /* 팀장 규칙: 경매 설정으로 자동 요약 + 운영진이 쓴 글(L.caprule) → 공개 사이트 [규칙]·[경매] 탭 */
@@ -282,11 +285,20 @@ function laneTbl(cur){const pf=cur?prefOf(cur).all:[],hl=i=>pf[0]===KO5[i]?' sty
     return '<tr><td><b>'+E(t.name)+'</b></td>'+KO5.map((_,i)=>'<td'+hl(i)+'>'+(by[i]?cell(t,by[i]):'<span style="color:var(--muted)">–</span>')+'</td>').join('')+'<td>'+t.m.filter(n=>po[n]==null).map(n=>cell(t,n)).join('<br>')+'</td></tr>';}).join('')+'</tbody></table></div>'+
     (cur?'<p style="font-size:12px;color:var(--muted);margin:4px 0 0">초록 칸 = 지금 매물 '+E(cur)+'의 주 라인, 파란 칸 = 부 라인. 라인은 주→부 선호로 자동 배정되고, 팀 카드에서 바꾸면 그대로 둬요.</p>':'');}
 function capRuleBox(){return '<label class="f" style="margin-top:10px">팀장 규칙 (운영진 글 · 공개 사이트 [규칙]·[경매] 탭에 자동 요약과 함께 보여요)<textarea data-lgk="caprule" maxlength="3000" style="min-height:90px" placeholder="예) 팀장은 경매 10분 전까지 접속. 입찰 철회 불가. 담합·대리 입찰 금지.">'+E(L.caprule||'')+'</textarea></label>';}
+/* 신청자 라인표: 주 라인(신청 1순위)별로 사람과 상태(팀장·낙찰·경매 중·대기·유찰) */
+function auPl(){const a=L.au||{},q=a.q||[],cur=a.on?q[0]:'',pass=new Set((a.log||[]).filter(x=>!x.t).map(x=>x.n)),own={};L.teams.forEach(t=>t.m.forEach(n=>{own[n]=t;}));
+  return L.ps.map(p=>{const n=p.n,pf=prefOf(n).all,s=stat(n),t=own[n],Li=t?posOf(t)[n]:null;
+    return {n,r1:pf[0]||'',r2:pf.slice(1,3).join('·'),ti:s.t||'',cs:s.cs,st:t?(t.cap===n?'cap':'sold'):n===cur?'cur':q.includes(n)?(pass.has(n)?'pass':'wait'):'out',tm:t?t.id:'',p:t&&t.pr&&t.pr[n]!=null?t.pr[n]:null,ln:Li!=null?KO5[Li]:'',q:q.indexOf(n)};});}
+function plHtml(pl,TN){const col=[...KO5,'전라인'],grp={};col.forEach(c=>{grp[c]=[];});const other=[];pl.forEach(x=>{(grp[x.r1]||other).push(x);});
+  const ord={cur:0,wait:1,pass:2,cap:3,sold:4,out:5},stx=x=>x.st==='cap'?E(TN(x.tm))+' 팀장':x.st==='sold'?E(TN(x.tm))+' '+(x.p!=null?x.p+'점':'')+(x.ln&&x.ln!==x.r1?' · '+x.ln:''):x.st==='cur'?'경매 중':x.st==='pass'?'유찰 · 다시 나옴':x.st==='wait'?(x.q>0?x.q+'번째 뒤':'대기'):'';
+  const box=(c,L2)=>{L2.sort((a,b)=>ord[a.st]-ord[b.st]||(b.cs||0)-(a.cs||0));const left=L2.filter(x=>x.st==='wait'||x.st==='cur'||x.st==='pass').length;
+    return '<div><h4>'+E(c)+' <small style="font-weight:400;color:var(--muted)">남은 '+left+' / '+L2.length+'명</small></h4><ul>'+L2.map(x=>'<li class="'+(x.st==='cur'?'cur':x.st==='sold'||x.st==='cap'?'done':'')+'"><b>'+E(x.n)+'</b> <small>'+E(x.ti||'')+(x.cs!=null?' · '+x.cs:'')+(x.r2?' · 부 '+E(x.r2):'')+'</small><br><small>'+stx(x)+'</small></li>').join('')+'</ul></div>';};
+  return '<div class="lg-pl">'+col.filter(c=>grp[c].length||KO5.includes(c)).map(c=>box(c,grp[c])).join('')+(other.length?box('라인 미정',other):'')+'</div>';}
 function auPack(){const a=L.au;if(!a)return {lg:L.id,on:0,note:L.caprule||''};const n=a.on?a.q[0]||'':'',s=n?stat(n):null;
   return {lg:L.id,note:L.caprule||'',on:a.on?1:0,min:a.min,inc:a.inc,bud:a.bud,size:a.size,auto:a.auto?1:0,tb:a.tb,ts:a.ts,lot:a.lot||0,end:a.end||0,
     cur:n?{n,r:s.r,t:s.t,cs:s.cs,g:s.g,w:s.w,mm:mainChamps(n).map(x=>x[0]).slice(0,4)}:null,left:a.on?a.q.length:0,next:a.on?a.q.slice(1,6):[],bid:a.bid?{t:a.bid.t,p:a.bid.p,src:a.bid.src||''}:null,
     teams:L.teams.map(t=>({id:t.id,name:t.name,cap:t.cap||'',pos:posOf(t),left:auLeft(t),need:auNeed(t),max:auMax(t),m:t.m.map(x=>[x,t.pr&&t.pr[x]!=null?t.pr[x]:null])})),
-    log:(a.log||[]).slice(-10).reverse(),rj:(a.rj||[]).slice(-12)};}
+    pl:auPl(),log:(a.log||[]).slice(-10).reverse(),rj:(a.rj||[]).slice(-12)};}
 function auPub(){const g=G();if(!g||!g.DB||!g.CAN||!L||!L.au)return;const P=auPack(),k=JSON.stringify(P);if(k===AUPK)return;AUPK=k;P.at=Date.now();g.DB.doc('pub/lgauc').set(P).catch(()=>{AUPK='';});}
 /* 팀장 입찰(#A1) 받기: 주인 화면이 접수함을 실시간으로 보고, 들어온 순서(서버 시각)대로 처리 */
 let AUL=null;const AUSEEN=new Set();
@@ -363,8 +375,8 @@ const CSS=`
 #lgroot .lg-row>*{flex:0 0 auto}#lgroot .lg-row input,#lgroot .lg-row select{width:auto}
 #lgroot .lg-f{font-size:11px;letter-spacing:1px;font-family:ui-monospace,monospace}#lgroot .lg-f i{font-style:normal;color:var(--ok)}#lgroot .lg-f u{text-decoration:none;color:var(--bad)}
 #lgroot .lg-scroll{overflow-x:auto}
-#lgroot .lg-aug{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}#lgroot .lg-aug .lg-t td:first-child{white-space:nowrap}#lgroot .lg-aug .lg-t td,#lgroot .lg-aug .lg-t th{padding:5px 6px}#lgroot .lg-aug input[data-lgaui]{width:64px!important}#lgroot .lg-lane td,#lgroot .lg-lane th{white-space:nowrap;font-size:12.5px;padding:5px 6px}
-@media (max-width:1000px){#lgroot .lg-aug{grid-template-columns:1fr}}
+#lgroot .lg-aug{display:flex;flex-direction:column;gap:18px;margin-top:14px}#lgroot .lg-aug>div{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--bg)}#lgroot .lg-aug>div>b:first-child{display:block;font-size:14px!important;margin:0 0 8px}#lgroot .lg-aug .lg-t{background:var(--card)}#lgroot .lg-aug .lg-t td:first-child{white-space:nowrap}#lgroot .lg-aug .lg-t td,#lgroot .lg-aug .lg-t th{padding:5px 6px}#lgroot .lg-aug input[data-lgaui]{width:64px!important}#lgroot .lg-lane td,#lgroot .lg-lane th{white-space:nowrap;font-size:12.5px;padding:5px 6px}
+#lgroot .lg-pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}#lgroot .lg-pl>div{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px}#lgroot .lg-pl h4{margin:0 0 6px;font-size:13.5px}#lgroot .lg-pl ul{list-style:none;margin:0;padding:0;font-size:12.5px}#lgroot .lg-pl li{padding:3px 0;border-top:1px solid var(--line)}#lgroot .lg-pl li.done{opacity:.5}#lgroot .lg-pl li.cur{background:var(--ok-bg);font-weight:700}
 #lgroot .lg-auc{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin:10px 0}
 #lgroot .lg-auc>div{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 #lgroot .lg-auc b{font-size:24px}#lgroot .lg-auc small{font-size:12.5px;color:var(--muted)}#lgroot .lg-auc-k{font-size:12px;font-weight:700;color:var(--muted)}
@@ -490,9 +502,9 @@ function vTeam(){const A=assigned(),free=L.ps.filter(p=>!A.has(p.n)).map(p=>p.n)
       h+=(n?'<div class="lg-auc"><div class="lg-auc-p"><span class="lg-auc-k">경매 중 · 남은 '+A.q.length+'명</span><b>'+E(n)+'</b><small>'+E((s.r||'').replace(/\|/g,'·'))+' · '+E(s.t||'-')+' · 점수 '+(s.cs!=null?s.cs:'-')+' · 내전 '+s.g+'판'+(s.g?' '+Math.round(s.w/s.g*100)+'%':'')+((mainChamps(n)||[]).length?' · '+E(mainChamps(n).map(x=>x[0]).slice(0,3).join(', ')):'')+'</small></div>'+
           '<div class="lg-auc-b"><span class="lg-auc-k">현재 최고가</span><b>'+(A.bid?A.bid.p+'점':'-')+'</b><small>'+(bt?E(bt.name)+' (팀장 '+E(bt.cap)+')'+(A.bid.src==='cap'?' · 팀장 입찰':''):'아직 입찰 없음 · 최소 '+A.min+'점')+'</small></div></div>'+
           '<div class="lg-aug"><div><b style="font-size:13px">입찰</b><div class="lg-scroll"><table class="lg-t"><thead><tr><th>팀</th><th>남은 예산</th><th>남은 자리</th><th>최대 입찰</th><th>입찰</th></tr></thead><tbody>'+L.teams.map(t=>{const mx=auMax(t),nx=A.bid?A.bid.p+A.inc:A.min;
-            return '<tr'+(A.bid&&A.bid.t===t.id?' style="background:var(--ok-bg)"':'')+'><td><b>'+E(t.name)+'</b> <small style="color:var(--muted)">'+E(t.cap)+'</small></td><td class="n">'+auLeft(t)+'</td><td class="n">'+auNeed(t)+'</td><td class="n">'+mx+'</td><td style="white-space:nowrap"><button type="button" class="sm go" data-lgaub="'+E(t.id)+'"'+(mx>=nx&&!(A.bid&&A.bid.t===t.id)?'':' disabled')+'>+'+(A.bid?A.inc:A.min)+' → '+nx+'</button> <input type="number" data-lgaui="'+E(t.id)+'" placeholder="금액" step="'+A.inc+'" style="width:80px"'+(mx>=A.min?'':' disabled')+'> <button type="button" class="sm" data-lgaux="'+E(t.id)+'"'+(mx>=A.min?'':' disabled')+'>부르기</button></td></tr>';}).join('')+'</tbody></table></div></div><div><b style="font-size:13px">라인 배치표</b>'+laneTbl(n)+'</div></div>'+
+            return '<tr'+(A.bid&&A.bid.t===t.id?' style="background:var(--ok-bg)"':'')+'><td><b>'+E(t.name)+'</b> <small style="color:var(--muted)">'+E(t.cap)+'</small></td><td class="n">'+auLeft(t)+'</td><td class="n">'+auNeed(t)+'</td><td class="n">'+mx+'</td><td style="white-space:nowrap"><button type="button" class="sm go" data-lgaub="'+E(t.id)+'"'+(mx>=nx&&!(A.bid&&A.bid.t===t.id)?'':' disabled')+'>+'+(A.bid?A.inc:A.min)+' → '+nx+'</button> <input type="number" data-lgaui="'+E(t.id)+'" placeholder="금액" step="'+A.inc+'" style="width:80px"'+(mx>=A.min?'':' disabled')+'> <button type="button" class="sm" data-lgaux="'+E(t.id)+'"'+(mx>=A.min?'':' disabled')+'>부르기</button></td></tr>';}).join('')+'</tbody></table></div>'+
           '<div class="lg-row" style="margin-top:10px"><button type="button" class="go" data-lgact="ausell"'+(A.bid?'':' disabled')+'>낙찰</button><button type="button" data-lgact="aupass">유찰 (맨 뒤로)</button><button type="button" data-lgact="aubidx"'+(A.bid?'':' disabled')+'>입찰 취소</button><button type="button" data-lgact="auundo"'+(A.log.length?'':' disabled')+'>한 명 되돌리기</button><button type="button" data-lgact="aufill">남은 사람 최소가로 자동 배정</button><button type="button" data-lgact="auend">경매 끝내기</button></div>'+
-          (A.q.length>1?'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">다음 순서: '+A.q.slice(1,9).map(E).join(' › ')+(A.q.length>9?' …':'')+'</p>':'')
+          (A.q.length>1?'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">다음 순서: '+A.q.slice(1,9).map(E).join(' › ')+(A.q.length>9?' …':'')+'</p>':'')+'</div><div><b style="font-size:13px">라인 배치표 (팀별)</b>'+laneTbl(n)+'</div><div><b style="font-size:13px">신청자 라인표 (주 라인별)</b>'+plHtml(auPl(),id=>((L.teams.find(t=>t.id===id)||{}).name)||'?')+'</div></div>'
         :'<div style="margin:8px 0"><b style="font-size:13px">라인 배치표</b>'+laneTbl('')+'</div><p class="lg-turn">경매가 끝났어요. 남은 예산: '+L.teams.map(t=>E(t.name)+' '+auLeft(t)+'점').join(' · ')+'</p><div class="lg-row"><button type="button" data-lgact="auundo"'+(A.log.length?'':' disabled')+'>한 명 되돌리기</button><button type="button" data-lgact="auend">경매 끝내기</button></div>')+
         (A.log.length?'<details style="margin-top:10px"><summary style="font-size:13px;cursor:pointer">경매 기록 '+A.log.length+'건</summary><ol style="font-size:13px;margin:6px 0 0;padding-left:20px">'+A.log.map(x=>'<li>'+E(x.n)+' — '+(x.t?E((L.teams.find(t=>t.id===x.t)||{}).name||'?')+' '+x.p+'점'+(x.auto?' (자동)':''):'유찰')+'</li>').join('')+'</ol></details>':'');}}
   if(mode==='draft'){if(!dr.on){const capOpt=i=>'<select data-lgcap="'+i+'"><option value="">팀장</option>'+L.ps.map(p=>'<option'+(dr.caps[i]===p.n?' selected':'')+'>'+E(p.n)+'</option>').join('')+'</select>';
@@ -640,7 +652,7 @@ function bind(){const root=$('lgroot');
     if(act==='aubidx')change(()=>{if(L.au)L.au.bid=null;});
     if(act==='auundo')change(auUndo);
     if(act==='aufill'){if(!confirm('남은 '+((L.au&&L.au.q.length)||0)+'명을 자리가 빈 팀에 최소가로 넣을까요?'))return;change(auFill);}
-    if(act==='auend'){if(!confirm('경매를 끝낼까요? (낙찰 결과와 낙찰가는 그대로 남아요)'))return;change(()=>{if(L.au){L.au.on=0;L.au.bid=null;L.au.end=0;}});}
+    if(act==='auend'){if(!confirm('경매를 끝낼까요? (낙찰 결과와 낙찰가는 그대로 남아요)'))return;change(()=>{if(L.au){L.au.on=0;L.au.bid=null;L.au.end=0;auPosAll(true);}});}
     if(act==='drundo')change(drUndo);
     if(act==='drend')change(()=>{L.dr.on=0;});
     if(act==='bulk'){const R=LG.resolve(L),over=$('lgso').checked,ms=R.M.filter(m=>!m.bye&&!(m.A==='BYE'||m.B==='BYE')&&(over||!L.sch[m.id]));

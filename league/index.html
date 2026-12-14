@@ -11,7 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../shim.js"></script>
-<script src="engine.js?v=20261214b"></script>
+<script src="engine.js?v=20261214c"></script>
 <style>
 :root{color-scheme:light;--bg:#f6f5f1;--panel:#fffffe;--soft:#f3f2ee;--soft2:#efeee9;--line:#e4e2dc;--line2:#d3d1c9;--ink:#16191e;--text:#2a2e35;--sub:#23272e;--mute:#5b616b;
   --blue:#1f5fbf;--blue-bg:#e4eefb;--red:#b8323f;--red-bg:#fbe7e9;--teal:#0e6b62;--teal-bg:#e3f5ec;--teal-l:#9ccfc8;--gold:#7a5a12;--gold-bg:#f3ebda;--ok:#0f5c39}
@@ -104,6 +104,10 @@ section[data-p][hidden]{display:none}
 .axtm{border-collapse:collapse;width:100%;font-size:14px}.axtm th{font-size:12px;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}.axtm td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 .axtm tr.top td{background:var(--teal-bg)}.axtm tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--sub)}.axtm .mm{font-size:12.5px;color:var(--mute)}
 .axln td,.axln th{white-space:nowrap}.axln td small{color:var(--mute);font-size:12px}.axln .m1{background:var(--teal-bg)}.axln .m2{background:var(--blue-bg)}
+.plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.plc{border:1px solid var(--line);background:var(--bg);padding:10px 12px}.plc h3{margin:0 0 6px;font-size:15px;color:var(--ink)}.plc h3 small{font-size:12px;font-weight:400;color:var(--mute)}
+.plc ul{list-style:none;margin:0;padding:0}.plc li{display:flex;flex-direction:column;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.plc li b{color:var(--ink)}.plc li small{font-size:12px;color:var(--mute)}.plc li em{font-style:normal;font-size:12px;color:var(--sub)}
+.plc li.cur{background:var(--teal-bg);margin:0 -12px;padding:6px 12px}.plc li.cur em{color:var(--teal);font-weight:700}.plc li.sold,.plc li.cap{opacity:.55}.plc li.pass em{color:var(--red)}
 .axl{margin:0;padding-left:20px;font-size:13.5px}.axl li{margin:2px 0}
 @media (max-width:720px){.ax{grid-template-columns:1fr}.axp b.nm,.axb b{font-size:26px}}
 .tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}
@@ -221,6 +225,6 @@ button.tch:hover{background:var(--bg)}.tch .r{margin-left:auto}.tc:not(.open) bu
 <section data-p="auc" role="tabpanel" hidden></section>
 <footer class="foot"><a href="../">기사단 내전 홈</a><span>시각은 모두 한국 시간(KST)입니다.</span></footer>
 </main>
-<script src="app.js?v=20261214b"></script>
+<script src="app.js?v=20261214c"></script>
 </body>
 </html>
