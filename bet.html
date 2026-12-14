@@ -89,6 +89,8 @@ svg{display:block;width:100%;height:auto;overflow:visible;font-family:inherit}
 /* 등록 */
 form.reg{display:flex;flex-wrap:wrap;gap:8px}
 form.reg input{flex:1 1 160px;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0}
+form.reg select{flex:1 1 100%;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:0}
+form.reg .or{flex:1 1 100%;font-size:12px;color:var(--mute);margin:2px 0 -2px}
 form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
 .msg{font-size:13px;color:var(--mute);margin-top:8px;min-height:1.5em}.msg.bad{color:var(--dn)}.msg.ok{color:var(--up)}
 .rtx{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:14px;line-height:1.7;color:var(--txt)}
@@ -198,6 +200,8 @@ form.spf .row{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;ga
   <section class="card">
     <div class="ch"><h2>참가 등록</h2><small>라이엇 ID로 솔랭 기록을 찾아 연결해요</small></div>
     <form class="reg" id="reg" autocomplete="off">
+      <select id="rp" aria-label="기사단원에서 고르기" hidden><option value="">기사단원 명단에서 고르기</option></select>
+      <span class="or" id="rpor" hidden>고르면 아래 칸이 채워져요 · 명단에 없으면 직접 적어 주세요</span>
       <input id="rn" maxlength="20" placeholder="이름 (내전에서 쓰는 이름)">
       <input id="rg" maxlength="40" placeholder="라이엇 ID (닉네임#태그)">
       <button type="submit">등록</button>
@@ -428,7 +432,7 @@ function drawSpon(){const A=SPON.filter(x=>x&&x.n),ok=A.filter(x=>x.ok).sort((a,
   $('spok').innerHTML=ok.length?ok.map(x=>li(x,0)).join(''):'<li class="empty" style="border:0;display:block;background:none">아직 승인된 후원이 없어요. 위에서 후원을 신청해 주세요.</li>';
   $('spwait').innerHTML=wt.map(x=>li(x,1)).join('');$('spwcard').hidden=!wt.length;
   $('spsub').textContent='운영진이 승인한 후원'+(ok.length?' '+ok.length+'건':'');const c=$('spcnt');c.hidden=!ok.length;c.textContent=ok.length;}
-function drawAll(newT){drawResult();drawSpon();drawTeams();drawRules();$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
+function drawAll(newT){try{drawPick();}catch(_){}drawResult();drawSpon();drawTeams();drawRules();$('lbsub').textContent=WLM()?'승−패(이긴 판 − 진 판) 순, 같으면 LP 변동 순':'시작 대비 LP 변동 순, 같으면 승−패 순';if(!MODEPICK){const want=WLM()?'w':'d';if(MODE!==want){MODE=want;[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}}drawBoard();drawLegend();drawLine();drawBars();drawFeed(newT);$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);}
 
 /* ---------- 실시간 흉내: 몇 초마다 누군가 한 판 끝냄 (실제 버전은 서버가 몇 분마다 라이엇에서 가져옴) ---------- */
 let LIVE=true,liveT=null;
@@ -445,10 +449,22 @@ $('lg').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');
 $('mode').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;MODE=b.dataset.m;MODEPICK=true;[...$('mode').children].forEach(x=>x.classList.toggle('on',x===b));drawLegend();drawLine();});
 $('view').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;TV=b.dataset.v==='t';if(TV&&MODE==='a'){MODE=WLM()?'w':'d';[...$('mode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===MODE));}drawLegend();drawLine();});
 $('line').addEventListener('pointermove',lineHover);$('line').addEventListener('pointerleave',()=>{$('tipl').style.display='none';});
+/* 기사단원 명단(기사단 내전 공개 화면 저장본 pub/snap 의 bp: [이름, 티어, …, 라이엇 ID(8번째)])에서 골라 이름·라이엇 ID 채우기 */
+let POOLP=[];
+function drawPick(){const sel=$('rp');if(!POOLP.length){sel.hidden=true;$('rpor').hidden=true;return;}
+  const low=s=>String(s).replace(/\s+/g,'').toLowerCase(),reg=new Set(P.map(p=>low(p.n))),regG=new Set(P.map(p=>low(p.g))),cur=sel.value;
+  sel.innerHTML='<option value="">기사단원 명단에서 고르기 ('+POOLP.length+'명)</option>'+POOLP.map((x,i)=>{const done=reg.has(low(x.n))||(x.g&&regG.has(low(x.g)));
+    return '<option value="'+i+'"'+(done?' disabled':'')+(String(i)===cur?' selected':'')+'>'+esc(x.n)+(x.t?' · '+esc(x.t):'')+(done?' (등록됨)':x.g?'':' (라이엇 ID 없음)')+'</option>';}).join('');
+  sel.hidden=false;$('rpor').hidden=false;}
+async function loadPool(){try{const r=await fetch('https://firestore.googleapis.com/v1/projects/rkg-lol/databases/(default)/documents/pub/snap',{cache:'no-store'}),d=await r.json();
+  const j=d&&d.fields&&d.fields.j&&d.fields.j.stringValue,S=j?JSON.parse(j):null;
+  POOLP=((S&&S.bp)||[]).map(x=>({n:String(x[0]||'').trim(),t:String(x[1]||'').trim(),g:String(x[8]||'').trim()})).filter(x=>x.n).sort((a,b)=>a.n.localeCompare(b.n,'ko'));drawPick();}catch(_){}}
+$('rp').addEventListener('change',e=>{const x=POOLP[+e.target.value];if(!x||e.target.value==='')return;$('rn').value=x.n.slice(0,20);$('rg').value=x.g;const m=$('rmsg');
+  if(x.g){m.className='msg';m.textContent=x.n+' 님('+x.g+')을 골랐어요. 맞으면 등록을 눌러 주세요.';}else{m.className='msg bad';m.textContent='명단에 '+x.n+' 님의 라이엇 ID가 없어요. 라이엇 ID를 직접 적어 주세요.';$('rg').focus();}});
 $('reg').addEventListener('submit',async e=>{e.preventDefault();const n=$('rn').value.trim(),g=$('rg').value.trim(),m=$('rmsg');
   if(API){const bt=$('reg').querySelector('button');if(!n||!g){m.className='msg bad';m.textContent='이름과 라이엇 ID를 적어 주세요.';return;}
     bt.disabled=true;m.className='msg';m.textContent='라이엇에서 계정을 찾는 중…';
-    try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a:'reg',n,g})}),d=await r.json();m.className='msg '+(d.ok?'ok':'bad');m.textContent=d.msg||'';if(d.ok){$('rn').value='';$('rg').value='';load();}}
+    try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a:'reg',n,g})}),d=await r.json();m.className='msg '+(d.ok?'ok':'bad');m.textContent=d.msg||'';if(d.ok){$('rn').value='';$('rg').value='';$('rp').value='';load();}}
     catch(err){m.className='msg bad';m.textContent='등록하지 못했어요. 잠시 뒤 다시 눌러 주세요.';}
     finally{bt.disabled=false;}return;}
   if(!n){m.className='msg bad';m.textContent='이름을 적어 주세요.';return;}
@@ -480,6 +496,7 @@ $('spf').addEventListener('submit',async e=>{e.preventDefault();const n=$('spn')
   catch(err){m.className='msg bad';m.textContent='신청하지 못했어요 ('+(err.message||err)+').';}finally{bt.disabled=false;}});
 let rzT;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{drawLine();drawBars();},120);});
 setInterval(()=>{$('upd').textContent=hm(LAST)+' 갱신 · '+ago(LAST);},3e4);
+loadPool();
 if(API){$('regnote').textContent='등록하면 라이엇에서 계정을 찾아 연결하고, 10분마다 솔로 랭크 기록을 가져와요.';let c=null;try{c=JSON.parse(localStorage.getItem(CKEY)||'null');}catch(_){}
   if(c&&c.ok){try{fromApi(c);$('ttl').textContent=RULE.title;drawAll();regState();}catch(_){c=null;}}
   if(!(c&&c.ok)){document.body.classList.add('ld');$('upd').textContent='불러오는 중…';}
