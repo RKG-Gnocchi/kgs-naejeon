@@ -42,6 +42,11 @@ function drawAuc(){const b=document.querySelector('[data-t="auc"]'),sec=$('[data
         '<input id="acA" type="number" step="'+A.inc+'" min="'+nx+'" max="'+mt.max+'" placeholder="금액" style="width:110px"><button type="button" class="btn" data-ac="bidx"'+(A.cur&&mt.max>=A.min?'':' disabled')+'>부르기</button></div>'+
         '<p class="msg'+(rj?' bad':'')+'" id="acM" role="status">'+(A.bid&&A.bid.t===mt.id?'지금 우리 팀이 최고가예요.':rj?'입찰이 거절됐어요: '+E(rj.why):AUSENT&&Date.now()-AUSENT<15000?'입찰을 보냈어요. 잠시 뒤 반영돼요.':mt.need<=0?'팀 인원이 다 찼어요.':'')+'</p>';}
     h+='</div>';}
+  {const cp=A.cur&&A.on?String(A.cur.r||'').split('|').filter(Boolean):[],KO=['탑','정글','미드','원딜','서폿'],hl=i=>cp[0]===KO[i]?' class="m1"':cp.slice(1).includes(KO[i])?' class="m2"':'';
+    h+='<div class="card"><h2>라인 배치표</h2><div class="scroll"><table class="axtm axln"><thead><tr><th>팀</th>'+KO.map((l,i)=>'<th'+hl(i)+'>'+l+'</th>').join('')+'<th>후보</th></tr></thead><tbody>'+
+      A.teams.map(t=>{const po=t.pos||{},by={},pr={};(t.m||[]).forEach(([n,p])=>{pr[n]=p;if(po[n]!=null)by[po[n]]=n;});const c=n=>E(n)+(pr[n]!=null?' <small>'+pr[n]+'</small>':'');
+        return '<tr class="'+(mt&&mt.id===t.id?'mine':'')+'"><td><b>'+E(t.name)+'</b></td>'+KO.map((_,i)=>'<td'+hl(i)+'>'+(by[i]?c(by[i]):'<span class="mm">–</span>')+'</td>').join('')+'<td>'+(t.m||[]).filter(([n])=>po[n]==null).map(([n])=>c(n)).join('<br>')+'</td></tr>';}).join('')+'</tbody></table></div>'+
+      (cp.length?'<p class="mute" style="font-size:12px;margin:8px 0 0">초록 칸 = 지금 매물의 주 라인, 파란 칸 = 부 라인. 빈 칸(–)이 그 라인이 아직 비어 있는 팀이에요.</p>':'')+'</div>';}
   h+='<div class="card"><h2>팀 현황</h2><div class="scroll"><table class="axtm"><thead><tr><th>팀</th><th>남은 예산</th><th>남은 자리</th><th>최대 입찰</th><th>멤버 (낙찰가)</th></tr></thead><tbody>'+
     A.teams.map(t=>'<tr class="'+(A.bid&&A.bid.t===t.id?'top ':'')+(mt&&mt.id===t.id?'mine':'')+'"><td><b>'+E(t.name)+'</b><div class="mm">팀장 '+E(t.cap)+'</div></td><td>'+t.left+'</td><td>'+t.need+'</td><td>'+t.max+'</td><td class="mm">'+t.m.map(([n,p])=>E(n)+(p!=null?' '+p:'')).join(', ')+'</td></tr>').join('')+'</tbody></table></div></div>';
   if((A.log||[]).length)h+='<div class="card"><h2>최근 결과</h2><ol class="axl">'+A.log.map(x=>'<li>'+E(x.n)+' → '+(x.t?E(TT(x.t))+' '+x.p+'점'+(x.auto?' (자동 배정)':''):'유찰')+'</li>').join('')+'</ol></div>';
