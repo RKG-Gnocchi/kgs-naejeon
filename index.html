@@ -2638,6 +2638,13 @@ const GFIX=[
    ln:{w:['언어는당신의인격','웃으면복이와요','ILYS','부자동네장기동','르블랑king'],l:['Schneider','나쵸','Tokyo','코드','내맘대로안댐']},pc:{'Schneider':'다리우스','언어는당신의인격':'크산테','ILYS':'이블린','르블랑king':'바드'}},
   {d:'11/03',w:['Schneider','나쵸','Tokyo','웃으면복이와요','ILYS'],l:['내맘대로안댐','박사','르블랑king','부자동네장기동','코드'],
    ln:{w:['웃으면복이와요','나쵸','ILYS','Schneider','Tokyo'],l:['르블랑king','코드','부자동네장기동','박사','내맘대로안댐']}}];
+/* 환산표 변경(12/15) 뒤 라인 보너스 맞추기: 예전 표 기준 '환산 티어'가 그대로 되도록 새 표에 맞춘 값. 지금 값이 예전 값 그대로일 때만 한 번 바꿈 */
+const TMIG=[["나는상헌이","원딜+1.5","원딜+1"],["나쵸","서폿+1.5","서폿+1.7"],["노력없이부자되기","탑-2, 정글-4, 미드-5, 원딜-2.5","탑-0.9, 정글-3.3, 미드-6.5, 원딜-1.7"],["뇨끼","탑-10.5, 미드-9.5","탑-8.1, 미드-7.1"],["르블랑king","미드+4.5","미드+5.7"],["밍채공주","미드+2.5","미드+1.8"],["박사","원딜+2.5","원딜+2.2"],["아니 아 나이스","서폿+6.5","서폿+4.8"],["안녕 띠버","정글+1, 서폿+6","정글+0.8, 서폿+5.5"],["안형찬","정글+2.5, 미드+3, 서폿+3","정글+1.8, 미드+2.8, 서폿+1.7"],["약기토리","원딜-5.5, 서폿+1.5","원딜-4.1, 서폿+1.1"],["웃으면복이와요","탑+0.5, 원딜-4, 서폿-1","탑+1.6, 원딜-3.6, 서폿-0.8"],["유저없음","미드-2.5, 원딜-2, 서폿-2.5","미드-1.4, 원딜-2, 서폿-2.5"],["플레이어","원딜 -2","원딜-1.2"],["현상유지","탑+3, 미드-2","탑+1.3, 미드-2.8"],["DoPamin","탑+2.5, 정글+0.5","탑+2.1, 정글+0.2"],["Everton","서폿+3.5","서폿+3.9"],["nearnights","탑+1, 미드+2, 원딜+1, 서폿+6","탑+0.5, 미드+3.2, 원딜+1, 서폿+6.2"],["Schneider","서폿+4.5","서폿+4.9"],["Tokyo","미드+3.5, 원딜+1.5, 서폿+3.5","미드+2.6, 원딜+1.2, 서폿+3.3"]];
+let TMIGD=false;
+function tierMig(){if(TMIGD||!(DB&&OWNER)||SNAPMODE||!poolBase.length)return;TMIGD=true;let k=0;
+  TMIG.forEach(([n,o,v])=>{const p=poolBase.find(p=>String(p.n||'').trim()===n);if(!p||String(p.x||'')!==o)return;k++;
+    DB.doc('pool/'+p.id).update({x:v}).catch(()=>{TMIGD=false;});});
+  if(k)schedulePub(1500);}
 let GFIXED=false;
 function gameFix(){if(GFIXED||!(DB&&OWNER)||SNAPMODE||!games.length)return;GFIXED=true;
   const md=t=>{const k=new Date((+t||0)+9*36e5),p=v=>String(v).padStart(2,'0');return p(k.getUTCMonth()+1)+'/'+p(k.getUTCDate());},tr=a=>(a||[]).map(x=>String(x).trim()),same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
@@ -4214,10 +4221,10 @@ document.getElementById('rooms').addEventListener('click',e=>{
     drawRooms();updateView();rReady.r=true;procRsub();
     if(!RESTORED&&RM){RESTORED=true;restoreLast();}
     schedulePub(1500);},()=>{});
-  DB.collection('games').onSnapshot(s=>{{const all=s.docs.map(d=>Object.assign({id:d.id},cl(d.data())));all.forEach(g=>{try{if(g.pc)Object.keys(g.pc).forEach(k=>{if(CHKO[g.pc[k]])g.pc[k]=CHKO[g.pc[k]];});if(g.bans)['b','r'].forEach(t=>{if(Array.isArray(g.bans[t]))g.bans[t]=g.bans[t].map(c=>CHKO[c]||c);});}catch(_){}});games=all.filter(g=>g.map!=='aram'&&g.map!=='ext'&&g.map!=='evt');ARAMG=all.filter(g=>g.map==='aram');EXTG=all.filter(g=>g.map==='ext');EVG=all.filter(g=>g.map==='evt');}try{evStatDraw();}catch(_){}try{arDraw();}catch(_){}try{exDraw();if(isEx()&&!EXL)exDrawCard();if(is35()&&!V35)v35Draw();}catch(_){}sync();rReady.g=true;procRsub();try{gameFix();}catch(_){}},()=>{});
+  DB.collection('games').onSnapshot(s=>{{const all=s.docs.map(d=>Object.assign({id:d.id},cl(d.data())));all.forEach(g=>{try{if(g.pc)Object.keys(g.pc).forEach(k=>{if(CHKO[g.pc[k]])g.pc[k]=CHKO[g.pc[k]];});if(g.bans)['b','r'].forEach(t=>{if(Array.isArray(g.bans[t]))g.bans[t]=g.bans[t].map(c=>CHKO[c]||c);});}catch(_){}});games=all.filter(g=>g.map!=='aram'&&g.map!=='ext'&&g.map!=='evt');ARAMG=all.filter(g=>g.map==='aram');EXTG=all.filter(g=>g.map==='ext');EVG=all.filter(g=>g.map==='evt');}try{evStatDraw();}catch(_){}try{arDraw();}catch(_){}try{exDraw();if(isEx()&&!EXL)exDrawCard();if(is35()&&!V35)v35Draw();}catch(_){}sync();rReady.g=true;procRsub();try{gameFix();}catch(_){}try{tierMig();}catch(_){}},()=>{});
   if(CAN){DB.collection('rsub').onSnapshot(s=>{RSUB=[];s.docs.forEach(d=>{const x=cl(d.data())||{};(x.items||[]).forEach(it=>{if(it&&typeof it==='object'){it.by=d.id;RSUB.push(it);}});});rReady.s=true;procRsub();},()=>{rReady.s=true;procRsub();});
     DB.doc('rskip/list').onSnapshot(s=>{RSKIP=new Set(s.exists?(cl(s.data()).ids||[]):[]);rReady.k=true;procRsub();},()=>{rReady.k=true;procRsub();});}
-  DB.collection('pool').onSnapshot(s=>{poolBase=s.docs.map(d=>Object.assign({n:'',t:'',r:'',c:'일반',a:'',x:'',g:'',m:''},cl(d.data()),{id:d.id}));mergePool();rReady.p=true;procRsub();},()=>{rReady.p=true;});
+  DB.collection('pool').onSnapshot(s=>{poolBase=s.docs.map(d=>Object.assign({n:'',t:'',r:'',c:'일반',a:'',x:'',g:'',m:''},cl(d.data()),{id:d.id}));mergePool();rReady.p=true;procRsub();try{tierMig();}catch(_){}},()=>{rReady.p=true;});
   DB.collection('pooladd').onSnapshot(s=>{extDocs={};s.docs.forEach(d=>{extDocs[d.id]=(cl(d.data()).items)||[];});mergePool();},()=>{});
   DB.doc('meta/base').onSnapshot(s=>{base=s.exists?(cl(s.data()).m||{}):{};sync();},()=>{});
   DB.doc('meta/rep').onSnapshot(s=>{REP=s.exists?(cl(s.data()).m||{}):{};REPAT=s.exists?(cl(s.data()).at||{}):{};REPREADY=true;try{drawProf();drawPGrid();}catch(_){}schedulePub(1500);},()=>{REPREADY=true;});
