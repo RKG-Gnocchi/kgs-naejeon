@@ -1550,7 +1550,7 @@ function mergePool(){
   const ext=[];Object.keys(extDocs).forEach(uid=>(extDocs[uid]||[]).forEach(it=>ext.push(Object.assign({n:'',t:'',r:'',c:'일반',a:'',x:'',g:'',m:''},it,{ext:true,by:uid}))));
   const names=new Set(poolBase.map(p=>String(p.n).trim()).filter(Boolean));
   pool=poolBase.concat(ext.filter(p=>!(String(p.n).trim()&&names.has(String(p.n).trim())))).sort((a,b)=>String(a.n).localeCompare(String(b.n),'ko'));
-  refresh();}
+  refresh();try{schedulePub(1500);}catch(_){}}
 function addPool(o){o=Object.assign({n:'',t:'',r:'',c:'일반',a:'',x:'',g:'',m:''},o||{});
   if(DB){if(OWNER){DB.collection('pool').add(o).catch(()=>{});}else if(MYID){o.id='e'+Date.now()+Math.random().toString(36).slice(2,6);extDocs[MYID]=(extDocs[MYID]||[]).concat([pick(o)]);mergePool();extSave(MYID);}}
   else if(!SNAPMODE){o.id='p'+Date.now()+Math.random().toString(36).slice(2,6);pool.push(o);save();}}
@@ -2013,7 +2013,7 @@ function pubMsg(t){['pubmsg','sgpubmsg'].forEach(id=>{const el=document.getEleme
 async function autoPublish(force){
   if(pubBusy||SNAPMODE||!DB||!OWNER)return;
   if(!SGREADY||!PUBREADY||!SGLREADY||!ROOMSREADY||!TOTOREADY||!(STKREADY||STKERR)){schedulePub(3000);return;}
-  const SR=snapRooms(),key=sgHash(snapKey(SR,ICONS,snapSu(),snapSl(),snapRv(SR))+JSON.stringify(sgSnap())+JSON.stringify(ttSnap())+JSON.stringify(totoSnap())+JSON.stringify([arSnap(),arSnap(EVG),exSnap()])+relKey()+'|code:'+(typeof SRC==='string'?SRC.length:0)),bt=document.getElementById('pubnow');
+  const SR=snapRooms(),key=sgHash(snapKey(SR,ICONS,snapSu(),snapSl(),snapRv(SR))+JSON.stringify(sgSnap())+JSON.stringify(ttSnap())+JSON.stringify(totoSnap())+JSON.stringify([arSnap(),arSnap(EVG),exSnap()])+JSON.stringify(bpSnap())+relKey()+'|code:'+(typeof SRC==='string'?SRC.length:0)),bt=document.getElementById('pubnow');
   /* 반영 안 된 변경이 생기면 5초 뒤 자동 반영(버튼으로 즉시 반영도 가능) */
   if(!force){const dirty=key!==PUBKEY;if(bt){bt.classList.toggle('go',dirty);bt.textContent=dirty?'공개 화면 지금 갱신 (반영 안 된 변경 있음)':'공개 화면 지금 갱신';}
     if(dirty){if(!AUTOPUB){AUTOPUB=Date.now()+AP_WAIT;clearTimeout(apAT);apAT=setTimeout(autoPubTick,AP_WAIT);}
