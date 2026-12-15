@@ -280,6 +280,7 @@ table.rt{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
 .rt th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .rt td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
 .rt tr:last-child td{border-bottom:0}
+.rtier{min-width:420px}.rtier th,.rtier td{text-align:right;padding:6px 10px}.rtier th:first-child,.rtier td:first-child{text-align:left}.rtier td:not(:first-child){font-variant-numeric:tabular-nums}.rtier tr.tg td{border-top:2px solid var(--line)}
 .rt td:first-child{white-space:nowrap;font-weight:600}
 .rt td.v{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
 .rchk{list-style:none;margin:0 0 12px;padding:0;counter-reset:c}
@@ -982,12 +983,12 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <div class="rbox"><h3>점수 계산</h3>
 <p class="rp">티어별·라인별 <b>환산표 점수</b>에서 시작해 아래 감점과 보정을 더해요. 챔프폭·부 라인·오프 라인 감점은 <b>기본 감점 × 0.6 × 티어 배율</b>로 들어가요. 티어 배율은 에메랄드1 이상 0.55, 골드1 이하 0.40이고 그 사이는 티어마다 조금씩 줄어요.</p>
 <div class="scroll"><table class="rt"><thead><tr><th>구분</th><th>기본 감점</th><th>설명</th></tr></thead><tbody>
-<tr><td>완전 원챔</td><td class="v">−20</td><td>밴 한 장에 무너지는 경우. 예: 다이아1 탑 원챔은 일반 판 29.1점(−6.6), 피어리스 25.8점(−9.9)</td></tr>
+<tr><td>완전 원챔</td><td class="v">−20</td><td>밴 한 장에 무너지는 경우. 예: 다이아1 탑 원챔은 일반 판 22.9점(−6.6), 피어리스 19.6점(−9.9)</td></tr>
 <tr><td>준원챔</td><td class="v">−10 / −15</td><td>사실상 한 챔프 위주지만 대체 픽이 하나쯤 있는 경우. 대체 픽이 약할수록 −15</td></tr>
 <tr><td>장인 · 2챔</td><td class="v">−5</td><td>주챔이 뚜렷하지만 다른 챔프도 가능. 라이엇 전적이 있으면 자동 판정도 돼요</td></tr>
 <tr><td>피어리스 · 노밴</td><td class="v">×1.5 / 0</td><td>피어리스는 같은 챔프를 다시 못 써서 챔프폭 감점 ×1.5, 노밴은 챔프폭 감점 없음</td></tr>
-<tr><td>부 라인 배치</td><td class="v">−5</td><td>명단에 부 라인으로 적힌 라인. 예: 다이아1 미드 주력이 탑에 가면 34.1점(원래 탑 35.7)</td></tr>
-<tr><td>오프 라인 배치</td><td class="v">−12</td><td>주·부 라인이 아닌 곳. 원챔 계열이면 +5 더. 예: 다이아1 미드 주력이 정글에 가면 32.8점(원래 정글 36.8)</td></tr>
+<tr><td>부 라인 배치</td><td class="v">−5</td><td>명단에 부 라인으로 적힌 라인. 예: 다이아1 미드 주력이 탑에 가면 27.9점(원래 탑 29.5)</td></tr>
+<tr><td>오프 라인 배치</td><td class="v">−12</td><td>주·부 라인이 아닌 곳. 원챔 계열이면 +5 더. 예: 다이아1 미드 주력이 정글에 가면 25.8점(원래 정글 29.8)</td></tr>
 <tr><td>전라인</td><td class="v">0</td><td>“전라인”으로 적으면 어느 라인이든 그 라인 점수 그대로</td></tr>
 <tr><td>내전 승패</td><td class="v">±0.2 / ±0.15</td><td>단판은 이기면 +0.2·지면 −0.2, 3판 2선승·5판 3선승은 판마다 ±0.15. 계속 누적되고 최대 ±6</td></tr>
 <tr><td>추가 보정</td><td class="v">±N점</td><td>운영진이 사람별로 직접 넣는 점수</td></tr>
@@ -996,6 +997,10 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <tr><td>안 가는 라인</td><td class="v">배치 안 함</td><td>적어 둔 라인에는 팀을 짤 때 넣지 않아요. 전라인이어도 이 라인으로는 오프로도 보내지 않아요. 기사단원 카드에서 라인마다 “안 감”을 눌러도 돼요</td></tr>
 <tr><td>이번 방 라인</td><td class="v">—</td><td>오늘 방에서만 라인을 바꾸면 그 라인에 배치하되, 풀 라인과 다르면 오프 감점</td></tr>
 </tbody></table></div></div>
+
+<div class="rbox"><h3>내전 점수표</h3>
+<p class="rp">티어·라인별 기본 점수(환산표)예요. 마스터·그마·챌린저는 LP 구간으로 나누고, 실버3 아래는 모두 “실버3 이하”로 계산해요. 위 감점·보정은 이 점수에서 더하고 빼요.</p>
+<div class="scroll"><table class="rt rtier"><thead><tr><th>티어</th><th>탑</th><th>정글</th><th>미드</th><th>원딜</th><th>서폿</th></tr></thead><tbody id="rtierT"></tbody></table></div></div>
 
 <div class="rbox"><h3>팀 짜기 체크</h3>
 <ol class="rchk">
@@ -1096,6 +1101,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 </main>
 <script>
 const T=[["마/그/챌 2100 이상",67,66,62,65,52],["마/그/챌 2000~2099",65.8,64,61,64.6,51.2],["마/그/챌 1900~1999",65,63.5,60.3,64.3,50.8],["마/그/챌 1800~1899",64.2,62.8,59,64,50.4],["마/그/챌 1700~1799",63.5,61.8,57.8,63.6,50],["마/그/챌 1600~1699",62.8,60.9,56.6,63,49.5],["마/그/챌 1500~1599",61.1,60,55.4,62.5,49],["마/그/챌 1400~1499",58.8,58.5,53.9,61.8,48.4],["마/그/챌 1300~1399",56.3,56.5,52.2,60,47.1],["마/그/챌 1200~1299",53.7,54.2,50.8,57.4,45.4],["마/그/챌 1100~1199",52,51.9,49.8,54.9,43.6],["마/그/챌 1000~1099",50.5,49.5,48.6,52.4,42],["마/그/챌 900~999",48.8,47.3,47.1,49.9,40],["마/그/챌 800~899",46.5,45.3,45.7,47.4,38.4],["마/그/챌 700~799",44.1,43.3,45,44.9,36.9],["마/그/챌 600~699",42.4,41.5,43.9,42.1,35.5],["마/그/챌 500~599",40.4,40,42.1,39.5,34.5],["마/그/챌 400~499",38.2,38.8,40.5,37.2,33.5],["마/그/챌 300~399",36.5,37.5,39.2,35,32.7],["마/그/챌 200~299",34.8,35.8,38.4,33,31.8],["마/그/챌 100~199",32.7,33.6,37.5,30.9,30.8],["마/그/챌 0~99",30.9,31.6,36.2,28.6,29.8],["다이아1",29.5,29.8,35,26.7,28.8],["다이아2",27.9,27.7,33.8,25,27.6],["다이아3",26.9,25.7,32.4,23.6,26.5],["다이아4",26.2,24.1,30.7,22.2,25.6],["에메랄드1",25.6,22.6,28.4,20.9,24.6],["에메랄드2",24.9,21.2,25.7,19.5,23.5],["에메랄드3",24.4,19.9,23.5,18.1,22.4],["에메랄드4",22.6,18.7,21.9,16.9,21.6],["플래티넘1",20.1,17.4,20.4,15.8,20.9],["플래티넘2",18.3,15.7,18.8,14.2,19.8],["플래티넘3",16.8,14.2,17.3,13,18.7],["플래티넘4",15.2,13.3,16.4,12.2,18],["골드1",13.8,12.3,15.4,11.6,17.1],["골드2",12.5,11.4,14.3,11,16.3],["골드3",11.5,10.5,13.4,10.3,15.4],["골드4",10.5,9.5,12.6,9.7,14.6],["실버1",9.5,8.5,11.7,9.1,13.7],["실버2",8.5,7.5,10.8,8.5,12.8],["실버3 이하",7.5,6.5,9.8,7.9,11.8]];
+(()=>{const b=document.getElementById('rtierT');if(!b)return;let pg='';b.innerHTML=T.map(r=>{const g=r[0].replace(/[0-9].*$/,'').replace(/ .*$/,'');const c=g!==pg&&pg?' class="tg"':'';pg=g;return '<tr'+c+'><td>'+r[0]+'</td>'+r.slice(1).map(v=>'<td>'+(+v).toFixed(1)+'</td>').join('')+'</tr>';}).join('');})();
 const ROLES=['TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY'],KO=['탑','정글','미드','원딜','서폿'];
 const RA={TOP:'TOP','탑':'TOP',JUNGLE:'JUNGLE',JGL:'JUNGLE',JG:'JUNGLE','정글':'JUNGLE',MID:'MIDDLE',MIDDLE:'MIDDLE','미드':'MIDDLE',ADC:'BOTTOM',BOT:'BOTTOM',BOTTOM:'BOTTOM','원딜':'BOTTOM',SUP:'UTILITY',SUPPORT:'UTILITY',UTILITY:'UTILITY','서폿':'UTILITY','서포터':'UTILITY'};
 const APEX=['MASTER','GRANDMASTER','CHALLENGER'];
