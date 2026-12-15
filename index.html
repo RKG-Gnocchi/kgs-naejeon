@@ -982,7 +982,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <p class="sub">팀 밸런스 계산에 실제로 쓰는 기준이에요. 숫자를 바꾸고 싶으면 운영진에게 말해 주세요.</p>
 
 <div class="rbox"><h3>점수 계산</h3>
-<p class="rp">티어별·라인별 <b>환산표 점수</b>에서 시작해 아래 감점과 보정을 더해요. 챔프폭·부 라인·오프 라인 감점은 <b>기본 감점 × 0.56 × 티어 배율</b>로 들어가요. 티어 배율은 에메랄드1 이상 0.55, 골드1 이하 0.40이고 그 사이는 티어마다 조금씩 줄어요.</p>
+<p class="rp">티어별·라인별 <b>환산표 점수</b>에서 시작해 아래 감점과 보정을 더해요. 챔프폭·부 라인·오프 라인 감점은 <b>기본 감점 × 0.56 × 티어 배율</b>로 들어가요. 티어 배율은 에메랄드1 이상 0.55, 골드1 이하 0.33이고 그 사이는 티어마다 조금씩 줄어요.</p>
 <div class="scroll"><table class="rt"><thead><tr><th>구분</th><th>기본 감점</th><th>설명</th></tr></thead><tbody>
 <tr><td>완전 원챔</td><td class="v">−20</td><td>밴 한 장에 무너지는 경우. 예: 다이아1 탑 원챔은 일반 판 23.3점(−6.2), 피어리스 20.3점(−9.2)</td></tr>
 <tr><td>준원챔</td><td class="v">−10 / −15</td><td>사실상 한 챔프 위주지만 대체 픽이 하나쯤 있는 경우. 대체 픽이 약할수록 −15</td></tr>
@@ -1108,7 +1108,7 @@ const RA={TOP:'TOP','탑':'TOP',JUNGLE:'JUNGLE',JGL:'JUNGLE',JG:'JUNGLE','정글
 const APEX=['MASTER','GRANDMASTER','CHALLENGER'];
 const TA=[['CHALLENGER','CHALLENGER'],['챌린저','CHALLENGER'],['챌','CHALLENGER'],['GRANDMASTER','GRANDMASTER'],['그랜드마스터','GRANDMASTER'],['그마','GRANDMASTER'],['GM','GRANDMASTER'],['MASTER','MASTER'],['마스터','MASTER'],['마','MASTER'],['DIAMOND','DIAMOND'],['다이아몬드','DIAMOND'],['다이아','DIAMOND'],['EMERALD','EMERALD'],['에메랄드','EMERALD'],['에메','EMERALD'],['PLATINUM','PLATINUM'],['플래티넘','PLATINUM'],['플래','PLATINUM'],['플','PLATINUM'],['GOLD','GOLD'],['골드','GOLD'],['골','GOLD'],['SILVER','SILVER'],['실버','SILVER'],['실','SILVER'],['BRONZE','BRONZE'],['브론즈','BRONZE'],['브','BRONZE'],['IRON','IRON'],['아이언','IRON'],['아','IRON']].sort((a,b)=>b[0].length-a[0].length);
 const CH=['일반','장인/2챔','준원챔(-10)','준원챔(-15)','완전 원챔'];
-const ST={scLow:.4,scHigh:.55,rampHi:26,rampLo:34,penScale:.56,fearMult:1.5,pSk:5,pLo:10,pHi:15,pFull:20,offSub:5,offNone:12,offNarrow:5,sumPct:5.6,upLim:9.3,boLim:9.3,upW:.7,boW:.3,offMax:2,topN:5,laneLim:16.7,laneW:0.6,msMax:2,recOne:.1,recBo3:.1};
+const ST={scLow:.33,scHigh:.55,rampHi:26,rampLo:34,penScale:.56,fearMult:1.5,pSk:5,pLo:10,pHi:15,pFull:20,offSub:5,offNone:12,offNarrow:5,sumPct:5.6,upLim:9.3,boLim:9.3,upW:.7,boW:.3,offMax:2,topN:5,laneLim:16.7,laneW:0.6,msMax:2,recOne:.1,recBo3:.1};
 const r1=x=>Math.round(x*10)/10;
 const r2=x=>Math.round(x*100)/100;
 const clampS=x=>Math.max(-6,Math.min(6,r2(x)));
