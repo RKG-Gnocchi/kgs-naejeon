@@ -388,7 +388,7 @@ button.tt-c{cursor:pointer}button.tt-c:hover{background:color-mix(in oklab,var(-
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pchips button{padding:5px 12px;font-size:13px;border-radius:999px}
 #prof:empty{display:none}
 .pcard{margin-top:16px;display:flex;flex-direction:column;gap:12px}
-.prid{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:-4px}.prid input{font:inherit;font-size:14px;padding:5px 10px;width:220px;max-width:100%;min-width:0}.prid b{font-size:14px}
+.phl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}.prid{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.prid b{font-weight:500;color:var(--muted)}.prid input{font:inherit;font-size:14px;padding:5px 10px;width:220px;max-width:100%;min-width:0}.prid b{font-size:14px}
 .ph{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
 .ph h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em}
 .ph .best{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
@@ -2433,7 +2433,7 @@ function drawProf(){const el=document.getElementById('prof');if(!el)return;
     '<h5>같이 하면 이기는 사람 · 같은 팀 2판 이상, 성적 좋은 순</h5>'+ul(good,'아직 없어요.')+
     '<h5>같이 하면 지는 사람 · 같은 팀 2판 이상, 성적 나쁜 순</h5>'+ul(bad,'아직 없어요.')+
     '<h5>상대로 3번 이상 만난 사람 · 내 기준 전적, 강했던 상대부터</h5>'+ul(O.sort((a,b)=>a.w/a.n-b.w/b.n||b.n-a.n),'아직 3번 이상 만난 상대가 없어요.')+'</div>';
-  el.innerHTML='<div class="pcard"><div class="ph"><h3>'+esc(n)+ttRepBadge(n)+'</h3><span class="best">'+esc(r.t||'')+' · 최고 '+KO[bestL.L]+' '+bestL.total+' ('+esc(tierEq(bestL.total,bestL.L,bestL.ix))+'급)</span></div>'+priHtml(n,r)+
+  el.innerHTML='<div class="pcard"><div class="ph"><div class="phl"><h3>'+esc(n)+ttRepBadge(n)+'</h3>'+priHtml(n,r)+'</div><span class="best">'+esc(r.t||'')+' · 최고 '+KO[bestL.L]+' '+bestL.total+' ('+esc(tierEq(bestL.total,bestL.L,bestL.ix))+'급)</span></div>'+
     '<div class="ptags">'+tags.join('')+'</div>'+
     '<div class="psec"><h4>라인별 점수 (누르면 계산 내역)</h4>'+lanes+'<div class="pnote">“~급”은 그 점수가 환산표에서 가장 가까운 티어예요. 칸 맨 아래는 그 라인으로 뛴 전적이에요(맞라인이 기록된 경기 '+lnN+'판).</div></div>'+
     '<details class="psec pfold" data-pfold="brk"'+(PFOLD.brk?' open':'')+'><summary><h4>'+KO[b.L]+' 계산 내역</h4><span class="pfh">'+(PFOLD.brk?'접기':'펼치기')+'</span></summary>'+brk+'</details>'+
@@ -3060,7 +3060,7 @@ document.addEventListener('change',e=>{if(!e.target||e.target.id!=='gst'||SNAPMO
 
 /* 상세 화면 이름 아래 라이엇 ID: 고칠 수 있는 사람(운영진)은 칸에서 바로 고치고 Enter·저장 */
 const PRIDM={};function priHtml(n,p){const ed=DB&&!SNAPMODE&&p&&canEdit(p);
-  return '<div class="prid" data-prid="'+esc(n)+'"><span class="sc">라이엇 ID</span>'+(ed?'<input data-pridv value="'+esc(p.g||'')+'" placeholder="닉네임#태그" maxlength="40" autocomplete="off" aria-label="'+esc(n)+' 라이엇 ID"><button type="button" class="sm" data-pridok>저장</button><span class="sc" data-pridm>'+esc(PRIDM[n]||'')+'</span>':'<b>'+esc(p&&p.g||'없음')+'</b>')+'</div>';}
+  return '<div class="prid" data-prid="'+esc(n)+'" title="라이엇 ID">'+(ed?'<input data-pridv value="'+esc(p.g||'')+'" placeholder="닉네임#태그" maxlength="40" autocomplete="off" aria-label="'+esc(n)+' 라이엇 ID"><button type="button" class="sm" data-pridok>저장</button><span class="sc" data-pridm>'+esc(PRIDM[n]||'')+'</span>':'<b>'+esc(p&&p.g||'없음')+'</b>')+'</div>';}
 function priSave(box){const n=box.dataset.prid,p=pd(n),inp=box.querySelector('[data-pridv]'),m=box.querySelector('[data-pridm]');if(!p||!inp||!canEdit(p))return;
   const v=String(inp.value||'').trim().replace(/\s*#\s*/,'#');if(v&&!/^[^#]+#[^#]+$/.test(v)){m.textContent='“이름#태그” 형식으로 적어 주세요.';m.style.color='#b8323f';return;}
   const dup=v&&(pool||[]).find(q=>q!==p&&String(q.g||'').replace(/\s+/g,'').toLowerCase()===v.replace(/\s+/g,'').toLowerCase());if(dup){m.textContent='“'+dup.n+'” 님이 이미 쓰는 라이엇 ID예요.';m.style.color='#b8323f';return;}
