@@ -388,7 +388,8 @@ button.tt-c{cursor:pointer}button.tt-c:hover{background:color-mix(in oklab,var(-
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pchips button{padding:5px 12px;font-size:13px;border-radius:999px}
 #prof:empty{display:none}
 .pcard{margin-top:16px;display:flex;flex-direction:column;gap:12px}
-.phl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}.prid{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.prid b{font-weight:500;color:var(--muted)}.prid input{font:inherit;font-size:14px;padding:5px 10px;width:220px;max-width:100%;min-width:0}.prid b{font-size:14px}
+.phl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}.prid{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.prid b{font-weight:500;color:var(--muted)}.nsed{display:inline-flex;align-items:center;gap:6px}.nsed input{font:inherit;font-weight:700;width:84px;text-align:right;padding:3px 8px}.nsed small{font-weight:400;font-size:11.5px;color:var(--muted)}
+.prid input{font:inherit;font-size:14px;padding:5px 10px;width:220px;max-width:100%;min-width:0}.prid b{font-size:14px}
 .ph{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
 .ph h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em}
 .ph .best{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
@@ -1685,11 +1686,19 @@ function setRec(n,w,l){
   if(!recEdit())return;
   if(DB){if(!CAN){document.getElementById('imp').innerHTML='<div class="err">기록 권한이 없습니다. 페이지 주인이 공유 설정에서 기여자(Contributor) 권한을 줘야 수정할 수 있습니다.</div>';return;}
     let gw=0,gl=0;games.forEach(g=>{if((g.w||[]).includes(n))gw++;if((g.l||[]).includes(n))gl++;});
-    base[n]={w:w-gw,l:l-gl};DB.doc('meta/base').set({m:base}).catch(()=>{});sync();
+    base[n]=Object.assign({},base[n],{w:w-gw,l:l-gl});DB.doc('meta/base').set({m:base}).catch(()=>{});sync();
   }else{const m=roster[n]||(roster[n]={s:0,w:0,l:0});m.w=w;m.l=l;m.r=0.2*(w-l);m.s=clampS(m.r);save();drawHist();draw();}
 }
 drawPool();
-function sync(){const r={};Object.keys(base).forEach(n=>{const w=base[n].w||0,l=base[n].l||0;r[n]={w,l,r:0.2*(w-l)};});
+/* 계산 내역에서 내전 점수를 직접 고치기: 경기로 계산된 값과의 차이를 meta/base 의 d 로 저장(경기 기록은 그대로) */
+function nsSave(inp){const n=inp.dataset.nsedit,v=parseFloat(String(inp.value).replace('−','-'));const m=inp.parentNode.querySelector('[data-nsm]');
+  if(!isFinite(v)){if(m)m.textContent='숫자로 적어 주세요.';return;}if(!(DB&&CAN)||!recEdit())return;
+  const cur=roster[n]||{r:0},d0=+(base[n]&&base[n].d)||0,raw=(cur.r||0)-d0,want=clampS(v),d=Math.round((want-raw)*100)/100;
+  base[n]=Object.assign({w:0,l:0},base[n]||{},{d});if(!d)delete base[n].d;DB.doc('meta/base').set({m:base}).catch(()=>{if(m)m.textContent='저장하지 못했어요.';});sync();schedulePub(1500);
+  setTimeout(()=>{const i2=document.querySelector('[data-nsedit="'+CSS.escape(n)+'"]'),m2=i2&&i2.parentNode.querySelector('[data-nsm]');if(m2)m2.textContent=want!==v?'±6 안으로 맞췄어요':'저장했어요';},50);}
+document.addEventListener('change',e=>{const i=e.target;if(i&&i.dataset&&i.dataset.nsedit!==undefined)nsSave(i);});
+document.addEventListener('keydown',e=>{const i=e.target;if(e.key==='Enter'&&i&&i.dataset&&i.dataset.nsedit!==undefined){e.preventDefault();i.blur();}});
+function sync(){const r={};Object.keys(base).forEach(n=>{const w=base[n].w||0,l=base[n].l||0;r[n]={w,l,r:0.2*(w-l)+(+base[n].d||0)};});
   games.forEach(g=>{const k=g.k||0.2;(g.w||[]).forEach(n=>{const o=r[n]=r[n]||{w:0,l:0,r:0};o.w++;o.r+=k;});(g.l||[]).forEach(n=>{const o=r[n]=r[n]||{w:0,l:0,r:0};o.l++;o.r-=k;});});
   ENS=enAll();
   Object.values(r).forEach(m=>{m.s=clampS(m.r);});roster=r;refresh();drawGames();loadNames();drawCStat();drawKStat();drawRvStat();drawTmStat();drawEnStat();}
@@ -2417,7 +2426,7 @@ function drawProf(){const el=document.getElementById('prof');if(!el)return;
     row('시작 티어'+(b.kind==='전용'?' (라인 전용 티어)':''),'환산표 '+KO[b.L]+' 칸',esc(T[b.ix][0])+' · '+r1(b.base)+'점')+
     (b.cp?row('챔프폭 ('+esc(b.cwv)+')','기본 '+b.c.b+'점 × 0.6 × 티어 배율 '+r2(b.k)+' · '+mode,'−'+r2(b.cp)):row('챔프폭','감점 없음'+(b.nb&&b.c.b?' (노밴)':''),'0'))+
     (b.op?row(b.kind==='부'?'부 라인':'오프 라인',(b.kind==='부'?'부 라인 '+ST.offSub:'오프 라인 '+ST.offNone)+'점'+(b.c.n?' + 좁은 챔프폭 '+ST.offNarrow+'점':'')+' × 0.6 × 티어 배율 '+r2(b.k),'−'+r2(b.op)):'')+
-    row('내전 점수 (승패 보정)',(rs.w||rs.l?rs.w+'승 '+rs.l+'패 · ':'')+'단판 ±0.2, 세트 판당 ±0.15',b.rs?sgn(b.rs):'0')+
+    row('내전 점수 (승패 보정)',(rs.w||rs.l?rs.w+'승 '+rs.l+'패 · ':'')+'단판 ±0.2, 세트 판당 ±0.15'+(base[n]&&+base[n].d?' · 직접 고친 값 '+sgn(r2(+base[n].d))+' 포함':''),DB&&!SNAPMODE&&recEdit()?'<span class="nsed"><input type="number" step="0.05" inputmode="decimal" data-nsedit="'+esc(n)+'" value="'+r2(b.rs||0)+'" aria-label="'+esc(n)+' 내전 점수"><small data-nsm></small></span>':(b.rs?sgn(b.rs):'0'))+
     (b.adj?row('추가 보정','운영자가 직접 넣은 값',sgn(b.adj)):'')+
     (b.bn?row('라인 보너스',esc(r.x),sgn(b.bn)):'')+
     row('최종 '+KO[b.L]+' 점수',b.no?'안 가는 라인이라 팀 짜기에서는 이 라인에 배치하지 않아요':'',b.total+'점 · '+esc(tierEq(b.total,b.L,b.ix))+'급','tot')+'</div>';
