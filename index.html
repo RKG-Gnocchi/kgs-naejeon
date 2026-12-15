@@ -2595,6 +2595,18 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t||!t.id||!/^nm
   TOTOC=null;TTC=null;NMP=null;
   out.innerHTML=bad.length?'<span style="color:#b8323f">'+ok+'곳은 바꿨지만 '+bad.length+'곳은 못 바꿨어요: '+esc(bad.join(', '))+'. 다시 미리 보기 → 합치기를 눌러 주세요.</span>':'“'+esc(a)+'” 기록 '+ok+'곳을 “'+esc(b)+'”(으)로 합쳤어요. 공개 화면에는 몇 초 안에 반영돼요.';
   try{sync();drawPool();nmDraw();}catch(_){}schedulePub(1500);});
+/* ---------- 빠진 경기 정보 보충(현수 요청, 주인 화면에서 한 번): 라인·챔피언이 비어 있을 때만 채움 ---------- */
+const GFIX=[
+  {d:'11/03',w:['르블랑king','부자동네장기동','언어는당신의인격','웃으면복이와요','ILYS'],l:['나쵸','내맘대로안댐','코드','Tokyo','Schneider'],
+   ln:{w:['언어는당신의인격','웃으면복이와요','ILYS','부자동네장기동','르블랑king'],l:['Schneider','나쵸','Tokyo','코드','내맘대로안댐']},pc:{'Schneider':'다리우스','언어는당신의인격':'크산테','ILYS':'이블린','르블랑king':'바드'}},
+  {d:'11/03',w:['Schneider','나쵸','Tokyo','웃으면복이와요','ILYS'],l:['내맘대로안댐','박사','르블랑king','부자동네장기동','코드'],
+   ln:{w:['웃으면복이와요','나쵸','ILYS','Schneider','Tokyo'],l:['르블랑king','코드','부자동네장기동','박사','내맘대로안댐']}}];
+let GFIXED=false;
+function gameFix(){if(GFIXED||!(DB&&OWNER)||SNAPMODE||!games.length)return;GFIXED=true;
+  const md=t=>{const k=new Date((+t||0)+9*36e5),p=v=>String(v).padStart(2,'0');return p(k.getUTCMonth()+1)+'/'+p(k.getUTCDate());},tr=a=>(a||[]).map(x=>String(x).trim()),same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+  GFIX.forEach(f=>{const g=games.find(g=>md(g.t)===f.d&&same(tr(g.w),f.w)&&same(tr(g.l),f.l));if(!g)return;const up={};
+    if(!g.ln)up.ln=f.ln;if(f.pc){const pc=Object.assign({},f.pc,g.pc||{});if(JSON.stringify(pc)!==JSON.stringify(g.pc||{}))up.pc=pc;}
+    if(Object.keys(up).length)DB.doc('games/'+g.id).update(up).then(()=>schedulePub(1500)).catch(()=>{GFIXED=false;});});}
 /* ---------- 칭호: 경기 기록·참가자 풀·건의·신청으로 자동 판정. 등급은 색으로만(일반 회색·희귀 초록·영웅 파랑·전설 노랑) ---------- */
 var TTD=[['첫 발걸음',0,'내전 1판 참여'],['기사단 단골',0,'내전 10판 참여'],['기사단의 기둥',1,'내전 30판 참여'],['내전 악귀',1,'(매달 말 집계) 한 달 동안 열린 내전 날(3일 이상)의 80% 이상 참여'],['선빵필승',1,'가장 먼저 내전을 신청한 횟수 5회 이상'],
  ['승리의 맛',0,'첫 승리 (최종 승패 기준)'],['3연승 질주',1,'3연승 (3판2선은 최종 승리 기준)'],['무패 행진',2,'5연승 (3판2선은 최종 승리 기준)'],['승률 깡패',2,'10판 이상, 승률 65% 이상 (최종 승패 기준)'],['역전의 명수',1,'3판2선에서 첫 판을 지고 최종 승리'],['불굴',0,'3연패 뒤 바로 승리'],
@@ -4143,7 +4155,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
     drawRooms();updateView();rReady.r=true;procRsub();
     if(!RESTORED&&RM){RESTORED=true;restoreLast();}
     schedulePub(1500);},()=>{});
-  DB.collection('games').onSnapshot(s=>{{const all=s.docs.map(d=>Object.assign({id:d.id},cl(d.data())));all.forEach(g=>{try{if(g.pc)Object.keys(g.pc).forEach(k=>{if(CHKO[g.pc[k]])g.pc[k]=CHKO[g.pc[k]];});if(g.bans)['b','r'].forEach(t=>{if(Array.isArray(g.bans[t]))g.bans[t]=g.bans[t].map(c=>CHKO[c]||c);});}catch(_){}});games=all.filter(g=>g.map!=='aram'&&g.map!=='ext'&&g.map!=='evt');ARAMG=all.filter(g=>g.map==='aram');EXTG=all.filter(g=>g.map==='ext');EVG=all.filter(g=>g.map==='evt');}try{evStatDraw();}catch(_){}try{arDraw();}catch(_){}try{exDraw();if(isEx()&&!EXL)exDrawCard();if(is35()&&!V35)v35Draw();}catch(_){}sync();rReady.g=true;procRsub();},()=>{});
+  DB.collection('games').onSnapshot(s=>{{const all=s.docs.map(d=>Object.assign({id:d.id},cl(d.data())));all.forEach(g=>{try{if(g.pc)Object.keys(g.pc).forEach(k=>{if(CHKO[g.pc[k]])g.pc[k]=CHKO[g.pc[k]];});if(g.bans)['b','r'].forEach(t=>{if(Array.isArray(g.bans[t]))g.bans[t]=g.bans[t].map(c=>CHKO[c]||c);});}catch(_){}});games=all.filter(g=>g.map!=='aram'&&g.map!=='ext'&&g.map!=='evt');ARAMG=all.filter(g=>g.map==='aram');EXTG=all.filter(g=>g.map==='ext');EVG=all.filter(g=>g.map==='evt');}try{evStatDraw();}catch(_){}try{arDraw();}catch(_){}try{exDraw();if(isEx()&&!EXL)exDrawCard();if(is35()&&!V35)v35Draw();}catch(_){}sync();rReady.g=true;procRsub();try{gameFix();}catch(_){}},()=>{});
   if(CAN){DB.collection('rsub').onSnapshot(s=>{RSUB=[];s.docs.forEach(d=>{const x=cl(d.data())||{};(x.items||[]).forEach(it=>{if(it&&typeof it==='object'){it.by=d.id;RSUB.push(it);}});});rReady.s=true;procRsub();},()=>{rReady.s=true;procRsub();});
     DB.doc('rskip/list').onSnapshot(s=>{RSKIP=new Set(s.exists?(cl(s.data()).ids||[]):[]);rReady.k=true;procRsub();},()=>{rReady.k=true;procRsub();});}
   DB.collection('pool').onSnapshot(s=>{poolBase=s.docs.map(d=>Object.assign({n:'',t:'',r:'',c:'일반',a:'',x:'',g:'',m:''},cl(d.data()),{id:d.id}));mergePool();rReady.p=true;procRsub();},()=>{rReady.p=true;});
