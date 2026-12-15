@@ -834,7 +834,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <div class="box scroll"><table class="in" id="tb"></table></div>
 <div class="opts">
   <label class="opt">게임 <select id="rmap"><option value="">협곡</option><option value="aram">칼바람</option><option value="ext">외전</option><option value="evr">이벤트: 랜덤 챔프</option><option value="evf">이벤트: 진영 대결</option><option value="ev35">이벤트: 3대5</option></select></label>
-  <label class="opt">경기 방식 <select id="gm"><option value="1">단판 (판당 ±0.2)</option><option value="3">3판 2선승 (판당 ±0.15)</option><option value="5">5판 3선승 (판당 ±0.15)</option></select></label>
+  <label class="opt">경기 방식 <select id="gm"><option value="1">단판 (판당 ±0.1)</option><option value="3">3판 2선승 (판당 ±0.1)</option><option value="5">5판 3선승 (판당 ±0.1)</option></select></label>
   <label class="opt"><input type="checkbox" id="fl" checked>피어리스 <small>챔프폭 감점 ×1.5</small></label>
   <label class="opt">게임 시작 <input type="time" id="gst" step="300" style="width:auto"> <small id="gsth"></small></label>
   <label class="opt" title="밴이 없으면 원챔·준원챔도 주력 챔피언을 늘 쓸 수 있어 챔프폭 감점을 하지 않습니다(오프포지션 감점은 그대로)"><input type="checkbox" id="nb">노밴 <small>챔프폭 감점 없음</small></label>
@@ -991,7 +991,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <tr><td>부 라인 배치</td><td class="v">−5</td><td>명단에 부 라인으로 적힌 라인. 예: 다이아1 미드 주력이 탑에 가면 28.0점(원래 탑 29.5)</td></tr>
 <tr><td>오프 라인 배치</td><td class="v">−12</td><td>주·부 라인이 아닌 곳. 원챔 계열이면 +5 더. 예: 다이아1 미드 주력이 정글에 가면 26.1점(원래 정글 29.8)</td></tr>
 <tr><td>전라인</td><td class="v">0</td><td>“전라인”으로 적으면 어느 라인이든 그 라인 점수 그대로</td></tr>
-<tr><td>내전 승패</td><td class="v">±0.2 / ±0.15</td><td>단판은 이기면 +0.2·지면 −0.2, 3판 2선승·5판 3선승은 판마다 ±0.15. 계속 누적되고 최대 ±6</td></tr>
+<tr><td>내전 승패</td><td class="v">±0.1</td><td>단판·3판 2선승·5판 3선승 모두 판마다 이기면 +0.1·지면 −0.1. 지난 경기도 같은 기준으로 다시 계산되고, 계속 누적되며 최대 ±6</td></tr>
 <tr><td>추가 보정</td><td class="v">±N점</td><td>운영진이 사람별로 직접 넣는 점수</td></tr>
 <tr><td>라인 보너스</td><td class="v">±N점</td><td>“정글-5, 미드+2”처럼 그 라인에 배치될 때만. “전라인-2”는 모든 라인에</td></tr>
 <tr><td>라인 전용 티어</td><td class="v">티어</td><td>“원딜 다이아2”처럼 그 라인만 다른 티어로, 오프 감점 없이 계산</td></tr>
@@ -1108,7 +1108,7 @@ const RA={TOP:'TOP','탑':'TOP',JUNGLE:'JUNGLE',JGL:'JUNGLE',JG:'JUNGLE','정글
 const APEX=['MASTER','GRANDMASTER','CHALLENGER'];
 const TA=[['CHALLENGER','CHALLENGER'],['챌린저','CHALLENGER'],['챌','CHALLENGER'],['GRANDMASTER','GRANDMASTER'],['그랜드마스터','GRANDMASTER'],['그마','GRANDMASTER'],['GM','GRANDMASTER'],['MASTER','MASTER'],['마스터','MASTER'],['마','MASTER'],['DIAMOND','DIAMOND'],['다이아몬드','DIAMOND'],['다이아','DIAMOND'],['EMERALD','EMERALD'],['에메랄드','EMERALD'],['에메','EMERALD'],['PLATINUM','PLATINUM'],['플래티넘','PLATINUM'],['플래','PLATINUM'],['플','PLATINUM'],['GOLD','GOLD'],['골드','GOLD'],['골','GOLD'],['SILVER','SILVER'],['실버','SILVER'],['실','SILVER'],['BRONZE','BRONZE'],['브론즈','BRONZE'],['브','BRONZE'],['IRON','IRON'],['아이언','IRON'],['아','IRON']].sort((a,b)=>b[0].length-a[0].length);
 const CH=['일반','장인/2챔','준원챔(-10)','준원챔(-15)','완전 원챔'];
-const ST={scLow:.4,scHigh:.55,rampHi:26,rampLo:34,penScale:.56,fearMult:1.5,pSk:5,pLo:10,pHi:15,pFull:20,offSub:5,offNone:12,offNarrow:5,sumPct:5.6,upLim:9.3,boLim:9.3,upW:.7,boW:.3,offMax:2,topN:5,laneLim:16.7,laneW:0.6,msMax:2,recOne:.2,recBo3:.15};
+const ST={scLow:.4,scHigh:.55,rampHi:26,rampLo:34,penScale:.56,fearMult:1.5,pSk:5,pLo:10,pHi:15,pFull:20,offSub:5,offNone:12,offNarrow:5,sumPct:5.6,upLim:9.3,boLim:9.3,upW:.7,boW:.3,offMax:2,topN:5,laneLim:16.7,laneW:0.6,msMax:2,recOne:.1,recBo3:.1};
 const r1=x=>Math.round(x*10)/10;
 const r2=x=>Math.round(x*100)/100;
 const clampS=x=>Math.max(-6,Math.min(6,r2(x)));
@@ -1193,7 +1193,7 @@ let lpool=[],pool=[],pend=false,legDone=false,sel={k:null,a:null,b:null},cardF=n
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.rows&&s.rows.length===10)rows=s.rows;if(s&&s.pool)lpool=s.pool;if(s&&s.leg)legDone=true;if(s&&s.roster)roster=s.roster;if(s&&s.fear===false)document.getElementById('fl').checked=false;if(s&&s.nb)document.getElementById('nb').checked=true;}catch(e){}
 pool=lpool;
 syncFear();
-Object.values(roster).forEach(m=>{if(m.r===undefined)m.r=0.2*(m.w-m.l);m.s=clampS(m.r);});
+Object.values(roster).forEach(m=>{if(m.r===undefined)m.r=ST.recOne*(m.w-m.l);m.s=clampS(m.r);});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({rows,pool:lpool,leg:legDone,roster:(DB||SNAPMODE)?LOCAL:roster,fear:document.getElementById('fl').checked,nb:NOBAN()}));}catch(e){}roomSync();};
 const scTxt=n=>{const m=roster[String(n||'').trim()];return m?(m.s>0?'+':'')+r2(m.s)+' ('+m.w+'승 '+m.l+'패)':'기록 없음';};
 const curScore=(n,ol)=>{const r=pd(n);if(!r)return'-';const ix=parseTier(r.t);if(ix===null)return'-';const pf=roles(r.r),rl=ol?roles(ol):[],p=build(ix,((roster[n]&&roster[n].s)||0)+(parseFloat(r.a)||0),pf,cw(r),document.getElementById('fl').checked,lbonus(r.x),false,anyLane(r.r));return rl.length?p.S[ROLES.indexOf(rl[0])]:pf.length?p.S[ROLES.indexOf(pf[0])]:r1(p.S.reduce((a,b)=>a+b,0)/5);};
@@ -1451,7 +1451,7 @@ function recordRofl(R,done){ // R={ps(who 포함),bans,rid?,room?,file} — 끝�
     return done('');}
   const W=(bw?blue:red).map(p=>p.who),Ls=(bw?red:blue).map(p=>p.who);
   DB.collection('games').add({...mapTag(RM?RM.id:null),w:W,l:Ls,t:Date.now(),k:ST.recOne,m:1,room:RM?RM.id:null,by:R.by||MYID||null,...lnExt(W,Ls,ps,roomPick(R.room||(RM&&RM.id))),...ext})
-    .then(()=>{document.getElementById('out').innerHTML='<div class="box rec"><b>리플레이로 '+(bw?'블루':'레드')+'팀 승리를 기록했습니다.</b><br>'+W.map(esc).join(', ')+' +0.2 / '+Ls.map(esc).join(', ')+' −0.2 · 챔피언도 함께 저장했습니다.</div>';done('');})
+    .then(()=>{document.getElementById('out').innerHTML='<div class="box rec"><b>리플레이로 '+(bw?'블루':'레드')+'팀 승리를 기록했습니다.</b><br>'+W.map(esc).join(', ')+' +'+ST.recOne+' / '+Ls.map(esc).join(', ')+' −'+ST.recOne+' · 챔피언도 함께 저장했습니다.</div>';done('');})
     .catch(err=>done('기록하지 못했습니다'+(err&&err.code?' ('+err.code+')':'')+'.'));}
 document.getElementById('rofl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='rfx'){rofl=null;drawRofl();drawPend();return;}
@@ -1535,7 +1535,7 @@ document.getElementById('out').addEventListener('click',e=>{
   if(last.pk!==+b.dataset.ki)pickSave(+b.dataset.ki);
   if(DB){if(!CAN){out.innerHTML='<div class="err">기록 권한이 없습니다. 페이지 주인이 공유 설정에서 기여자(Contributor) 권한을 줘야 기록할 수 있습니다.</div>';return;}
     const W=(bw?k.a:k.b).map(i=>last.P[i].name),Ls=(bw?k.b:k.a).map(i=>last.P[i].name),lx=lnExt(W,Ls,null,candData(k,last.P));last=null;lsSave();
-    const ar=!!(RM&&RM.map==='aram');DB.collection('games').add({...mapTag(RM?RM.id:null),w:W,l:Ls,t:Date.now(),k:ST.recOne,m:1,room:RM?RM.id:null,by:MYID||null,...lx}).then(ref=>{lastId=ref.id;out.innerHTML='<div class="box rec"><b>'+(bw?'블루':'레드')+'팀 승리를 모두가 볼 수 있게 기록했습니다.</b><br>'+(ar?'칼바람 전적으로 기록했어요(내전 점수에는 들어가지 않아요). 이긴 팀: '+W.map(esc).join(', '):RM&&evKind(RM.map)?'이벤트 전적으로 기록했어요(내전 점수·토토에는 들어가지 않아요). 이긴 팀: '+W.map(esc).join(', '):W.map(esc).join(', ')+' +0.2 / '+Ls.map(esc).join(', ')+' −0.2')+(recEdit()?'<div class="bar"><button data-undo="1">방금 기록 되돌리기</button></div>':'<div class="sc" style="margin-top:6px">잘못 기록했다면 페이지 주인에게 수정을 요청해 주세요.</div>')+'</div>';out.insertAdjacentHTML('beforeend',oneChampForm(ref.id,bw?W:Ls,bw?Ls:W,bw));}).catch(()=>{out.innerHTML='<div class="err">기록하지 못했습니다. 공유 설정에서 기여자(Contributor) 권한이 있는지 확인해 주세요.</div>';});return;}
+    const ar=!!(RM&&RM.map==='aram');DB.collection('games').add({...mapTag(RM?RM.id:null),w:W,l:Ls,t:Date.now(),k:ST.recOne,m:1,room:RM?RM.id:null,by:MYID||null,...lx}).then(ref=>{lastId=ref.id;out.innerHTML='<div class="box rec"><b>'+(bw?'블루':'레드')+'팀 승리를 모두가 볼 수 있게 기록했습니다.</b><br>'+(ar?'칼바람 전적으로 기록했어요(내전 점수에는 들어가지 않아요). 이긴 팀: '+W.map(esc).join(', '):RM&&evKind(RM.map)?'이벤트 전적으로 기록했어요(내전 점수·토토에는 들어가지 않아요). 이긴 팀: '+W.map(esc).join(', '):W.map(esc).join(', ')+' +'+ST.recOne+' / '+Ls.map(esc).join(', ')+' −'+ST.recOne)+(recEdit()?'<div class="bar"><button data-undo="1">방금 기록 되돌리기</button></div>':'<div class="sc" style="margin-top:6px">잘못 기록했다면 페이지 주인에게 수정을 요청해 주세요.</div>')+'</div>';out.insertAdjacentHTML('beforeend',oneChampForm(ref.id,bw?W:Ls,bw?Ls:W,bw));}).catch(()=>{out.innerHTML='<div class="err">기록하지 못했습니다. 공유 설정에서 기여자(Contributor) 권한이 있는지 확인해 주세요.</div>';});return;}
   const ch=locRec(k,bw,ST.recOne);
   undo=ch;last=null;save();draw();
   out.innerHTML='<div class="box rec"><b>'+(bw?'블루':'레드')+'팀 승리를 기록했습니다.</b><br>'+ch.map(c=>esc(c.n)+' '+(c.ds>0?'+':'')+c.ds).join(', ')+(recEdit()?'<div class="bar"><button data-undo="1">방금 기록 되돌리기</button></div>':'<div class="sc" style="margin-top:6px">잘못 기록했다면 페이지 주인에게 수정을 요청해 주세요.</div>')+'다음 계산부터 새 점수가 반영됩니다.</div>';
@@ -1700,11 +1700,11 @@ function setRec(n,w,l){
   if(DB){if(!CAN){document.getElementById('imp').innerHTML='<div class="err">기록 권한이 없습니다. 페이지 주인이 공유 설정에서 기여자(Contributor) 권한을 줘야 수정할 수 있습니다.</div>';return;}
     let gw=0,gl=0;games.forEach(g=>{if((g.w||[]).includes(n))gw++;if((g.l||[]).includes(n))gl++;});
     base[n]={w:w-gw,l:l-gl};DB.doc('meta/base').set({m:base}).catch(()=>{});sync();
-  }else{const m=roster[n]||(roster[n]={s:0,w:0,l:0});m.w=w;m.l=l;m.r=0.2*(w-l);m.s=clampS(m.r);save();drawHist();draw();}
+  }else{const m=roster[n]||(roster[n]={s:0,w:0,l:0});m.w=w;m.l=l;m.r=ST.recOne*(w-l);m.s=clampS(m.r);save();drawHist();draw();}
 }
 drawPool();
-function sync(){const r={};Object.keys(base).forEach(n=>{const w=base[n].w||0,l=base[n].l||0;r[n]={w,l,r:0.2*(w-l)};});
-  games.forEach(g=>{const k=g.k||0.2;(g.w||[]).forEach(n=>{const o=r[n]=r[n]||{w:0,l:0,r:0};o.w++;o.r+=k;});(g.l||[]).forEach(n=>{const o=r[n]=r[n]||{w:0,l:0,r:0};o.l++;o.r-=k;});});
+function sync(){const r={};Object.keys(base).forEach(n=>{const w=base[n].w||0,l=base[n].l||0;r[n]={w,l,r:ST.recOne*(w-l)};});
+  games.forEach(g=>{const k=ST.recOne;(g.w||[]).forEach(n=>{const o=r[n]=r[n]||{w:0,l:0,r:0};o.w++;o.r+=k;});(g.l||[]).forEach(n=>{const o=r[n]=r[n]||{w:0,l:0,r:0};o.l++;o.r-=k;});});
   ENS=enAll();
   Object.values(r).forEach(m=>{m.s=clampS(m.r);});roster=r;refresh();drawGames();loadNames();drawCStat();drawKStat();drawRvStat();drawTmStat();drawEnStat();}
 
@@ -1836,7 +1836,7 @@ function enMatch(g,OPEN,team){const w=team(g.w),l=team(g.l),m=+g.m||1;if(m<=1||!
   ws===s.a?s.wa++:s.wb++;if(s.wa<need&&s.wb<need)return null;
   delete OPEN[key];const aw=s.wa>=need;return{t:g.t||0,w:aw?s.A:s.B,l:aw?s.B:s.A};}
 function enAll(){const OPEN={},S={},act={},bonus={},M=[],EV={},evp=(t,k,a,b)=>{(EV[t]=EV[t]||[]).push({k,a,b});},nm=x=>String(x||'').trim(),team=T=>[...new Set((T||[]).map(nm).filter(Boolean).filter(inPl))];
-  games.slice().sort((a,b)=>(a.t||0)-(b.t||0)).forEach(g=>{const k=g.k||0.2,ln=g.ln;
+  games.slice().sort((a,b)=>(a.t||0)-(b.t||0)).forEach(g=>{const k=ST.recOne,ln=g.ln;
     if(ln&&Array.isArray(ln.w)&&Array.isArray(ln.l))for(let i=0;i<5;i++){const x=nm(ln.w[i]),y=nm(ln.l[i]);if(!x||!y||x===y)continue;const key=enKey(x,y);
       if(act[key]){M.push({t:g.t||0,w:x,l:y,i});}}
     /* 연패·연승은 경기(매치) 단위: 단판은 그 판, 3판 2선승·5판 3선승은 세트가 끝났을 때 세트 승패로 센다 */
@@ -1926,7 +1926,7 @@ function drawGames(){try{drawGCards();}catch(e){}
   el.innerHTML=gs.length?'<table class="hs"><thead><tr><th>시각</th><th>방식</th><th>기록자</th><th>이긴 팀</th><th>진 팀</th><th></th></tr></thead><tbody>'+gs.map(g=>{
     const d=g.t?new Date(g.t):null,tm=d?(d.getMonth()+1)+'/'+d.getDate()+' '+p2(d.getHours())+':'+p2(d.getMinutes()):'-';
     const who=g.by?(g.by===MYID?'나':(pname[g.by]||'확인 중')):'미상';
-    return `<tr><td>${tm}</td><td>${g.m===3||g.m===5?serName(g.m)+' ±'+(g.k||0.15):'단판 ±'+(g.k||0.2)}</td><td>${esc(who)}</td><td>${(g.w||[]).map(esc).join(', ')}</td><td>${(g.l||[]).map(esc).join(', ')}</td><td><button class="sm" data-gd="${esc(g.id)}">삭제</button></td></tr>`;}).join('')+'</tbody></table>':'<div class="rec">기록이 없습니다.</div>';}
+    return `<tr><td>${tm}</td><td>${g.m===3||g.m===5?serName(g.m)+' ±'+ST.recOne:'단판 ±'+ST.recOne}</td><td>${esc(who)}</td><td>${(g.w||[]).map(esc).join(', ')}</td><td>${(g.l||[]).map(esc).join(', ')}</td><td><button class="sm" data-gd="${esc(g.id)}">삭제</button></td></tr>`;}).join('')+'</tbody></table>':'<div class="rec">기록이 없습니다.</div>';}
 document.getElementById('glist').addEventListener('click',e=>{const b=e.target.closest('button[data-gd]');if(!b||!(DB&&OWNER))return;
   if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='한 번 더 눌러 삭제';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='삭제';}},4000);return;}
   DB.doc('games/'+b.dataset.gd).delete().catch(()=>{});});
@@ -2436,11 +2436,11 @@ function drawProf(){const el=document.getElementById('prof');if(!el)return;
     row('시작 티어'+(b.kind==='전용'?' (라인 전용 티어)':''),'환산표 '+KO[b.L]+' 칸',esc(T[b.ix][0])+' · '+r1(b.base)+'점')+
     (b.cp?row('챔프폭 ('+esc(b.cwv)+')','기본 '+b.c.b+'점 × '+ST.penScale+' × 티어 배율 '+r2(b.k)+' · '+mode,'−'+r2(b.cp)):row('챔프폭','감점 없음'+(b.nb&&b.c.b?' (노밴)':''),'0'))+
     (b.op?row(b.kind==='부'?'부 라인':'오프 라인',(b.kind==='부'?'부 라인 '+ST.offSub:'오프 라인 '+ST.offNone)+'점'+(b.c.n?' + 좁은 챔프폭 '+ST.offNarrow+'점':'')+' × '+ST.penScale+' × 티어 배율 '+r2(b.k),'−'+r2(b.op)):'')+
-    row('내전 점수 (승패 보정)',(rs.w||rs.l?rs.w+'승 '+rs.l+'패 · ':'')+'단판 ±0.2, 세트 판당 ±0.15',b.rs?sgn(b.rs):'0')+
+    row('내전 점수 (승패 보정)',(rs.w||rs.l?rs.w+'승 '+rs.l+'패 · ':'')+'판당 ±'+ST.recOne+' (단판·세트 같음)',b.rs?sgn(b.rs):'0')+
     (b.adj?row('추가 보정','운영자가 직접 넣은 값',sgn(b.adj)):'')+
     (b.bn?row('라인 보너스',esc(r.x),sgn(b.bn)):'')+
     row('최종 '+KO[b.L]+' 점수',b.no?'안 가는 라인이라 팀 짜기에서는 이 라인에 배치하지 않아요':'',b.total+'점 · '+esc(tierEq(b.total,b.L,b.ix))+'급','tot')+'</div>';
-  const gl=G.length?'<div class="gl">'+G.map(g=>{const w=(g.w||[]).includes(n),k=g.k||0.2,d=g.t?new Date(g.t):null;return '<span class="'+(w?'w':'l')+'">'+(d?(d.getMonth()+1)+'/'+d.getDate()+' ':'')+(w?'승':'패')+' '+(w?'+':'−')+r2(k)+'</span>';}).join('')+'</div>'+((base[n]&&(base[n].w||base[n].l))?'<div class="pnote">이 밖에 예전 기록 '+base[n].w+'승 '+base[n].l+'패(판당 ±0.2)가 수동으로 더해져 있어요.</div>':''):'<div class="pnote">아직 기록된 경기가 없어요.</div>';
+  const gl=G.length?'<div class="gl">'+G.map(g=>{const w=(g.w||[]).includes(n),k=ST.recOne,d=g.t?new Date(g.t):null;return '<span class="'+(w?'w':'l')+'">'+(d?(d.getMonth()+1)+'/'+d.getDate()+' ':'')+(w?'승':'패')+' '+(w?'+':'−')+r2(k)+'</span>';}).join('')+'</div>'+((base[n]&&(base[n].w||base[n].l))?'<div class="pnote">이 밖에 예전 기록 '+base[n].w+'승 '+base[n].l+'패(판당 ±'+ST.recOne+')가 수동으로 더해져 있어요.</div>':''):'<div class="pnote">아직 기록된 경기가 없어요.</div>';
   /* 같은 팀·상대 전적 */
   const mt={},op={};G.forEach(g=>{const w=(g.w||[]).includes(n),my=w?g.w:g.l,ot=w?g.l:g.w;my.forEach(m=>{if(m===n||!inPl(m))return;const o=mt[m]||(mt[m]={m,n:0,w:0});o.n++;if(w)o.w++;});ot.forEach(m=>{if(!inPl(m))return;const o=op[m]||(op[m]={m,n:0,w:0});o.n++;if(w)o.w++;});});
   const M=Object.values(mt),O=Object.values(op).filter(o=>o.n>=3),mx=M.length?Math.max(...M.map(o=>o.n)):0;
@@ -3303,7 +3303,7 @@ function drawGCards(){const el=document.getElementById('gcards'),sm=document.get
       return '<div class="gp'+(q&&n.replace(/\s+/g,'').toLowerCase().includes(q)?' hl':'')+'">'+(ln?'<span class="gl2">'+lab(i)+'</span>':'')+'<span class="gn">'+esc(n)+'</span>'+(c||k?'<span class="gc">'+(c?esc(c):'')+(k?' '+esc(k):'')+'</span>':'')+'</div>';}).join('')+'</div>';};
   const vCnt={};vis.forEach(g=>{const k=g.t?gmKey(g.t):'';vCnt[k]=(vCnt[k]||0)+1;});let lastM=null;
   el.innerHTML=vis.length?vis.slice(0,GSHOW).map(g=>{const d=g.t?new Date(g.t):null,many=d&&dayCnt[dk(g.t)]>1,mk=g.t?gmKey(g.t):'',mh=mk!==lastM?'<h3 class="gmh">'+(mk?gmName(mk):'날짜 없음')+' <small>'+vCnt[mk]+'판</small></h3>':'';lastM=mk;
-      const mode=(g.m===3||g.m===5)?serName(g.m)+' · ±'+(g.k||0.15):'단판 · ±'+(g.k||0.2);
+      const mode=(g.m===3||g.m===5)?serName(g.m)+' · ±'+ST.recOne:'단판 · ±'+ST.recOne;
       const evs=['en','deep','free'].map(k=>{const l=(ev[g.t]||[]).filter(e=>e.k===k);return l.length?'<div class="gev"><span class="b '+k+'">'+(k==='en'?'원수가 됨':k==='deep'?'불구대천의 원수가 됨':'원수 해제')+'</span> '+l.map(e=>esc(e.a)+' · '+esc(e.b)).join(', ')+'</div>':'';}).join('');
       const who=g.by?(g.by===MYID?'나':(pname[g.by]||'확인 중')):'미상';
       return mh+'<article class="gcard"><div class="gtop"><span class="gd">'+(d?dk(g.t):'날짜 없음')+(many?' <small>'+p2(d.getHours())+':'+p2(d.getMinutes())+'</small>':'')+'</span><span class="gm">'+mode+'</span></div>'+
