@@ -4166,7 +4166,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
 /* 공개 화면 탭: 신청 / 이번 내전 / 토토 / 팀짜기 보드 / 내 점수 / 기록실(라이벌·동료·원수는 기록실 어워드 안에 있음) / 건의하기 */
 (function(){
   const n=document.getElementById('snapnote');if(!n)return;
-  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')&&!e.classList.contains('hx-evroom')&&!e.classList.contains('hx-evrules')],['ev','이벤트 내전',e=>e.id==='evtRules'||e.classList.contains('hx-evroom')||e.id==='evPub'],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ar','칼바람 전적',e=>e.id==='arPub'],['ex','외전 전적',e=>e.id==='exPub'],['rel','기록실',e=>e.id==='relBox'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['sg','건의하기',e=>e.id==='sgBox']];
+  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')&&!e.classList.contains('hx-evroom')&&!e.classList.contains('hx-evrules')],['dl','팀장 뽑기',e=>e.id==='drLive'],['ev','이벤트 내전',e=>e.id==='evtRules'||e.classList.contains('hx-evroom')||e.id==='evPub'],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ar','칼바람 전적',e=>e.id==='arPub'],['ex','외전 전적',e=>e.id==='exPub'],['rel','기록실',e=>e.id==='relBox'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['sg','건의하기',e=>e.id==='sgBox']];
   const nav=document.createElement('nav');nav.className='stabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','공개 화면 종류');n.parentNode.insertBefore(nav,n);
   let cur=null;try{cur=localStorage.getItem('lol-stab');}catch(e){}
   const grp=e=>{const g=G.find(x=>x[2](e));return g?g[0]:null;};
@@ -4436,6 +4436,7 @@ let n=0;(function wait(){try{if(typeof DB!=='undefined'&&DB&&CAN&&!SNAPMODE){box
 </script>
 <script src="league/engine.js?v=20261214e"></script>
 <script src="league-admin.js?v=20261214e"></script>
+<script src="drlive.js?v=20261215a"></script>
 </body>
 </html>
 

@@ -42,8 +42,16 @@ Firebase 무료(Spark) 한도 안: 하루 읽기 5만·쓰기 2만. 관리자 �
 - 공개 후원: `[리그 후원] …\n#D1:<base64 JSON {lg,n,c,b,at}>` → 운영진 리그전 탭 "후원"에서 승인하면 후원 목록으로(`L.sp[].st` 'q'→'ok', 거절·삭제는 `L.sprm` 에 남겨 다시 안 들어옴).
 - 공개 신청: `[리그 신청] …\n#L1:<base64 JSON {lg,n,g,t,r1,r2,memo,dy,hr,at}>` (dy 가능 요일 0=일…6=토, hr 가능 시작 시각 18~23, 비면 상관없음` 를 inbox 에 넣음 → `gfPull()` 이 `lgForm()` 을 불러 참가자로 넣음(같은 라이엇 ID는 한 명, 운영진이 뺀 신청은 다시 안 들어옴).
 - 스크립트를 고치면 `index.html`·`league/index.html` 의 `?v=` 값을 바꿀 것(GitHub Pages 가 JS 를 10분쯤 캐시해서, 안 바꾸면 예전 화면이 보일 수 있음).
-- 테스트: `node tests/engine.test.js` (대진·순위), `node tests/league.e2e.js` (Playwright + 가짜 Firebase `tests/fake-firebase.js`), `node tests/draft.e2e.js` (공개 팀짜기 보드 팀장 뽑기).
+- 테스트: `node tests/engine.test.js` (대진·순위), `node tests/league.e2e.js` (Playwright + 가짜 Firebase `tests/fake-firebase.js`), `node tests/draft.e2e.js` (공개 팀짜기 보드 팀장 뽑기), `node tests/drlive.e2e.js` (실시간 팀장 뽑기).
 
 ## 팀장 뽑기 (공개 화면 팀짜기 보드)
 - 10명을 넣고 팀장 2명·먼저 뽑는 팀을 고르면 시작. 순서: 먼저 뽑는 팀 1 → 상대 2 → 2 → 2 → 마지막 1 (`bdDrSeq`).
 - 상태 `BD.dr={ca,cb,f,p:[뽑은 순서]}` 는 보드와 같이 `localStorage` `lol-board-v1` 에만 저장(DB·공식 팀 구성 안 바뀜).
+
+## 실시간 팀장 뽑기 (`drlive.js`, 리그 경매와 같은 방식)
+- 운영진 화면 → 방 → **실시간 팀장 뽑기**: 참가자 10명에서 A·B팀 팀장과 먼저 뽑는 팀을 고르고 시작 → 팀장마다 PIN(“팀장 안내 복사”로 전달).
+- 팀장은 각자 폰의 공개 화면 **[팀장 뽑기]** 탭(진행 중일 때만 보임)에서 내 팀·PIN을 넣고 차례에 한 명 고름 → `inbox` 에 `[팀장 뽑기] …\n#K1:<base64 {v,id,t,pin,k,n,at}>`.
+- **뽑기를 시작한 운영진 화면**이 inbox 를 실시간으로 보고 PIN·차례·순번(k)을 확인해 반영(그 화면을 닫았으면 다른 운영진 화면에서 “이 화면에서 처리하기”). 운영진이 대신 뽑기·되돌리기도 가능.
+- 끝나면 “직접 팀 짜기에 넣기”: A팀→블루, B팀→레드, 뽑힌 순서대로 주라인 → 부라인 → 빈 칸. 라인 확인 뒤 “이 구성으로 만들기”.
+- DB: `meta/drl` (운영진만, PIN 포함) · `pub/drlive` (공개판, PIN 없음, 끝난 뒤 3시간 보임). **규칙 변경 없음.**
+- `drlive.js` 를 고치면 `index.html` 의 `drlive.js?v=` 값을 바꿀 것.
