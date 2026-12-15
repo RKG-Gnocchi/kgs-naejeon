@@ -42,4 +42,8 @@ Firebase 무료(Spark) 한도 안: 하루 읽기 5만·쓰기 2만. 관리자 �
 - 공개 후원: `[리그 후원] …\n#D1:<base64 JSON {lg,n,c,b,at}>` → 운영진 리그전 탭 "후원"에서 승인하면 후원 목록으로(`L.sp[].st` 'q'→'ok', 거절·삭제는 `L.sprm` 에 남겨 다시 안 들어옴).
 - 공개 신청: `[리그 신청] …\n#L1:<base64 JSON {lg,n,g,t,r1,r2,memo,dy,hr,at}>` (dy 가능 요일 0=일…6=토, hr 가능 시작 시각 18~23, 비면 상관없음` 를 inbox 에 넣음 → `gfPull()` 이 `lgForm()` 을 불러 참가자로 넣음(같은 라이엇 ID는 한 명, 운영진이 뺀 신청은 다시 안 들어옴).
 - 스크립트를 고치면 `index.html`·`league/index.html` 의 `?v=` 값을 바꿀 것(GitHub Pages 가 JS 를 10분쯤 캐시해서, 안 바꾸면 예전 화면이 보일 수 있음).
-- 테스트: `node tests/engine.test.js` (대진·순위), `node tests/league.e2e.js` (Playwright + 가짜 Firebase `tests/fake-firebase.js`).
+- 테스트: `node tests/engine.test.js` (대진·순위), `node tests/league.e2e.js` (Playwright + 가짜 Firebase `tests/fake-firebase.js`), `node tests/draft.e2e.js` (공개 팀짜기 보드 팀장 뽑기).
+
+## 팀장 뽑기 (공개 화면 팀짜기 보드)
+- 10명을 넣고 팀장 2명·먼저 뽑는 팀을 고르면 시작. 순서: 먼저 뽑는 팀 1 → 상대 2 → 2 → 2 → 마지막 1 (`bdDrSeq`).
+- 상태 `BD.dr={ca,cb,f,p:[뽑은 순서]}` 는 보드와 같이 `localStorage` `lol-board-v1` 에만 저장(DB·공식 팀 구성 안 바뀜).
