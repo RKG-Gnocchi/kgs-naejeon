@@ -182,7 +182,7 @@ body.snap .tabs{display:none}
 .pr{padding-top:7px!important;padding-bottom:7px!important}.pr .sc2{font-size:15px}.pr .sc2 small{display:inline!important;margin-left:6px;font-size:11.5px}
 @media (max-width:640px){#poolsec .pr .ds{display:none}#poolsec .pr .rec2{grid-row:2;grid-column:2;font-size:12px}#poolsec .pr .sc2 small{display:none!important}#poolsec .pr{padding:8px 12px!important}}
 #poolsec .plfl{align-self:center;margin-right:2px;min-width:44px}.psrt{display:none!important}
-#poolsec.pv-card #pfind,#poolsec.pv-card #pquick{display:none}#poolsec.pv-card:not(.haspf) #profbox{display:none}.pclose{float:right;margin:0 0 6px 8px}#poolsec:not(.pv-card) .pclose{display:none}
+#poolsec.pv-card #pfind,#poolsec.pv-card #pquick{display:none}#poolsec.pv-card:not(.haspf) #profbox{display:none}.pclose{display:block;margin:0 0 4px auto}#pgrid #profbox{margin:0;border-radius:0;border-left:0;border-right:0;box-shadow:none}@media (max-width:640px){#pgrid #profbox{padding:10px 6px}#pgrid #profbox .box,#pgrid #profbox [class*=lane]{padding-left:8px;padding-right:8px}}.pexh{flex:1 1 100%;font-size:13px;padding-top:8px}#poolsec:not(.pv-card) .pclose{display:none}
 .pr{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);font:inherit;cursor:pointer}
 .pr:last-child{border-bottom:0}.pr:hover{background:var(--bg)}
 .pr.on{background:var(--blue-bg);box-shadow:inset 3px 0 0 var(--blue)}
@@ -856,7 +856,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <div id="pviz"></div>
 <div id="pttf" class="box"><h3 class="plist">칭호로 찾기</h3><p class="sub" style="margin:2px 0 12px">등급별 전체 칭호예요. 칭호 카드를 누르면 받은 사람이 나오고, 이름을 누르면 그 사람 프로필로 가요.</p><div id="ttfb"></div></div>
 <div class="pdh"><h3 class="plist">데이터 풀 (표로 편집)</h3><p class="sub" style="margin:4px 0 10px">티어·포지션·챔프폭·보정 값을 한 번에 고치고, 참가자를 추가하거나 라이엇 데이터를 가져오는 곳이에요.</p></div>
-<div class="box prof" id="profbox"><button type="button" class="sm pclose" id="pclose">자세히 닫기</button>
+<div id="profhome" hidden></div><div class="box prof" id="profbox"><button type="button" class="sm pclose" id="pclose">자세히 닫기</button>
   <form class="pfind" id="pfind" autocomplete="off"><div class="pqw"><input id="pq" placeholder="이름 검색 — 칸을 누르면 전체 목록이 나와요" aria-label="참가자 이름 검색" role="combobox" aria-autocomplete="list" aria-controls="pqdd" aria-expanded="false"><div class="pqdd" id="pqdd" role="listbox" hidden></div></div><datalist id="pql"></datalist><button class="go" type="submit">조회</button></form>
   <div class="pchips" id="pquick"></div>
   <div id="prof"></div>
@@ -2473,6 +2473,8 @@ function drawProf(){const el=document.getElementById('prof');if(!el)return;
 const PTG=['마스터 이상','다이아','에메랄드','플래티넘','골드 이하'],PTGC=['#9d4dc4','#3f6fd6','#16955a','#1f8f86','#b8860b'];
 const ptGrp=t=>{t=String(t||'');return /마스터|그마|그랜드|챌/i.test(t)?0:/다이아/.test(t)?1:/에메/.test(t)?2:/플래/.test(t)?3:4;};
 let PV='card',PLF='',PSC='best',PSD=-1,PTF=-1,PFSHOW=false;const PXF={od:false,one:false,recent:false};const PEXP=new Set();try{PV=({table:'table',viz:'viz'})[localStorage.getItem('lol-pv')]||'card';const ps=JSON.parse(localStorage.getItem('lol-psort')||'null');if(ps&&ps.k){PSC=ps.k;PSD=ps.d===1?1:-1;}}catch(e){}
+function pOpen(n,on){if(on){if(PROF&&PROF!==n)PEXP.delete(PROF);PFSHOW=true;PROF=n;PLANE=null;PEXP.add(n);try{localStorage.setItem('lol-prof',n);}catch(_){}const q=document.getElementById('pq');if(q)q.value=n;try{drawProf();}catch(_){}}
+  else{PFSHOW=false;PEXP.delete(n);}drawPGrid();const r=document.querySelector('#pgrid .pr[data-pcn="'+CSS.escape(n)+'"]');if(r&&on)r.scrollIntoView({block:'nearest',behavior:'smooth'});}
 function setPV(v){PV=v;const sec=document.getElementById('poolsec');sec.classList.toggle('pv-card',v==='card');sec.classList.toggle('pv-table',v==='table');sec.classList.toggle('pv-viz',v==='viz');sec.classList.toggle('pv-tt',v==='tt');if(v==='tt')setTimeout(()=>{try{ttfDraw();}catch(_){}},0);if(v==='viz')setTimeout(drawPViz,0);
   document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pv===v?'true':'false'));try{localStorage.setItem('lol-pv',v);}catch(e){}}
 /* 목록에서 라인 보너스·점수 보정 고치기: 라인 보너스는 "탑+2, 정글-5" 꼴로 저장 */
@@ -2530,7 +2532,7 @@ function pxConv(box){const n=box.dataset.pxn,p=pd(n);if(!p||!canEdit(p))return;c
   p.x=lb.map((v,k)=>v?KO[k]+(v>0?'+':'')+r2(v):'').filter(Boolean).join(', ');poolWrite(p);
   PXMSG[n]=KO[M]+' '+r1(want)+'점 기준으로 다른 라인 점수를 맞췄어요. (차이는 라인 보너스에 저장)';refresh();}
 function drawPGrid(){const el=document.getElementById('pgrid');if(!el)return;
-  if(el.contains(document.activeElement)&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')){PGPEND=true;return;}PGPEND=false;
+  if(el.contains(document.activeElement)&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA'||document.activeElement.tagName==='SELECT')){PGPEND=true;return;}PGPEND=false;{const pb=document.getElementById('profbox'),hm=document.getElementById('profhome');if(pb&&hm&&pb.previousElementSibling!==hm)hm.after(pb);}
   const cnt={},rec={};games.forEach(g=>{(g.w||[]).forEach(n=>{cnt[n]=(cnt[n]||0)+1;});(g.l||[]).forEach(n=>{cnt[n]=(cnt[n]||0)+1;});});
   const q=String(document.getElementById('pfilter').value||'').replace(/\s+/g,'').toLowerCase();
   const now=Date.now(),rc=new Set();games.forEach(g=>{if(now-(+g.t||0)<=30*864e5)(g.w||[]).concat(g.l||[]).forEach(n=>rc.add(String(n).trim()));});
@@ -2558,7 +2560,7 @@ function drawPGrid(){const el=document.getElementById('pgrid');if(!el)return;
       const open=PEXP.has(x.n),B=open?[0,1,2,3,4].map(L=>laneBreak(x.n,L)):null;
       const ed=canEdit(p),lb=lbonus(p.x),adj=parseFloat(p.a)||0,mL=!x.any&&x.pr.length?ROLES.indexOf(x.pr[0]):-1;
       const seg=L=>{const R=ROLES[L],im=mL===L,is=!x.any&&x.pr.slice(1).includes(R);return '<span class="pxg" role="group" aria-label="'+KO[L]+' 구분"><button type="button" class="gm" data-pxrole="'+L+'" data-v="m" aria-pressed="'+im+'"'+(ed?'':' disabled')+'>주</button><button type="button" class="gs" data-pxrole="'+L+'" data-v="s" aria-pressed="'+is+'"'+(ed&&mL>=0&&!im?'':' disabled')+(mL<0?' title="주라인을 먼저 골라 주세요"':'')+'>부</button><button type="button" class="gn" data-pxrole="'+L+'" data-v="n" aria-pressed="'+roles(p.no).includes(R)+'"'+(ed?'':' disabled')+' title="팀을 짤 때 이 라인에는 넣지 않아요(오프로도 안 보냄)">안 감</button></span>';};
-      const ex=open?'<div class="pex" data-pxn="'+esc(x.n)+'">'+(B.every(Boolean)?'<div class="pxt"><div class="pxh"><span>라인</span><span>주 / 부 / 안 감</span><span class="r">점수</span><span class="kd">환산 티어</span><span class="r">라인 보너스</span></div>'+
+      const ex=open?'<div class="pex" data-pxn="'+esc(x.n)+'"><b class="pexh">라인·점수 고치기</b>'+(B.every(Boolean)?'<div class="pxt"><div class="pxh"><span>라인</span><span>주 / 부 / 안 감</span><span class="r">점수</span><span class="kd">환산 티어</span><span class="r">라인 보너스</span></div>'+
           B.map(b=>'<div class="pxr'+(b.no?' no':'')+(b.L===mL?' main':'')+'"><span class="ln">'+KO[b.L]+'</span>'+seg(b.L)+
             (b.L===mL?'<span class="r"><input class="pxti" type="number" step="0.1" inputmode="decimal" data-pxt value="'+b.total+'" aria-label="'+esc(x.n)+' 주라인 점수"'+(ed?'':' disabled')+'></span>':'<span class="r tot" data-pxs="'+b.L+'">'+b.total+'점</span>')+
             '<span class="kd" data-pxk="'+b.L+'">'+esc(tierEq(b.total,b.L,b.ix))+'급'+(b.no?' · 안 감':b.kind==='전용'?' · 전용 티어':b.kind==='오프'?' · 오프':'')+'</span>'+
@@ -2566,14 +2568,14 @@ function drawPGrid(){const el=document.getElementById('pgrid');if(!el)return;
         :'<span class="sc">티어를 인식하지 못해 점수를 계산할 수 없어요.</span>')+
         '<div class="pxf"><label class="pxod"><input type="checkbox" data-od'+(p.od==='1'?' checked':'')+(ed?'':' disabled')+'> 오더 가능</label><label>티어 <input type="text" class="pxtier" data-tier value="'+esc(p.t||'')+'" placeholder="골드1, 마스터 300" autocomplete="off" aria-label="'+esc(x.n)+' 티어"'+(ed?'':' disabled')+'></label><label>점수 보정 (모든 라인) <input type="number" step="0.5" inputmode="decimal" data-adj value="'+(adj?r2(adj):'')+'" placeholder="0" aria-label="'+esc(x.n)+' 점수 보정"'+(ed?'':' disabled')+'></label>'+
         '<button type="button" class="pxc" data-pxconv'+(ed&&mL>=0?'':' disabled')+(mL<0?' title="주라인을 먼저 골라 주세요"':'')+'>부라인 점수 계산</button>'+
-        '<span class="sc" data-pxmsg>'+(PXMSG[x.n]||(!ed?'이 풀은 페이지 주인만 고칠 수 있어요.':mL<0?'주라인을 고르면 그 점수로 다른 라인 점수를 맞출 수 있어요.':'주라인 점수를 바꾸고 “부라인 점수 계산”을 누르면 다른 라인도 환산표대로 맞춰져요.'))+'</span><button type="button" class="sm" data-pdet="'+esc(x.n)+'">계산 내역·전적 자세히</button></div>'+pcmHTML(x.n)+'</div>':'';
+        '<span class="sc" data-pxmsg>'+(PXMSG[x.n]||(!ed?'이 풀은 페이지 주인만 고칠 수 있어요.':mL<0?'주라인을 고르면 그 점수로 다른 라인 점수를 맞출 수 있어요.':'주라인 점수를 바꾸고 “부라인 점수 계산”을 누르면 다른 라인도 환산표대로 맞춰져요.'))+'</span></div>'+pcmHTML(x.n)+'</div>':'';
       return gh+'<button type="button" class="pr'+(x.n===cur?' on':'')+(open?' open':'')+'" data-pcn="'+esc(x.n)+'" aria-expanded="'+open+'"><span class="nm"><b>'+esc(x.n)+'</b>'+ttRepBadge(x.n)+'<small>'+esc(p.t||'티어 없음')+'</small></span>'+
         '<span class="tg">'+tg.join('')+'</span>'+
         '<span class="sc2"'+(x.best?' title="'+esc(tierEq(x.best.total,x.best.L,x.best.ix))+'급"':'')+'>'+(x.best?x.best.total:'-')+'<small>'+(x.best?(!x.any&&x.pr.length?'주 ':'최고 ')+KO[x.best.L]:'계산 불가')+'</small></span>'+
         '<span class="ds r '+(x.s>0?'up':x.s<0?'dn':'')+'">'+(x.s?sgn(x.s):'0')+'</span>'+
         '<span class="rec2 r">'+(x.w+x.l?x.w+'승 '+x.l+'패 · '+Math.round(x.w/(x.w+x.l)*100)+'%':'기록 없음')+'</span></button>'+ex;}).map((h,i)=>h).join('')
     :'<div class="empty">조건에 맞는 참가자가 없어요.</div>';
-  if(vis.length)el.insertAdjacentHTML('afterbegin','<div class="prh"><button type="button" data-psort="n"'+(PSC==='n'?' class="on"':'')+'>이름 · 티어'+sar('n')+'</button><span>라인 · 챔프폭</span><button type="button" data-psort="best"'+(PSC==='best'?' class="on"':'')+'>주 라인 점수'+sar('best')+'</button><button type="button" class="r'+(PSC==='s'?' on':'')+'" data-psort="s">내전 점수'+sar('s')+'</button><button type="button" class="r'+(PSC==='g'||PSC==='wr'?' on':'')+'" data-psort="'+(PSC==='g'?'wr':'g')+'" title="누를 때마다 판수 ↔ 승률">'+(PSC==='wr'?'승률':'전적')+((PSC==='g'||PSC==='wr')?(PSD<0?' ▼':' ▲'):'')+'</button></div>');{const sec=document.getElementById('poolsec');if(sec)sec.classList.toggle('haspf',PFSHOW&&!!PROF);}if(PV==='viz')drawPViz();}
+  if(vis.length)el.insertAdjacentHTML('afterbegin','<div class="prh"><button type="button" data-psort="n"'+(PSC==='n'?' class="on"':'')+'>이름 · 티어'+sar('n')+'</button><span>라인 · 챔프폭</span><button type="button" data-psort="best"'+(PSC==='best'?' class="on"':'')+'>주 라인 점수'+sar('best')+'</button><button type="button" class="r'+(PSC==='s'?' on':'')+'" data-psort="s">내전 점수'+sar('s')+'</button><button type="button" class="r'+(PSC==='g'||PSC==='wr'?' on':'')+'" data-psort="'+(PSC==='g'?'wr':'g')+'" title="누를 때마다 판수 ↔ 승률">'+(PSC==='wr'?'승률':'전적')+((PSC==='g'||PSC==='wr')?(PSD<0?' ▼':' ▲'):'')+'</button></div>');{const sec=document.getElementById('poolsec');if(sec)sec.classList.toggle('haspf',PFSHOW&&!!PROF);const pb=document.getElementById('profbox');if(PV==='card'&&PFSHOW&&PROF&&pb){const r=el.querySelector('.pr[data-pcn="'+CSS.escape(PROF)+'"]');if(r)r.after(pb);}}if(PV==='viz')drawPViz();}
 /* ---------- 이름 합치기(주인만): 옛 이름이 남은 모든 기록을 새 이름으로. 값이 정확히 옛 이름인 글자와 키만 바꿈 ---------- */
 function nmMerge(x,y){if(Array.isArray(x)&&Array.isArray(y))return x.concat(y);if(typeof x==='number'&&typeof y==='number')return x>1e12||y>1e12?Math.max(x,y):x+y;
   if(x&&y&&typeof x==='object'&&typeof y==='object'){const o=Object.assign({},x);Object.keys(y).forEach(k=>{o[k]=k in o?nmMerge(o[k],y[k]):y[k];});return o;}return x;}
@@ -3229,7 +3231,7 @@ function drawVzSc(ok){const box=document.getElementById('vzsc');if(!box)return;c
     const xc=e.target.closest('[data-pxconv]');if(xc){pxConv(xc.closest('[data-pxn]'));return;}
     const ca=e.target.closest('[data-pcmadd]');if(ca){pcmAdd(ca.closest('[data-pcmn]'));return;}
     const cd=e.target.closest('[data-pcmdel]');if(cd){pcmDel(cd.closest('[data-pcmn]'),cd.dataset.pcmdel);return;}
-    const c0=e.target.closest('[data-pcn]');if(c0){const n=c0.dataset.pcn;if(PEXP.has(n))PEXP.delete(n);else PEXP.add(n);drawPGrid();return;}
+    const c0=e.target.closest('[data-pcn]');if(c0){const n=c0.dataset.pcn;pOpen(n,!(PFSHOW&&PROF===n));return;}
     const c=e.target.closest('[data-pdet]');if(c){PFSHOW=true;PROF=c.dataset.pdet;PLANE=null;try{localStorage.setItem('lol-prof',PROF);}catch(_){}document.getElementById('pq').value=PROF;drawProf();drawPGrid();document.getElementById('profbox').scrollIntoView({behavior:'smooth',block:'start'});}});
   const pg=document.getElementById('pgrid');
   pg.addEventListener('change',e=>{const i=e.target;if(i.matches('input[data-od]')){const bx=i.closest('[data-pxn]'),p=bx&&pd(bx.dataset.pxn);if(p&&canEdit(p)){p.od=i.checked?'1':'';poolWrite(p);PGPEND=true;try{drawPool();drawProf();}catch(_){}const m=bx.querySelector('[data-pxmsg]');if(m)m.textContent=i.checked?'오더 가능으로 표시했어요.':'오더 가능 표시를 껐어요.';}return;}if(i.matches('input[data-lb],input[data-adj],input[data-tier]'))pxSave(i);});
@@ -3237,8 +3239,8 @@ function drawVzSc(ok){const box=document.getElementById('vzsc');if(!box)return;c
   pg.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.matches('textarea[data-pcmin]')){e.preventDefault();pcmAdd(e.target.closest('[data-pcmn]'));return;}if(e.key==='Enter'&&e.target.matches('input[data-pxt]')){e.preventDefault();const bx=e.target.closest('[data-pxn]');e.target.blur();pxConv(bx);return;}if(e.key==='Enter'&&e.target.matches('input[data-lb],input[data-adj],input[data-tier]')){e.preventDefault();e.target.blur();}});
   pg.addEventListener('focusout',()=>setTimeout(()=>{if(PGPEND&&!pg.contains(document.activeElement))drawPGrid();},0));
   document.getElementById('pfilter').addEventListener('input',drawPGrid);
-  document.getElementById('pfilter').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const f=document.querySelector('#pgrid .pr');if(f){PEXP.add(f.dataset.pcn);e.target.blur();drawPGrid();const o=document.querySelector('#pgrid .pr.open');if(o)o.scrollIntoView({block:'nearest'});}});
-  document.getElementById('pclose').addEventListener('click',()=>{PFSHOW=false;drawPGrid();});
+  document.getElementById('pfilter').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const f=document.querySelector('#pgrid .pr');if(f){e.target.blur();pOpen(f.dataset.pcn,true);}});
+  document.getElementById('pclose').addEventListener('click',()=>{if(PROF)PEXP.delete(PROF);PFSHOW=false;drawPGrid();});
   document.getElementById('psortc').addEventListener('change',e=>{PSC=e.target.value;try{localStorage.setItem('lol-psc',PSC);}catch(_){}drawPGrid();});
   document.getElementById('padd').addEventListener('click',()=>setPV('table'));})();
 /* ---------- 내전 기록 탭: 경기 카드(승리/패배 팀, 라인, 챔피언, 그 경기에서 생긴 원수·화해) ---------- */
