@@ -1652,19 +1652,21 @@ document.getElementById('pleg').onclick=()=>{rows.forEach(r=>{if(r.n&&r.n.trim()
 /* 지금 연 방이 외전인지 (스크립트 초기화 전에 불려도 안전) */
 function exNow(){try{return !!(RM&&RM.map==='ext');}catch(_){return false;}}
 function v35Now(){try{return !!(RM&&RM.map==='ev35');}catch(_){return false;}}
+/* 3대5 칸 제한: 1~3번(고티어)은 다이아4 이상, 4~8번(저티어)은 플래티넘1 이하 */
+function v35TierOk(name,i){const ix=parseTier((pd(name)||{}).t);if(ix===null||ix===undefined)return false;return i<3?ix<=25:ix>=30;}
 function draw(){
   drawHist();drawSignup();
   const names=pool.map(p=>String(p.n).trim()).filter(Boolean);
   const used=new Set(rows.map(r=>String(r.n||'').trim()).filter(Boolean));
   document.getElementById('tb').innerHTML='<thead><tr><th></th><th>이름 (풀에서 선택)</th><th>티어</th><th title="비워 두면 풀에 등록된 라인을 씁니다. 이 방에서만 다른 라인을 적으면 그 라인에 배치하되, 풀 라인과 다르면 오프 감점으로 계산합니다">포지션 (이번 방)</th><th title="체크하면 포지션(이번 방에서 바꿨으면 그 라인)에만 배치됩니다">포지션 고정</th><th>챔프폭</th><th>추가 보정</th><th>라인 보너스</th><th>내전 점수</th><th>현재 점수</th></tr></thead><tbody>'+
   rows.map((r,i)=>{const n=String(r.n||'').trim(),p=pd(n);
-    const opts='<option value="">(선택)</option>'+names.filter(x=>x===n||!used.has(x)).map(x=>`<option${x===n?' selected':''}>${esc(x)}</option>`).join('')+(n&&!p?`<option selected>${esc(n)}</option>`:'');
-    const v5=v35Now(),gh=v5&&(i===0||i===3)?`<tr class="v35grp ${i?'lo':'hi'}"><td colspan="20">${i?'저티어 (5명) · 4~8번':'고티어 (3명) · 1~3번'}</td></tr>`:'';
+    const v5o=v35Now(),opts='<option value="">(선택)</option>'+names.filter(x=>x===n||(!used.has(x)&&(!v5o||(i<8&&v35TierOk(x,i))))).map(x=>`<option${x===n?' selected':''}>${esc(x)}</option>`).join('')+(n&&!p?`<option selected>${esc(n)}</option>`:'');
+    const v5=v35Now(),gh=v5&&(i===0||i===3)?`<tr class="v35grp ${i?'lo':'hi'}"><td colspan="20">${i?'저티어 (5명) · 4~8번 · 플래티넘 이하':'고티어 (3명) · 1~3번 · 다이아 이상'}</td></tr>`:'';
     return gh+`<tr${(exNow()&&i>=5)||(v5&&i>=8)?' hidden':''}><td class="i">${i+1}</td><td><select data-i="${i}" data-k="n">${opts}</select></td>`+(p?`<td class="sc">${esc(p.t)||'-'}</td><td class="rl"><input data-i="${i}" data-k="l" value="${esc(r.l||'')}" placeholder="${esc(p.r||'라인 미등록')}" aria-label="${esc(n)} 이번 방 포지션">${String(r.l||'').trim()&&String(r.l).trim()!==String(p.r||'').trim()?'<span class="rlo">풀: '+esc(p.r||'없음')+' · 다르면 오프 감점</span>':''}</td><td class="sc" style="text-align:center"><input type="checkbox" data-i="${i}" data-k="f"${r.f?' checked':''}></td><td class="sc">${esc(cw(p))}</td><td class="sc">${esc(p.a)||'0'}</td><td class="sc">${esc(p.x)||'-'}</td><td class="sc">${scTxt(n)}</td><td class="sc">${curScore(n,String(r.l||'').trim())}</td>`:`<td class="sc" colspan="8">${n?'풀에 없는 이름입니다':'이름을 선택하세요'}</td>`)+'</tr>';}).join('')+'</tbody>';
 }
 document.getElementById('tb').addEventListener('change',e=>{if(e.target.dataset.k==='n'){rows[+e.target.dataset.i].f=false;rows[+e.target.dataset.i].l='';save();draw();drawManual();try{if(exNow()&&!EXL)exDrawCard();}catch(_){}}
   else if(e.target.dataset.k==='l'){rows[+e.target.dataset.i].l=String(e.target.value).trim();save();draw();}});
-document.getElementById('demo').onclick=()=>{const ns=pool.map(p=>String(p.n).trim()).filter(Boolean).slice(0,exNow()?5:v35Now()?8:10);rows=Array.from({length:10},(_,i)=>({n:ns[i]||''}));draw();save();try{if(exNow()&&!EXL)exDrawCard();}catch(_){}};
+document.getElementById('demo').onclick=()=>{const all=pool.map(p=>String(p.n).trim()).filter(Boolean),ns=v35Now()?all.filter(x=>v35TierOk(x,0)).slice(0,3).concat(Array(3).fill('')).slice(0,3).concat(all.filter(x=>v35TierOk(x,3)).slice(0,5)):all.slice(0,exNow()?5:10);rows=Array.from({length:10},(_,i)=>({n:ns[i]||''}));draw();save();try{if(exNow()&&!EXL)exDrawCard();}catch(_){}};
 document.getElementById('clr').onclick=()=>{rows=Array.from({length:10},()=>({n:''}));draw();save();document.getElementById('out').innerHTML='';};
 const recEdit=()=>SNAPMODE?false:(DB?OWNER:true); // 승패 기록 수정·삭제는 주인만 (단독 사용 모드는 본인 것이므로 허용)
 function drawHist(){
@@ -4201,6 +4203,7 @@ function v35Build(){const {P,errs}=exP();
   if(errs.length){document.getElementById('out').innerHTML=errs.map(e=>'<div class="err">'+esc(e)+'</div>').join('');return;}
   const filled=rows.slice(0,8).map(r=>!!String(r.n||'').trim());
   if(P.length!==8||filled.some(x=>!x)){v35Draw({t:'위 표 고티어 칸(1~3번)에 3명, 저티어 칸(4~8번)에 5명을 모두 넣어 주세요. 지금 '+P.length+'명이에요.',bad:1});return;}
+  {const bad=rows.slice(0,8).map((r,i)=>[String(r.n||'').trim(),i]).filter(([n,i])=>!v35TierOk(n,i));if(bad.length){v35Draw({t:'고티어 칸은 다이아 이상, 저티어 칸은 플래티넘 이하만 넣을 수 있어요: '+bad.map(([n,i])=>n+'('+(i<3?'고티어':'저티어')+' 칸)').join(', '),bad:1});return;}}
   /* 표에 넣은 대로: 1~3번 고티어, 4~8번 저티어 (라인만 점수대로 자동) */
   const H=[0,1,2],Lw=[3,4,5,6,7];
   V35={P,h:v35Best(P,H),l:v35Best(P,Lw)};v35Draw();}
