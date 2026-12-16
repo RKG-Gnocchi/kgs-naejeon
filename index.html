@@ -3918,7 +3918,7 @@ function drFinish(){const dr=RM&&RM.dr;if(!dr||!dr.done)return;const {P,errs}=bu
   const k=evalPick(P,a,b,pa,pb);k.ed=false;k.man=true;k.dr=1;
   last={P,picks:[k],man:true,mode:RM.mode||1,set:{team:null,b:0,r:0,hist:[]},rm:''};sel={k:null,a:null,b:null};manOpen=false;drawManual();cardF=mkCard();showCands();candSave();
   document.getElementById('out').insertAdjacentHTML('afterbegin','<div class="mapnote"><b>팀장 팀뽑기 결과</b><ul><li>블루 = '+esc(dr.a)+' 팀(선픽), 레드 = '+esc(dr.b)+' 팀</li><li>시작할 때 나눈 라인(라인별 2명) 그대로 배치했어요 · 아래에서 확정해 주세요</li></ul></div>');}
-let DRSET=false;
+let DRSET=false,DRSV={m:'auto',a:'',b:''};
 /* 팀뽑기 판(운영진·공개 같이 씀): 차례 + 순서 칩 + 두 팀(라인 현황) + 남은 사람(주 라인별) */
 function drBoard(dr,o){const T=drTeams(dr),c=drCap(dr),k=dr.picks.length,E=bdE,inf=n=>dr.info[n]||[],side=s=>s==='a'?'블루':'레드',hasL=!!dr.ln;
   const sum=s=>r1(T[s].reduce((a,n)=>a+(+inf(n)[2]||0),0)),SA=sum('a'),SB=sum('b'),SD=r1(Math.abs(SA-SB));
@@ -3934,19 +3934,20 @@ function drBoard(dr,o){const T=drTeams(dr),c=drCap(dr),k=dr.picks.length,E=bdE,i
   const lb=c?'<div class="dr-left">'+KO.concat(['기타']).filter(l=>G[l]).map(l=>'<div class="dr-lg"><h5>'+l+' <small>'+G[l].length+'명</small></h5>'+G[l].map(n=>{const ok=o.can&&drOpen(dr,drSide(dr),n);return '<button type="button" '+o.attr+'="'+E(n)+'"'+(ok?'':' disabled')+(o.can&&!ok?' title="이 팀에 이미 '+l+'가 있어요"':'')+'><b>'+E(n)+'</b>'+kind(n)+tag(n)+(o.can&&!ok?'<span class="dr-full">팀에 '+l+' 있음</span>':'')+'</button>';}).join('')+'</div>').join('')+'</div>':'';
   return st+sumBar+'<div class="dr-g">'+col('a')+col('b')+'</div>'+(o.mid||'')+lb;}
 function drDraw(){const box=document.getElementById('drbox');if(!box)return;const dr=RM&&RM.dr;
-  if(DRSET&&RM&&!RM.map&&DB&&CAN){const ns=rows.map(r=>String(r.n||'').trim()).filter(Boolean),opt=v=>'<option value="">(고르기)</option>'+ns.map(n=>'<option'+(n===v?' selected':'')+'>'+esc(n)+'</option>').join('');
+  if(DRSET&&RM&&!RM.map&&DB&&CAN){const ns=rows.map(r=>String(r.n||'').trim()).filter(Boolean),opt=v=>'<option value="">(고르기)</option>'+ns.map(n=>'<option'+(n===v?' selected':'')+'>'+esc(n)+'</option>').join(''),st=DRSV.m==='staff';
+    if(box.querySelector('.dr-setup')&&box.dataset.ns===ns.join('|'))return;box.dataset.ns=ns.join('|');
     box.hidden=false;box.innerHTML='<div class="dr-hd"><b>팀장 팀뽑기 시작</b><span>시작하면 10명을 라인별 2명씩 먼저 나누고(주 라인 우선), 팀장은 자기 팀에 비어 있는 라인의 사람만 뽑을 수 있어요. 끝나면 팀마다 탑·정글·미드·원딜·서폿 한 명씩이 돼요.</span></div>'+
-      '<div class="dr-setup"><label><input type="radio" name="drcm" value="auto" checked> 팀장 자동 <small>(라인 점수 1·2위 · 2위가 블루·선픽)</small></label><label><input type="radio" name="drcm" value="staff"> 운영진이 고르기</label>'+
-      '<div class="dr-capsel" hidden><label>블루 · 선픽 팀장 <select id="drca">'+opt('')+'</select></label><label>레드 팀장 <select id="drcb">'+opt('')+'</select></label></div>'+
+      '<div class="dr-setup"><label><input type="radio" name="drcm" value="auto"'+(st?'':' checked')+'> 팀장 자동 <small>(라인 점수 1·2위 · 2위가 블루·선픽)</small></label><label><input type="radio" name="drcm" value="staff"'+(st?' checked':'')+'> 운영진이 고르기</label>'+
+      '<div class="dr-capsel"'+(st?'':' hidden')+'><label>블루 · 선픽 팀장 <select id="drca">'+opt(DRSV.a)+'</select></label><label>레드 팀장 <select id="drcb">'+opt(DRSV.b)+'</select></label></div>'+
       '<div class="bar"><button class="go" data-drstart>팀뽑기 시작</button><button data-drsetx>닫기</button></div><p class="dr-msg" id="drsmsg"></p></div>';return;}
-  if(!dr||dr.x||!RM||RM.map&&RM.map!==''){box.hidden=true;box.innerHTML='';return;}
+  box.dataset.ns='';if(!dr||dr.x||!RM||RM.map&&RM.map!==''){box.hidden=true;box.innerHTML='';return;}
   const k=dr.picks.length;box.hidden=false;
   box.innerHTML='<div class="dr-hd"><b>팀장 팀뽑기</b><span>순서 1-2-2-2-1 · 팀장 '+(dr.cm==='staff'?'운영진이 지정':'자동(점수 1·2위)')+' · 공개 화면 “이번 내전”에서 팀장이 직접 뽑아요(라이엇 태그로 본인 확인, 반영까지 최대 10초) · 여기서 대신 뽑을 수도 있어요</span></div>'+
     drBoard(dr,{attr:'data-drpick',can:CAN,endMsg:'다 뽑았어요. 아래 후보 카드에서 확정해 주세요.'})+
     (CAN?'<div class="bar">'+(k?'<button data-drundo>마지막 픽 되돌리기</button>':'')+(dr.done?'<button class="go" data-drfin>후보 카드 다시 보기</button>':'')+'<button data-drx>팀뽑기 취소</button></div>':'');}
-document.addEventListener('change',e=>{if(e.target.name==='drcm'){const c=document.querySelector('#drbox .dr-capsel');if(c)c.hidden=e.target.value!=='staff';}});
+document.addEventListener('change',e=>{if(e.target.name==='drcm'){DRSV.m=e.target.value;const c=document.querySelector('#drbox .dr-capsel');if(c)c.hidden=e.target.value!=='staff';}else if(e.target.id==='drca')DRSV.a=e.target.value;else if(e.target.id==='drcb')DRSV.b=e.target.value;});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#drgo,#drbox button');if(!t||SNAPMODE||!(DB&&CAN&&RM))return;
-  if(t.id==='drgo'){if(RM.dr&&!RM.dr.x&&!RM.dr.done&&!confirm('진행 중인 팀뽑기를 지우고 새로 시작할까요?'))return;DRSET=true;drDraw();return;}
+  if(t.id==='drgo'){if(RM.dr&&!RM.dr.x&&!RM.dr.done&&!confirm('진행 중인 팀뽑기를 지우고 새로 시작할까요?'))return;DRSET=true;DRSV={m:'auto',a:'',b:''};const bx=document.getElementById('drbox');if(bx)bx.dataset.ns='';drDraw();return;}
   if(t.dataset.drsetx!==undefined){DRSET=false;drDraw();return;}
   if(t.dataset.drstart!==undefined){const m=(document.querySelector('#drbox input[name=drcm]:checked')||{}).value;if(m==='staff'){const a=document.getElementById('drca').value,b=document.getElementById('drcb').value,ms=document.getElementById('drsmsg');if(!a||!b||a===b){if(ms)ms.textContent='블루·레드 팀장을 서로 다른 사람으로 골라 주세요.';return;}drStart({a,b});}else drStart();return;}
   const dr=RM.dr;if(!dr)return;
