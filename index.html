@@ -2954,9 +2954,11 @@ function totoCalc(){
     const nm=a=>(a||[]).map(x=>String(x||'').trim()).filter(Boolean);
     nm(g.w).concat(nm(g.l)).forEach(n=>{const k=key+'|'+n;if(seen[k])return;seen[k]=1;ev.push({t:g.t,k:4,n,v:TOTO.play});});
     nm(g.w).forEach(n=>{const k=key+'|'+n;wc[k]=(wc[k]||0)+1;if(won[k]||wc[k]<(ser?needW(+g.m):1))return;won[k]=1;ev.push({t:g.t,k:4,n,v:ser?totoWinB(g.m,g.t):totoWinB(1,g.t)});});});}
-  /* 외전 보너스: 외전 경기마다 출전한 우리 5명 +1000P, 이기면 +1000P 더 */
-  (EXTG||[]).filter(g=>g&&(g.t||0)>=TOTO.start).forEach(g=>{const nm=a=>(a||[]).map(x=>String(x||'').trim()).filter(Boolean);
-    nm(g.w).concat(nm(g.l)).forEach(n=>ev.push({t:g.t,k:4,n,v:TOTO.exPlay}));nm(g.w).forEach(n=>ev.push({t:g.t,k:4,n,v:TOTO.exWin}));});
+  /* 외전 보너스: 출전한 우리 5명 +1000P, 이기면 +1000P 더. 내전과 같이 단판은 판마다, 3판 2선승·5판 3선승은 방 하나가 한 경기(최종 승리 기준) */
+  {const seen={},won={},wc={};(EXTG||[]).filter(g=>g&&(g.t||0)>=TOTO.start).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(g=>{const ser=g.room&&isSer(+g.m||1),key=ser?'x'+g.room:('xg'+(g.id||g.t));
+    const nm=a=>(a||[]).map(x=>String(x||'').trim()).filter(Boolean);
+    nm(g.w).concat(nm(g.l)).forEach(n=>{const k=key+'|'+n;if(seen[k])return;seen[k]=1;ev.push({t:g.t,k:4,n,v:TOTO.exPlay});});
+    nm(g.w).forEach(n=>{const k=key+'|'+n;wc[k]=(wc[k]||0)+1;if(won[k]||wc[k]<(ser?needW(+g.m):1))return;won[k]=1;ev.push({t:g.t,k:4,n,v:TOTO.exWin});});});}
   ev.sort((a,b)=>(a.t-b.t)||(a.k-b.k));
   let G=0;const Z={},PB={},dl={},bal=n=>TOTO.base+G+(dl[n]||0),H={},inv=[],st={};
   const hist=(n,o)=>{(H[n]||(H[n]=[])).push(o);};
@@ -3083,7 +3085,7 @@ setTimeout(()=>{try{stkShow(/[?&]stk=1\b/.test(location.search));}catch(_){}},20
 function totoLb(){const T=SNAP&&SNAP.to,l=T&&T.lb;if(!l||!l.length)return '';
   return '<div class="to-lbw"><h2>토토 순위</h2><ol class="to-rk">'+
     l.map(x=>'<li><b>'+esc(x[0])+'</b><span>'+toNum(x[1])+'P</span><small>'+x[3]+'/'+x[2]+' 적중 · '+(x[4]>=0?'+':'')+toNum(x[4])+'</small></li>').join('')+'</ol>'+
-    '<span class="hx-rbn"><b>'+totoResetTxt()+'</b><br>매달 1일 '+TOTO.base+'P로 시작해 내전이 열린 날마다 '+TOTO.day+'P씩, 내전에 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 외전은 출전 '+TOTO.exPlay+'P, 이기면 '+TOTO.exWin+'P를 더 받아요. 공개 화면에 가끔 뜨는 포인트 스티커를 누르면 '+STK.v+'P(5% 확률로 '+STK.big+'P)를 받아요(하루 한 번). 이긴 쪽은 걸린 포인트 전체를 건 비율대로 나눠 가져요. 베팅했거나 출전 포인트를 받은 사람이 모두 나와요. 둘 다 없는 사람은 기본 '+toNum(T.g)+'P예요.</span></div>';}
+    '<span class="hx-rbn"><b>'+totoResetTxt()+'</b><br>매달 1일 '+TOTO.base+'P로 시작해 내전이 열린 날마다 '+TOTO.day+'P씩, 내전에 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 외전은 출전 '+TOTO.exPlay+'P, 이기면 '+TOTO.exWin+'P를 더 받아요. 출전·승리 포인트는 단판은 판마다, 3판 2선승·5판 3선승은 최종 승리 기준으로 한 번 줘요. 공개 화면에 가끔 뜨는 포인트 스티커를 누르면 '+STK.v+'P(5% 확률로 '+STK.big+'P)를 받아요(하루 한 번). 이긴 쪽은 걸린 포인트 전체를 건 비율대로 나눠 가져요. 베팅했거나 출전 포인트를 받은 사람이 모두 나와요. 둘 다 없는 사람은 기본 '+toNum(T.g)+'P예요.</span></div>';}
 
 /* 토토 마감 시각이 지나면 공개 화면을 바로 갱신해 배당을 연다 */
 let TOTODL0=Date.now();setInterval(()=>{if(SNAPMODE||!OWNER||!TOTOREADY||!ROOMSREADY)return;const now=Date.now();let hit=false;(rooms||[]).forEach(r=>{if(!r.pick)return;const d=toDL(gsOf(r),+r.pickAt||+r.t||0);if(d>TOTODL0&&d<=now)hit=true;});TOTODL0=now;if(hit)setTimeout(()=>{try{autoPublish('reveal');}catch(_){}},2000);},15000);
@@ -3091,7 +3093,7 @@ let TOTODL0=Date.now();setInterval(()=>{if(SNAPMODE||!OWNER||!TOTOREADY||!ROOMSR
 function totoSec(rs){const T=SNAP&&SNAP.to;if(!T)return '';const L=(rs||[]).filter(r=>r.pick&&r.id&&(T.r||{})[r.id]);
   Object.keys(T.r||{}).forEach(id=>{const o=T.r[id];if(L.some(r=>r.id===id)||!o.A)return;L.push({id,n:o.n,t:o.t||0,pick:{L:o.A.map((a,i)=>[a,0,0,0,(o.B||[])[i]||''])}});});
   return '<section class="hx-toto" id="totoSec" aria-label="내전 토토"><header class="hx-top"><div class="hx-tt"><h1>내전 토토</h1></div><div class="hx-meta"><span class="hx-at">'+esc((SNAP&&SNAP.at)||'')+' 기준</span></div></header>'+
-    '<p class="to-lead"><b>'+totoResetTxt()+'.</b><br>이길 것 같은 진영에 포인트를 걸어요. 게임 시작 직전까지 받고, 출전자는 걸 수 없는 대신 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 외전은 출전 '+TOTO.exPlay+'P, 이기면 '+TOTO.exWin+'P를 더 받아요. 이긴 쪽이 걸린 포인트 전체를 건 비율대로 나눠 가져요(3판 2선승은 시리즈 승자 기준).</p>'+
+    '<p class="to-lead"><b>'+totoResetTxt()+'.</b><br>이길 것 같은 진영에 포인트를 걸어요. 게임 시작 직전까지 받고, 출전자는 걸 수 없는 대신 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 외전은 출전 '+TOTO.exPlay+'P, 이기면 '+TOTO.exWin+'P를 더 받아요. 출전·승리 포인트는 단판은 판마다, 3판 2선승·5판 3선승은 최종 승리 기준으로 한 번 줘요. 이긴 쪽이 걸린 포인트 전체를 건 비율대로 나눠 가져요(3판 2선승은 시리즈 승자 기준).</p>'+
     (L.length?L.map(totoBox).join(''):'<div class="hx-emp">지금 베팅할 수 있는 내전이 없어요. 팀이 확정되면 여기에 열려요.</div>')+totoLb()+'<div class="to-warn" role="note"><b>⚠ 도박 주의</b><p>내전 토토는 재미로 하는 <b>포인트 놀이</b>예요. 포인트는 현금이나 상품으로 바꿀 수 없고, 토토를 걸고 돈이나 물건을 주고받으면 안 돼요.</p><p>실제 도박은 중독될 수 있고, 불법 도박은 처벌받을 수 있어요. 도박 때문에 힘들다면 혼자 고민하지 말고 도움을 받으세요.</p><p class="to-call">한국도박문제예방치유원 상담 <a href="tel:1336">☎ 1336</a> <span>(국번 없이 · 24시간)</span></p></div></section>';}
 
 /* 관리자: 방 설정의 "게임 시작" 시각 */
@@ -4017,7 +4019,7 @@ document.getElementById('out').addEventListener('click',e=>{const b=e.target.clo
   if(b.dataset.exw!==undefined){if(!(RM.pick&&RM.pick.ex&&exPkOk())){const {P,errs}=exP();if(errs.length||P.length!==5){exDrawCard({t:'우리 5명을 모두 넣어 주세요.',bad:1});return;}
       const a=exBest(P),pick={ex:1,L:ROLES.map((_,L)=>{const p=P[a[L]];return [p.name,(p.po||p.off)[L]?1:0,p.one?1:0,p.S[L],'',0,0,0];}),s:[r1(a.reduce((s2,i,L)=>s2+(+P[i].S[L]||0),0)),0],ch:[],nm:[]};
       RM.pick=pick;RM.pickAt=Date.now()-1000;DB.doc('rooms/'+RM.id).update({pick,pickAt:RM.pickAt}).catch(()=>{});drawRooms();}const our=RM.pick.L.map(x=>String(x[0]||'').trim()).filter(Boolean),win=b.dataset.exw==='1';b.disabled=true;
-    DB.collection('games').add({map:'ext',w:win?our:[],l:win?[]:our,t:Date.now(),m:1,room:RM.id,op:RM.op||'',by:MYID||null}).then(()=>exDrawCard({t:(win?'승리':'패배')+'를 외전 전적으로 기록했어요.'})).catch(err=>exDrawCard({t:'기록하지 못했어요 ('+((err&&err.code)||'오류')+')',bad:1}));return;}
+    DB.collection('games').add({map:'ext',w:win?our:[],l:win?[]:our,t:Date.now(),m:+(RM.mode||1)||1,room:RM.id,op:RM.op||'',by:MYID||null}).then(()=>exDrawCard({t:(win?'승리':'패배')+'를 외전 전적으로 기록했어요.'})).catch(err=>exDrawCard({t:'기록하지 못했어요 ('+((err&&err.code)||'오류')+')',bad:1}));return;}
   if(b.dataset.exu!==undefined){const G=exGames(RM),g=G[G.length-1];if(!g||!confirm('마지막 외전 기록('+G.length+'판 '+((g.w||[]).length?'승':'패')+')을 지울까요?'))return;b.disabled=true;
     DB.doc('games/'+g.id).delete().then(()=>exDrawCard({t:'마지막 기록을 되돌렸어요.'})).catch(()=>exDrawCard({t:'지우지 못했어요.',bad:1}));}});
 /* 운영진 화면: 외전 전적 */
