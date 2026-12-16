@@ -55,7 +55,9 @@ const tms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
 const LIVE={};
 function live(col,fmt){if(LIVE[col])return LIVE[col].ready;const o=LIVE[col]={rows:[]};
   o.ready=new Promise(res=>{fs.collection(col).orderBy('t').onSnapshot(q=>{
-    o.rows=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return [x.ts||fmt(tms(x.t)),String(x.c||'')];});res();},err=>{console.warn(col,err);res();});});
+    o.rows=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return [x.ts||fmt(tms(x.t)),String(x.c||'')];});res();
+      /* 새 줄이 들어오면 화면에 알림 → 운영진 화면이 백그라운드여도 바로 처리 */
+      try{window.dispatchEvent(new CustomEvent('fb-live',{detail:col}));}catch(_){}},err=>{console.warn(col,err);res();});});
   return o.ready;}
 const MCP={callTool:async(server,tool,a)=>{a=a||{};
   if(server==='Google Sheets'&&tool==='get_values'){

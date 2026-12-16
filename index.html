@@ -10,7 +10,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="shim.js"></script>
+<script src="shim.js?v=20261216"></script>
 
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark;
@@ -3623,6 +3623,8 @@ async function gfPull(){
   catch(e){const c=e&&e.code;gfSay(c==='not_granted'||c==='consent_required'||c==='server_not_connected'?'구글 폼 응답을 읽으려면 Google Sheets 연결을 허용해 주세요.':'구글 폼 응답을 읽지 못했습니다'+(c?' ('+c+')':'')+'. 1분 뒤 다시 시도합니다.');}
   finally{gfBusy=false;}}
 function gfLoop(){clearTimeout(gfT);gfPull();gfT=setTimeout(gfLoop,document.hidden?60000:10000);}
+/* 접수함(inbox)에 새 글이 오면 타이머를 기다리지 않고 바로 확인 (탭이 뒤에 있어도 실시간 구독 알림은 바로 옴) */
+let gfLT=null;window.addEventListener('fb-live',e=>{if(e.detail!=='inbox'||SNAPMODE)return;clearTimeout(gfLT);const go=()=>{if(gfBusy){gfLT=setTimeout(go,1500);return;}gfPull();};gfLT=setTimeout(go,300);});
 
 /* ---------- 건의: 공개 화면이 구글 폼으로 보낸 #G1 코드 + '건의 답변' 시트 기록(#A1: 상태·답변·공개·삭제) ---------- */
 const SGK=['내전 운영','팀 밸런스','규칙','페이지 기능','기타'],SGS=[['new','접수'],['doing','검토 중'],['done','반영'],['hold','보류']],SGSN=Object.fromEntries(SGS);
