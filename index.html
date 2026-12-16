@@ -808,7 +808,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <main>
 <header class="top"><h1>기사단 운영실</h1><span class="topm">운영진</span></header>
 <p class="sub">내전 신청·팀 짜기(티어·라인별 점수 균형)·결과 기록, 리그전 팀 구성·일정·순위, 솔랭 챌린지 기간·참가자·정산까지 한곳에서 운영합니다.</p>
-<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="aram" aria-selected="false">칼바람 전적</button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button></nav>
+<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button></nav>
 <div id="snapnote" class="box" hidden></div>
 <section class="tp" data-tab="today" role="tabpanel">
 <div class="rvtabs tvtabs" role="tablist" aria-label="오늘의 내전 보기"><button type="button" role="tab" data-tvb="signup" aria-selected="false">내전 신청<span class="cnt" id="tvcnt" hidden></span></button><button type="button" role="tab" data-tvb="room" aria-selected="true">내전 방</button><button type="button" role="tab" data-tvb="toto" aria-selected="false">내전 토토</button></div>
@@ -918,8 +918,16 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <section class="tp" data-tab="records" role="tabpanel">
 <h2>내전 기록</h2>
 <div class="rsum" id="rsum"></div>
-<div class="rvtabs" role="tablist" aria-label="기록 보기"><button type="button" role="tab" data-rvb="games" aria-selected="true">전적</button><button type="button" role="tab" data-rvb="people" aria-selected="false">개인 누적 기록</button><button type="button" role="tab" data-rvb="champ" aria-selected="false">챔피언 통계</button><button type="button" role="tab" data-rvb="rel" aria-selected="false">라이벌·동료·원수</button></div>
+<div class="rvtabs" role="tablist" aria-label="기록 보기"><button type="button" role="tab" data-rvb="games" aria-selected="true">전적</button><button type="button" role="tab" data-rvb="people" aria-selected="false">개인 누적 기록</button><button type="button" role="tab" data-rvb="champ" aria-selected="false">챔피언 통계</button><button type="button" role="tab" data-rvb="rel" aria-selected="false">라이벌·동료·원수</button><button type="button" role="tab" data-rvb="aram" aria-selected="false">칼바람 전적</button></div>
 <div data-rv="games"><div class="gmon" id="gmon" role="group" aria-label="월별로 보기"></div><div class="grf"><input id="gq" placeholder="이름으로 찾기" aria-label="이름으로 경기 찾기"><label class="filebtn">리플 등록<input type="file" id="grff" accept=".rofl" multiple hidden></label></div><p class="sc grfh">이미 기록된 경기의 리플(.rofl)을 올리면 그 경기에 세부 내역이 채워져요. 여러 개를 한 번에 올릴 수 있어요.</p><div id="grfo"></div><div id="gcards"></div></div>
+<div data-rv="aram" hidden>
+<div id="arsec">
+<h2>칼바람 전적</h2>
+<p class="sub">칼바람 방에서 기록한 경기만 따로 모았어요. 내전 점수·칭호·라인 통계·토토에는 들어가지 않아요.</p>
+<div class="box scroll" id="arstat"></div>
+<div class="box scroll" id="arlist" style="margin-top:10px"></div>
+</div>
+</div>
 <div data-rv="people" hidden>
 <h3 class="rvh">내전 점수 순위</h3>
 <p class="sub">승·패 숫자는 주인만 고칠 수 있어요(예전 기록 복원용).</p>
@@ -962,14 +970,6 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <h2>경기 기록 관리</h2>
 <p class="sub">주인에게만 보입니다. 기록한 사람, 시각, 방식을 확인하고 잘못된 기록을 지울 수 있습니다.</p>
 <div class="box scroll" id="glist"></div>
-</div>
-</section>
-<section class="tp" data-tab="aram" role="tabpanel">
-<div id="arsec">
-<h2>칼바람 전적</h2>
-<p class="sub">칼바람 방에서 기록한 경기만 따로 모았어요. 내전 점수·칭호·라인 통계·토토에는 들어가지 않아요.</p>
-<div class="box scroll" id="arstat"></div>
-<div class="box scroll" id="arlist" style="margin-top:10px"></div>
 </div>
 </section>
 <section class="tp" data-tab="sugg" role="tabpanel">
@@ -3312,7 +3312,7 @@ function drawVzSc(ok){const box=document.getElementById('vzsc');if(!box)return;c
   document.getElementById('padd').addEventListener('click',()=>setPV('table'));})();
 /* ---------- 내전 기록 탭: 경기 카드(승리/패배 팀, 라인, 챔피언, 그 경기에서 생긴 원수·화해) ---------- */
 let GQ='',GSHOW=20,RVW='games',GM='';try{GM=localStorage.getItem('lol-gm')||'';}catch(e){}
-const gmKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');},gmName=k=>{const p=k.split('-');return p[0]+'년 '+(+p[1])+'월';};try{const v=localStorage.getItem('lol-rv');RVW=['games','people','champ','rel'].includes(v)?v:'games';}catch(e){}
+const gmKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');},gmName=k=>{const p=k.split('-');return p[0]+'년 '+(+p[1])+'월';};try{const v=localStorage.getItem('lol-rv');RVW=['games','people','champ','rel','aram'].includes(v)?v:'games';}catch(e){}
 function setRV(v){RVW=v;document.querySelectorAll('[data-rv]').forEach(p=>p.hidden=p.dataset.rv!==v);document.querySelectorAll('[data-rvb]').forEach(b=>b.setAttribute('aria-selected',b.dataset.rvb===v?'true':'false'));try{localStorage.setItem('lol-rv',v);}catch(e){}}
 function drawGCards(){const el=document.getElementById('gcards'),sm=document.getElementById('rsum');if(!el)return;
   const p2=n=>String(n).padStart(2,'0'),dk=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate();};
@@ -4457,7 +4457,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
 /* 공개 화면 탭: 신청 / 이번 내전 / 토토 / 팀짜기 보드 / 내 점수 / 기록실(라이벌·동료·원수는 기록실 어워드 안에 있음) / 건의하기 */
 (function(){
   const n=document.getElementById('snapnote');if(!n)return;
-  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')&&!e.classList.contains('hx-evroom')&&!e.classList.contains('hx-evrules')],['ev','이벤트 내전',e=>e.id==='evtRules'||e.classList.contains('hx-evroom')||e.id==='evPub'],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ar','칼바람 전적',e=>e.id==='arPub'],['ex','외전 전적',e=>e.id==='exPub'],['rel','기록실',e=>e.id==='relBox'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['rule','내전 규칙',e=>e.id==='rulePub'],['guide','사용 설명서',e=>e.id==='guidePub'],['sg','건의하기',e=>e.id==='sgBox']];
+  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')&&!e.classList.contains('hx-evroom')&&!e.classList.contains('hx-evrules')],['ev','이벤트 내전',e=>e.id==='evtRules'||e.classList.contains('hx-evroom')||e.id==='evPub'],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ex','외전 전적',e=>e.id==='exPub'],['rel','기록실',e=>e.id==='relBox'||e.id==='arPub'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['rule','내전 규칙',e=>e.id==='rulePub'],['guide','사용 설명서',e=>e.id==='guidePub'],['sg','건의하기',e=>e.id==='sgBox']];
   const nav=document.createElement('nav');nav.className='stabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','공개 화면 종류');n.parentNode.insertBefore(nav,n);
   let cur=null;try{cur=localStorage.getItem('lol-stab');}catch(e){}
   const grp=e=>{const g=G.find(x=>x[2](e));return g?g[0]:null;};
