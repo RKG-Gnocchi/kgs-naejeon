@@ -1645,6 +1645,8 @@ document.getElementById('padd').title='새 참가자를 추가합니다';
   b.onclick=()=>{on=!on;try{localStorage.setItem('lol-rid',on?'1':'0');}catch(e){}ap();};})();
 
 document.getElementById('pleg').onclick=()=>{rows.forEach(r=>{if(r.n&&r.n.trim()&&!pd(r.n))addPool({n:r.n.trim(),t:r.t,r:r.r,c:r.c,a:r.a,x:r.x});});legDone=true;save();drawPool();draw();};
+/* 지금 연 방이 외전인지 (스크립트 초기화 전에 불려도 안전) */
+function exNow(){try{return !!(RM&&RM.map==='ext');}catch(_){return false;}}
 function draw(){
   drawHist();drawSignup();
   const names=pool.map(p=>String(p.n).trim()).filter(Boolean);
@@ -1652,11 +1654,11 @@ function draw(){
   document.getElementById('tb').innerHTML='<thead><tr><th></th><th>이름 (풀에서 선택)</th><th>티어</th><th title="비워 두면 풀에 등록된 라인을 씁니다. 이 방에서만 다른 라인을 적으면 그 라인에 배치하되, 풀 라인과 다르면 오프 감점으로 계산합니다">포지션 (이번 방)</th><th title="체크하면 포지션(이번 방에서 바꿨으면 그 라인)에만 배치됩니다">포지션 고정</th><th>챔프폭</th><th>추가 보정</th><th>라인 보너스</th><th>내전 점수</th><th>현재 점수</th></tr></thead><tbody>'+
   rows.map((r,i)=>{const n=String(r.n||'').trim(),p=pd(n);
     const opts='<option value="">(선택)</option>'+names.filter(x=>x===n||!used.has(x)).map(x=>`<option${x===n?' selected':''}>${esc(x)}</option>`).join('')+(n&&!p?`<option selected>${esc(n)}</option>`:'');
-    return `<tr><td class="i">${i+1}</td><td><select data-i="${i}" data-k="n">${opts}</select></td>`+(p?`<td class="sc">${esc(p.t)||'-'}</td><td class="rl"><input data-i="${i}" data-k="l" value="${esc(r.l||'')}" placeholder="${esc(p.r||'라인 미등록')}" aria-label="${esc(n)} 이번 방 포지션">${String(r.l||'').trim()&&String(r.l).trim()!==String(p.r||'').trim()?'<span class="rlo">풀: '+esc(p.r||'없음')+' · 다르면 오프 감점</span>':''}</td><td class="sc" style="text-align:center"><input type="checkbox" data-i="${i}" data-k="f"${r.f?' checked':''}></td><td class="sc">${esc(cw(p))}</td><td class="sc">${esc(p.a)||'0'}</td><td class="sc">${esc(p.x)||'-'}</td><td class="sc">${scTxt(n)}</td><td class="sc">${curScore(n,String(r.l||'').trim())}</td>`:`<td class="sc" colspan="8">${n?'풀에 없는 이름입니다':'이름을 선택하세요'}</td>`)+'</tr>';}).join('')+'</tbody>';
+    return `<tr${exNow()&&i>=5?' hidden':''}><td class="i">${i+1}</td><td><select data-i="${i}" data-k="n">${opts}</select></td>`+(p?`<td class="sc">${esc(p.t)||'-'}</td><td class="rl"><input data-i="${i}" data-k="l" value="${esc(r.l||'')}" placeholder="${esc(p.r||'라인 미등록')}" aria-label="${esc(n)} 이번 방 포지션">${String(r.l||'').trim()&&String(r.l).trim()!==String(p.r||'').trim()?'<span class="rlo">풀: '+esc(p.r||'없음')+' · 다르면 오프 감점</span>':''}</td><td class="sc" style="text-align:center"><input type="checkbox" data-i="${i}" data-k="f"${r.f?' checked':''}></td><td class="sc">${esc(cw(p))}</td><td class="sc">${esc(p.a)||'0'}</td><td class="sc">${esc(p.x)||'-'}</td><td class="sc">${scTxt(n)}</td><td class="sc">${curScore(n,String(r.l||'').trim())}</td>`:`<td class="sc" colspan="8">${n?'풀에 없는 이름입니다':'이름을 선택하세요'}</td>`)+'</tr>';}).join('')+'</tbody>';
 }
-document.getElementById('tb').addEventListener('change',e=>{if(e.target.dataset.k==='n'){rows[+e.target.dataset.i].f=false;rows[+e.target.dataset.i].l='';save();draw();drawManual();}
+document.getElementById('tb').addEventListener('change',e=>{if(e.target.dataset.k==='n'){rows[+e.target.dataset.i].f=false;rows[+e.target.dataset.i].l='';save();draw();drawManual();try{if(exNow()&&!EXL)exDrawCard();}catch(_){}}
   else if(e.target.dataset.k==='l'){rows[+e.target.dataset.i].l=String(e.target.value).trim();save();draw();}});
-document.getElementById('demo').onclick=()=>{const ns=pool.map(p=>String(p.n).trim()).filter(Boolean).slice(0,10);rows=Array.from({length:10},(_,i)=>({n:ns[i]||''}));draw();save();};
+document.getElementById('demo').onclick=()=>{const ns=pool.map(p=>String(p.n).trim()).filter(Boolean).slice(0,exNow()?5:10);rows=Array.from({length:10},(_,i)=>({n:ns[i]||''}));draw();save();try{if(exNow()&&!EXL)exDrawCard();}catch(_){}};
 document.getElementById('clr').onclick=()=>{rows=Array.from({length:10},()=>({n:''}));draw();save();document.getElementById('out').innerHTML='';};
 const recEdit=()=>SNAPMODE?false:(DB?OWNER:true); // 승패 기록 수정·삭제는 주인만 (단독 사용 모드는 본인 것이므로 허용)
 function drawHist(){
@@ -3954,7 +3956,7 @@ function roomSync(){
     RM.rows=patch.rows;RM.fear=patch.fear;RM.nb=patch.nb;RM.mode=patch.mode;DB.doc('rooms/'+RM.id).update(patch).catch(()=>{});},600);}
 document.getElementById('gm').addEventListener('change',()=>{syncFear();drawHist();if(RM){const S=curSet();if(!S||!S.team){RM.mode=+document.getElementById('gm').value;}}roomSync();});
 document.getElementById('fl').addEventListener('change',roomSync);
-document.getElementById('rmap').addEventListener('change',e=>{if(!(RM&&DB&&CAN))return;const v=['aram','ext','evr','evf','ev35'].includes(e.target.value)?e.target.value:'';RM.map=v;aramUI();updateView();last=null;EXL=null;V35=null;if(v==='ev35'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});v35Draw();evBox();drawRooms();return;}if(v==='evr'||v==='evf'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});document.getElementById('out').innerHTML='';evBox();drawRooms();return;}try{evBox();}catch(_){}if(v==='ext'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});exDrawCard();drawRooms();return;}document.getElementById('out').innerHTML=v?'<div class="mapnote ar"><b>칼바람 방으로 바꿨어요</b><ul><li>팀은 <em>점수대로 짜기</em>(티어·내전 점수 균형) 또는 <em>랜덤으로 짜기</em>로 짜요</li><li>라인 없이 5:5, 결과는 <em>칼바람 전적</em>으로 따로 쌓여요</li><li>내전 점수·칭호·토토에는 들어가지 않아요</li></ul></div>':'<div class="mapnote"><b>협곡 방으로 바꿨어요</b><ul><li><em>팀 밸런스 계산</em>을 눌러 라인별로 팀을 짜 주세요</li></ul></div>';DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});drawRooms();});
+document.getElementById('rmap').addEventListener('change',e=>{if(!(RM&&DB&&CAN))return;const v=['aram','ext','evr','evf','ev35'].includes(e.target.value)?e.target.value:'';RM.map=v;draw();aramUI();updateView();last=null;EXL=null;V35=null;if(v==='ev35'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});v35Draw();evBox();drawRooms();return;}if(v==='evr'||v==='evf'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});document.getElementById('out').innerHTML='';evBox();drawRooms();return;}try{evBox();}catch(_){}if(v==='ext'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});draw();updateView();exDrawCard();drawRooms();return;}document.getElementById('out').innerHTML=v?'<div class="mapnote ar"><b>칼바람 방으로 바꿨어요</b><ul><li>팀은 <em>점수대로 짜기</em>(티어·내전 점수 균형) 또는 <em>랜덤으로 짜기</em>로 짜요</li><li>라인 없이 5:5, 결과는 <em>칼바람 전적</em>으로 따로 쌓여요</li><li>내전 점수·칭호·토토에는 들어가지 않아요</li></ul></div>':'<div class="mapnote"><b>협곡 방으로 바꿨어요</b><ul><li><em>팀 밸런스 계산</em>을 눌러 라인별로 팀을 짜 주세요</li></ul></div>';DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});drawRooms();});
 const fmtD=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes());};
 let RNE=null;
 function drawRooms(){try{evTabDraw();}catch(_){}
@@ -3963,22 +3965,24 @@ function drawRooms(){try{evTabDraw();}catch(_){}
     const st=isSer(r.mode)?(S&&S.team?' · '+serName(r.mode)+' '+S.b+':'+S.r+(setDone(S,r.mode)?' (종료)':' (진행 중)'):' · '+serName(r.mode)):' · 단판';const en=rmEnded(r)?' · 경기 끝남(공개 화면에서 내림)':'';
     const nm=(r.rows||[]).filter(x=>x.n).length;
     if(CAN&&RNE===r.id)return `<div class="rm on rme"><input class="rmi" data-rni="${esc(r.id)}" maxlength="40" value="${esc(r.n||'')}" placeholder="내전 이름" aria-label="내전 이름"><button class="sm go" data-rns="${esc(r.id)}">저장</button><button class="sm" data-rnx>취소</button></div>`;
-    return `<div class="rm${RM&&RM.id===r.id?' on':''}" data-r="${esc(r.id)}"><span class="rt">${esc(r.n||'내전')}${r.map==='aram'?' <span class="pill">칼바람</span>':r.map==='ext'?' <span class="pill">외전</span>':evKind(r.map)?' <span class="pill">이벤트 · '+evName(r.map)+'</span>':''}<small>${st}${en} · 참가자 ${nm}/10 · ${left}일 뒤 삭제</small></span>${CAN?`<button class="sm" data-rn="${esc(r.id)}" title="내전 이름 바꾸기">이름 바꾸기</button><button class="sm" data-rd="${esc(r.id)}">삭제</button>`:''}</div>`;}).join(''):'<div class="sc" style="padding:10px">열려 있는 방이 없습니다. “새 내전 열기”를 눌러 시작하세요.</div>';}
+    return `<div class="rm${RM&&RM.id===r.id?' on':''}" data-r="${esc(r.id)}"><span class="rt">${esc(r.n||'내전')}${r.map==='aram'?' <span class="pill">칼바람</span>':r.map==='ext'?' <span class="pill">외전</span>':evKind(r.map)?' <span class="pill">이벤트 · '+evName(r.map)+'</span>':''}<small>${st}${en} · 참가자 ${nm}/${r.map==='ext'?5:10} · ${left}일 뒤 삭제</small></span>${CAN?`<button class="sm" data-rn="${esc(r.id)}" title="내전 이름 바꾸기">이름 바꾸기</button><button class="sm" data-rd="${esc(r.id)}">삭제</button>`:''}</div>`;}).join(''):'<div class="sc" style="padding:10px">열려 있는 방이 없습니다. “새 내전 열기”를 눌러 시작하세요.</div>';}
 /* 칼바람 방: '점수대로 짜기' + '랜덤으로 짜기' */
 function aramUI(){const ar=!!(RM&&RM.map==='aram'),ex=isEx(),g=document.getElementById('go'),r=document.getElementById('gor'),mt=document.getElementById('mt');const e35=is35();if(g)g.textContent=ar?'점수대로 짜기':ex?'외전 라인업 짜기':e35?'3대5 팀 짜기':'팀 밸런스 계산';if(r)r.hidden=!ar;if(mt)mt.hidden=ex||e35;if(ex||e35){const m=document.getElementById('manual');if(m)m.hidden=true;}const rf=document.getElementById('roflb');if(rf)rf.hidden=!(DB&&CAN)||ex||e35;}
 /* ---------- 외전: 우리 5명 vs 외부 5명. 후보(최대 10명)에서 5명을 골라 라인 배치 → 승/패만 기록(map:'ext' · 내전 점수·칭호·토토와 따로) ---------- */
 let EXL=null;
 const isEx=()=>!!(RM&&RM.map==='ext');
-function exP(){const keep=rows;rows=rows.filter(r=>String(r.n||'').trim());try{return buildP();}finally{rows=keep;}}
+function exP(){const keep=rows;rows=rows.slice(0,5).filter(r=>String(r.n||'').trim());try{return buildP();}finally{rows=keep;}}
 /* 라인마다 한 명씩, 점수 합이 가장 큰 5명 배치(안 가는 라인은 피하고, 그래서 안 되면 무시) */
 function exBest(P){let best=null,bs=-1e9;const used=P.map(()=>false),cur=[];
   const go=(L,strict)=>{if(L===5){const s=cur.reduce((a,i,l)=>a+(+P[i].S[l]||0),0);if(s>bs){bs=s;best=cur.slice();}return;}
     for(let i=0;i<P.length;i++){if(used[i]||(strict&&P[i].al&&!P[i].al[L]))continue;used[i]=true;cur.push(i);go(L+1,strict);cur.pop();used[i]=false;}};
   go(0,true);if(!best)go(0,false);return best;}
+/* 확정 라인업이 지금 표의 5명과 같은지 (표를 바꿨으면 확정은 무시하고 다시 자동 배치) */
+const exPkOk=()=>{const pk=RM&&RM.pick&&RM.pick.ex?RM.pick:null;if(!pk)return false;const ns=rows.slice(0,5).map(r=>String(r.n||'').trim()).filter(Boolean);return ns.length<5||JSON.stringify(ns.slice().sort())===JSON.stringify(pk.L.map(x=>String(x[0]||'').trim()).sort());};
 const exGames=r=>(EXTG||[]).filter(g=>r&&g.room===r.id&&(+g.t||0)>=(+r.pickAt||+r.t||0)).sort((a,b)=>(a.t||0)-(b.t||0));
 function exDrawCard(msg){const out=document.getElementById('out');if(!out||!isEx())return;
-  const pk=RM.pick&&RM.pick.ex?RM.pick:null;
-  let h='<div class="mapnote ex"><b>외전 방 (우리 5명 vs 외부 5명)</b><ul><li>위 표에 후보를 5~10명 넣고 <em>외전 라인업 짜기</em>를 누르면 점수가 가장 높은 5명·라인 배치를 골라 줘요</li><li>라인마다 사람을 바꿀 수 있어요 · 확정하면 공개 화면에 우리 팀 라인업이 나가요</li><li>결과는 <em>외전 전적</em>으로 따로 쌓여요 (내전 점수·칭호·토토에는 안 들어가요)</li></ul></div>';
+  const pk=RM.pick&&RM.pick.ex&&exPkOk()?RM.pick:null;
+  let h='<div class="mapnote ex"><b>외전 방 (우리 5명 vs 외부 5명)</b><ul><li>위 표에 우리 참가자 풀에서 <b>5명</b>을 넣고, 경기가 끝나면 아래 <em>승리</em>·<em>패배</em>만 누르면 기록돼요 (리플레이 필요 없음)</li><li>라인 배치는 선택이에요 · <em>외전 라인업 짜기</em>로 라인을 정해 확정하면 공개 화면에 라인업이 나가요 (안 하면 기록할 때 자동으로 배치)</li><li>결과는 <em>외전 전적</em>으로 따로 쌓여요 (내전 점수·칭호·토토에는 안 들어가요)</li></ul></div>';
   if(EXL){const P=EXL.P,a=EXL.a,sum=a.reduce((s,i,L)=>s+(i>=0?+P[i].S[L]||0:0),0),bn=P.filter((_,j)=>!a.includes(j)).map(p=>esc(p.name));
     h+='<div class="box cand ex"><div class="ch">외전 라인업 <small>합계 '+r1(sum)+'</small></div><div class="scroll"><table class="tm"><thead><tr><th>라인</th><th class="b">우리 팀</th><th class="b">점수</th></tr></thead><tbody>'+
       ROLES.map((_,L)=>{const i=a[L];return '<tr><th>'+KO[L]+'</th><td class="b"><select data-exl="'+L+'" aria-label="'+KO[L]+'"><option value="-1">— 비움 —</option>'+P.map((p,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(p.name)+(p.al&&!p.al[L]?' (안 가는 라인)':(p.po||p.off)[L]?' (오프)':'')+'</option>').join('')+'</select></td><td class="n b">'+(i>=0?P[i].S[L]:'-')+'</td></tr>';}).join('')+
@@ -3989,6 +3993,9 @@ function exDrawCard(msg){const out=document.getElementById('out');if(!out||!isEx
       (CAN?'<div class="bar" style="margin-top:8px"><label class="opt">상대 팀 <input id="exop" maxlength="30" value="'+esc(RM.op||'')+'" placeholder="상대 팀 이름 (선택)"></label></div>'+
       '<div class="bar">경기 결과 기록 <button data-exw="1">승리</button><button data-exw="0">패배</button>'+(G.length?'<button class="sm" data-exu>마지막 기록 되돌리기</button>':'')+'</div>':'')+
       (G.length?'<div class="sc">'+w+'승 '+(G.length-w)+'패 · '+G.map((g,i)=>(i+1)+'판 '+((g.w||[]).length?'승':'패')).join(' · ')+'</div>':'')+'</div>';}
+  if(!pk&&CAN){const ns=rows.slice(0,5).map(r=>String(r.n||'').trim()).filter(Boolean),G=exGames(RM),w=G.filter(g=>(g.w||[]).length).length;
+    h+='<div class="box rec"><b>경기 결과 기록</b> <small>우리 '+ns.length+'/5명</small>'+(ns.length===5?'<div class="bar" style="margin-top:8px"><label class="opt">상대 팀 <input id="exop" maxlength="30" value="'+esc(RM.op||'')+'" placeholder="상대 팀 이름 (선택)"></label></div><div class="bar"><button data-exw="1">승리</button><button data-exw="0">패배</button></div>':'<div class="sc">위 표에 5명을 모두 넣으면 승리·패배 버튼이 나와요.</div>')+
+      (G.length?'<div class="sc">'+w+'승 '+(G.length-w)+'패</div>':'')+'</div>';}
   if(msg)h='<div class="'+(msg.bad?'err':'box rec')+'">'+esc(msg.t)+'</div>'+h;
   out.innerHTML=h;}
 function exBuild(){const {P,errs}=exP(),out=document.getElementById('out');
@@ -4004,7 +4011,9 @@ document.getElementById('out').addEventListener('click',e=>{const b=e.target.clo
     const same=!!(RM.pick&&RM.pick.ex&&JSON.stringify(RM.pick.L.map(x=>x[0]))===JSON.stringify(pick.L.map(x=>x[0]))),up={pick};
     if(!same){up.pickAt=Date.now();RM.pickAt=up.pickAt;}RM.pick=pick;EXL=null;
     DB.doc('rooms/'+RM.id).update(up).catch(()=>{});exDrawCard({t:'외전 라인업을 확정했어요. 공개 화면에 우리 팀 라인업이 나가요.'});drawRooms();return;}
-  if(b.dataset.exw!==undefined){if(!(RM.pick&&RM.pick.ex))return;const our=RM.pick.L.map(x=>String(x[0]||'').trim()).filter(Boolean),win=b.dataset.exw==='1';b.disabled=true;
+  if(b.dataset.exw!==undefined){if(!(RM.pick&&RM.pick.ex&&exPkOk())){const {P,errs}=exP();if(errs.length||P.length!==5){exDrawCard({t:'우리 5명을 모두 넣어 주세요.',bad:1});return;}
+      const a=exBest(P),pick={ex:1,L:ROLES.map((_,L)=>{const p=P[a[L]];return [p.name,(p.po||p.off)[L]?1:0,p.one?1:0,p.S[L],'',0,0,0];}),s:[r1(a.reduce((s2,i,L)=>s2+(+P[i].S[L]||0),0)),0],ch:[],nm:[]};
+      RM.pick=pick;RM.pickAt=Date.now()-1000;DB.doc('rooms/'+RM.id).update({pick,pickAt:RM.pickAt}).catch(()=>{});drawRooms();}const our=RM.pick.L.map(x=>String(x[0]||'').trim()).filter(Boolean),win=b.dataset.exw==='1';b.disabled=true;
     DB.collection('games').add({map:'ext',w:win?our:[],l:win?[]:our,t:Date.now(),m:1,room:RM.id,op:RM.op||'',by:MYID||null}).then(()=>exDrawCard({t:(win?'승리':'패배')+'를 외전 전적으로 기록했어요.'})).catch(err=>exDrawCard({t:'기록하지 못했어요 ('+((err&&err.code)||'오류')+')',bad:1}));return;}
   if(b.dataset.exu!==undefined){const G=exGames(RM),g=G[G.length-1];if(!g||!confirm('마지막 외전 기록('+G.length+'판 '+((g.w||[]).length?'승':'패')+')을 지울까요?'))return;b.disabled=true;
     DB.doc('games/'+g.id).delete().then(()=>exDrawCard({t:'마지막 기록을 되돌렸어요.'})).catch(()=>exDrawCard({t:'지우지 못했어요.',bad:1}));}});
@@ -4185,7 +4194,8 @@ function evStatDraw(){const sec=document.getElementById('evsec');if(!sec)return;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-evdel]');if(!b||!OWNER||!DB)return;if(!confirm('이 이벤트 내전 기록을 지울까요?'))return;b.disabled=true;DB.doc('games/'+b.dataset.evdel).delete().catch(()=>{b.disabled=false;alert('지우지 못했어요.');});});
 function updateView(){aramUI();try{evBox();}catch(_){}
   document.getElementById('roomView').hidden=!!DB&&!RM;
-  document.getElementById('rh').textContent=RM?(isEx()?'외전 후보 (5~10명 · 5명 출전) · ':'이번 내전 참가자 (10명) · ')+(RM.n||'내전'):'이번 내전 참가자 (10명)';}
+  {const dm=document.getElementById('demo');if(dm)dm.textContent=isEx()?'풀에서 앞 5명 채우기':'풀에서 앞 10명 채우기';}
+  document.getElementById('rh').textContent=RM?(isEx()?'외전 참가자 (우리 5명) · ':'이번 내전 참가자 (10명) · ')+(RM.n||'내전'):'이번 내전 참가자 (10명)';}
 function openRoom(id){
   const r=rooms.find(x=>x.id===id);if(!r)return;RM=r;RID=id;
   const rr=(r.rows||[]);rows=Array.from({length:10},(_,i)=>({n:(rr[i]&&rr[i].n)||'',f:!!(rr[i]&&rr[i].f),l:(rr[i]&&rr[i].l)||''}));
