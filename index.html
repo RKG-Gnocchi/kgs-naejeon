@@ -955,7 +955,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 </div>
 <div id="exsec" hidden>
 <h2>외전 전적</h2>
-<p class="sub">외전 방(우리 5명 vs 외부 5명)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호·토토에는 들어가지 않아요.</p>
+<p class="sub">외전 방(우리 5명 vs 외부 5명)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호에는 들어가지 않고, 토토 포인트는 출전 1000P·승리 1000P를 더 받아요(외전은 베팅 없음).</p>
 <div class="box scroll" id="exstat"></div>
 <div class="box scroll" id="exlist" style="margin-top:10px"></div>
 </div>
@@ -2234,7 +2234,7 @@ function exMount(n){const A=SNAP&&SNAP.ex;if(!A||!A.p||!Object.keys(A.p).length)
   const best=(arr,k)=>arr.slice().sort((a,b)=>b[k]-a[k]||b.g-a.g)[0],mw=best(P,'w'),mg=best(P,'g'),tw=A.tw||0,tn=A.n||0;
   const pc=x=>Math.round(x.r*100)+'%',fd=t=>{const d=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0');return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes());};
   const row=(x,i,isFew)=>'<tr class="'+(isFew?'few':i===0?'top':'')+'"><td class="rk">'+(isFew?'-':i+1)+'</td><td class="nm"><b>'+esc(x.nm)+'</b></td><td class="hm">'+x.g+'판</td><td>'+x.w+'승 '+x.l+'패</td><td><span class="ar-wr"><i><u style="width:'+Math.round(x.r*100)+'%"></u></i><b>'+pc(x)+'</b></span></td><td class="hm"><span class="ar-f">'+x.f.split('').map(c=>'<i class="'+c+'">'+(c==='W'?'승':'패')+'</i>').join('')+'</span></td></tr>';
-  el.innerHTML='<div class="ar-hd"><h2><span class="ar-tag">외전</span>외전 전적</h2><p>우리 5명이 외부 팀과 붙은 경기만 모았어요 · 내전 점수·칭호와는 따로예요 · 지금까지 '+tn+'판</p></div>'+
+  el.innerHTML='<div class="ar-hd"><h2><span class="ar-tag">외전</span>외전 전적</h2><p>우리 5명이 외부 팀과 붙은 경기만 모았어요 · 내전 점수·칭호와는 따로예요 · 출전하면 토토 +1000P, 이기면 +1000P 더 · 지금까지 '+tn+'판</p></div>'+
     '<div class="ar-hl"><div><span>팀 전적</span><b>'+tw+'승 '+(tn-tw)+'패</b><small>승률 '+(tn?Math.round(tw/tn*100):0)+'%</small></div><div><span>최다승</span><b>'+esc(mw.nm)+'</b><small>'+mw.w+'승</small></div><div><span>최다 출전</span><b>'+esc(mg.nm)+'</b><small>'+mg.g+'판</small></div></div>'+
     '<div class="ar-box"><h3>개인 전적 <small style="font-weight:400;color:#5b616b;font-size:12.5px">승률 순 · '+MIN+'판 미만은 아래에</small></h3><table class="ar-t"><thead><tr><th>#</th><th>이름</th><th class="hm">판</th><th>승패</th><th>승률</th><th class="hm">최근 5판</th></tr></thead><tbody>'+ok.map((x,i)=>row(x,i,false)).join('')+few.map((x,i)=>row(x,i,true)).join('')+'</tbody></table></div>'+
     '<div class="ar-box"><h3>최근 경기</h3><ul class="ar-g">'+(A.g||[]).map(g=>'<li><time>'+fd(g.t)+'</time><span class="'+(g.w?'w':'l')+'"><em>'+(g.w?'승':'패')+'</em></span><span>'+(g.o?'<b>vs '+esc(g.o)+'</b> · ':'')+(g.n||[]).map(esc).join(', ')+'</span></li>').join('')+'</ul></div>';}
@@ -2881,7 +2881,7 @@ const totoWinB=(m,t)=>{t=t||0;if(t<TOTO_WINB_FROM)return TOTO_WINB_OLD;const k=i
 const totoMonths=now=>{const o=[],k=new Date(TOTO.start+9*36e5);let y=k.getUTCFullYear(),m=k.getUTCMonth()+1;for(;;){const t=Date.UTC(y,m,1)-9*36e5;if(t>now)break;o.push(t);m++;}return o;};
 const totoResetTxt=()=>'1달 단위로 포인트 리셋됨 · 매달 1일 0시(한국 시각)에 모든 참가자에게 기본 '+TOTO.base+'P 부여';
 const totoWinTxt=()=>'단판 '+TOTO.winb[1]+'P · 3판 2선승 '+TOTO.winb[3]+'P · 5판 3선승 '+TOTO.winb[5]+'P';
-const TOTO={start:Date.UTC(2026,11,3,15),base:1000,day:100,win:20*6e4,lead:0,play:300,winb:{1:100,3:500,5:2000},min:10,voidAfter:3*864e5};
+const TOTO={start:Date.UTC(2026,11,3,15),base:1000,day:100,win:20*6e4,lead:0,play:300,winb:{1:100,3:500,5:2000},exPlay:1000,exWin:1000,min:10,voidAfter:3*864e5};
 let ROOMSREADY=false,TOTOB={},TOTOREADY=false,TOTOC=null,RARC={},RARCREADY=false;
 /* 포인트 스티커: 공개 화면을 열 때 10% 확률로 스티커가 뜨고, 누르면 토토 포인트 31P(이름·날짜로 정해지는 5% 확률로 310P). 1인당 하루(한국 시각) 한 번.
    공개 화면 → 접수함(#K1, 이름+라이엇 태그) → 주인 화면이 meta/totostk 에 저장 → 토토 계산에 더함 */
@@ -2926,7 +2926,7 @@ function stkForm(vals){if(!OWNER||!DB||!STKREADY||SNAPMODE)return;const add={},s
 /* 장부 계산: 시작 1000P + 내전 열린 날마다 100P, 베팅은 접수 시각 순서로 검사, 결과가 나오면 걸린 포인트 비율로 정산 */
 function totoCalc(){
   const gl=(games||[]).filter(g=>g&&g.room&&(g.w||[]).length).slice().sort((a,b)=>(a.t||0)-(b.t||0));
-  const sig=Object.keys(TOTOB).length+'|'+JSON.stringify(TOTOB).length+'|'+gl.length+'|'+(gl.length?gl[gl.length-1].t:0)+'|'+(rooms||[]).map(r=>r.id+':'+(r.pickAt||0)).join(',')+'|'+toDay(Date.now())+'|'+Object.keys(TOTOSK).length;
+  const sig=Object.keys(TOTOB).length+'|'+JSON.stringify(TOTOB).length+'|'+gl.length+'|'+(gl.length?gl[gl.length-1].t:0)+'|'+(rooms||[]).map(r=>r.id+':'+(r.pickAt||0)).join(',')+'|'+toDay(Date.now())+'|'+Object.keys(TOTOSK).length+'|'+(EXTG||[]).map(g=>(g.t||0)+':'+(g.w||[]).length).join(',');
   if(TOTOC&&TOTOC.sig===sig)return TOTOC;
   const now=Date.now(),D=new Set();
   (games||[]).forEach(g=>{if((g.t||0)>=TOTO.start)D.add(toDay(g.t));});(rooms||[]).forEach(r=>{const t=+r.pickAt||0;if(r.pick&&t>=TOTO.start)D.add(toDay(t));});
@@ -2954,6 +2954,9 @@ function totoCalc(){
     const nm=a=>(a||[]).map(x=>String(x||'').trim()).filter(Boolean);
     nm(g.w).concat(nm(g.l)).forEach(n=>{const k=key+'|'+n;if(seen[k])return;seen[k]=1;ev.push({t:g.t,k:4,n,v:TOTO.play});});
     nm(g.w).forEach(n=>{const k=key+'|'+n;wc[k]=(wc[k]||0)+1;if(won[k]||wc[k]<(ser?needW(+g.m):1))return;won[k]=1;ev.push({t:g.t,k:4,n,v:ser?totoWinB(g.m,g.t):totoWinB(1,g.t)});});});}
+  /* 외전 보너스: 외전 경기마다 출전한 우리 5명 +1000P, 이기면 +1000P 더 */
+  (EXTG||[]).filter(g=>g&&(g.t||0)>=TOTO.start).forEach(g=>{const nm=a=>(a||[]).map(x=>String(x||'').trim()).filter(Boolean);
+    nm(g.w).concat(nm(g.l)).forEach(n=>ev.push({t:g.t,k:4,n,v:TOTO.exPlay}));nm(g.w).forEach(n=>ev.push({t:g.t,k:4,n,v:TOTO.exWin}));});
   ev.sort((a,b)=>(a.t-b.t)||(a.k-b.k));
   let G=0;const Z={},PB={},dl={},bal=n=>TOTO.base+G+(dl[n]||0),H={},inv=[],st={};
   const hist=(n,o)=>{(H[n]||(H[n]=[])).push(o);};
@@ -3080,7 +3083,7 @@ setTimeout(()=>{try{stkShow(/[?&]stk=1\b/.test(location.search));}catch(_){}},20
 function totoLb(){const T=SNAP&&SNAP.to,l=T&&T.lb;if(!l||!l.length)return '';
   return '<div class="to-lbw"><h2>토토 순위</h2><ol class="to-rk">'+
     l.map(x=>'<li><b>'+esc(x[0])+'</b><span>'+toNum(x[1])+'P</span><small>'+x[3]+'/'+x[2]+' 적중 · '+(x[4]>=0?'+':'')+toNum(x[4])+'</small></li>').join('')+'</ol>'+
-    '<span class="hx-rbn"><b>'+totoResetTxt()+'</b><br>매달 1일 '+TOTO.base+'P로 시작해 내전이 열린 날마다 '+TOTO.day+'P씩, 내전에 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 공개 화면에 가끔 뜨는 포인트 스티커를 누르면 '+STK.v+'P(5% 확률로 '+STK.big+'P)를 받아요(하루 한 번). 이긴 쪽은 걸린 포인트 전체를 건 비율대로 나눠 가져요. 베팅했거나 출전 포인트를 받은 사람이 모두 나와요. 둘 다 없는 사람은 기본 '+toNum(T.g)+'P예요.</span></div>';}
+    '<span class="hx-rbn"><b>'+totoResetTxt()+'</b><br>매달 1일 '+TOTO.base+'P로 시작해 내전이 열린 날마다 '+TOTO.day+'P씩, 내전에 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 외전은 출전 '+TOTO.exPlay+'P, 이기면 '+TOTO.exWin+'P를 더 받아요. 공개 화면에 가끔 뜨는 포인트 스티커를 누르면 '+STK.v+'P(5% 확률로 '+STK.big+'P)를 받아요(하루 한 번). 이긴 쪽은 걸린 포인트 전체를 건 비율대로 나눠 가져요. 베팅했거나 출전 포인트를 받은 사람이 모두 나와요. 둘 다 없는 사람은 기본 '+toNum(T.g)+'P예요.</span></div>';}
 
 /* 토토 마감 시각이 지나면 공개 화면을 바로 갱신해 배당을 연다 */
 let TOTODL0=Date.now();setInterval(()=>{if(SNAPMODE||!OWNER||!TOTOREADY||!ROOMSREADY)return;const now=Date.now();let hit=false;(rooms||[]).forEach(r=>{if(!r.pick)return;const d=toDL(gsOf(r),+r.pickAt||+r.t||0);if(d>TOTODL0&&d<=now)hit=true;});TOTODL0=now;if(hit)setTimeout(()=>{try{autoPublish('reveal');}catch(_){}},2000);},15000);
@@ -3088,7 +3091,7 @@ let TOTODL0=Date.now();setInterval(()=>{if(SNAPMODE||!OWNER||!TOTOREADY||!ROOMSR
 function totoSec(rs){const T=SNAP&&SNAP.to;if(!T)return '';const L=(rs||[]).filter(r=>r.pick&&r.id&&(T.r||{})[r.id]);
   Object.keys(T.r||{}).forEach(id=>{const o=T.r[id];if(L.some(r=>r.id===id)||!o.A)return;L.push({id,n:o.n,t:o.t||0,pick:{L:o.A.map((a,i)=>[a,0,0,0,(o.B||[])[i]||''])}});});
   return '<section class="hx-toto" id="totoSec" aria-label="내전 토토"><header class="hx-top"><div class="hx-tt"><h1>내전 토토</h1></div><div class="hx-meta"><span class="hx-at">'+esc((SNAP&&SNAP.at)||'')+' 기준</span></div></header>'+
-    '<p class="to-lead"><b>'+totoResetTxt()+'.</b><br>이길 것 같은 진영에 포인트를 걸어요. 게임 시작 직전까지 받고, 출전자는 걸 수 없는 대신 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 이긴 쪽이 걸린 포인트 전체를 건 비율대로 나눠 가져요(3판 2선승은 시리즈 승자 기준).</p>'+
+    '<p class="to-lead"><b>'+totoResetTxt()+'.</b><br>이길 것 같은 진영에 포인트를 걸어요. 게임 시작 직전까지 받고, 출전자는 걸 수 없는 대신 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 외전은 출전 '+TOTO.exPlay+'P, 이기면 '+TOTO.exWin+'P를 더 받아요. 이긴 쪽이 걸린 포인트 전체를 건 비율대로 나눠 가져요(3판 2선승은 시리즈 승자 기준).</p>'+
     (L.length?L.map(totoBox).join(''):'<div class="hx-emp">지금 베팅할 수 있는 내전이 없어요. 팀이 확정되면 여기에 열려요.</div>')+totoLb()+'<div class="to-warn" role="note"><b>⚠ 도박 주의</b><p>내전 토토는 재미로 하는 <b>포인트 놀이</b>예요. 포인트는 현금이나 상품으로 바꿀 수 없고, 토토를 걸고 돈이나 물건을 주고받으면 안 돼요.</p><p>실제 도박은 중독될 수 있고, 불법 도박은 처벌받을 수 있어요. 도박 때문에 힘들다면 혼자 고민하지 말고 도움을 받으세요.</p><p class="to-call">한국도박문제예방치유원 상담 <a href="tel:1336">☎ 1336</a> <span>(국번 없이 · 24시간)</span></p></div></section>';}
 
 /* 관리자: 방 설정의 "게임 시작" 시각 */
@@ -3982,7 +3985,7 @@ const exPkOk=()=>{const pk=RM&&RM.pick&&RM.pick.ex?RM.pick:null;if(!pk)return fa
 const exGames=r=>(EXTG||[]).filter(g=>r&&g.room===r.id&&(+g.t||0)>=(+r.pickAt||+r.t||0)).sort((a,b)=>(a.t||0)-(b.t||0));
 function exDrawCard(msg){const out=document.getElementById('out');if(!out||!isEx())return;
   const pk=RM.pick&&RM.pick.ex&&exPkOk()?RM.pick:null;
-  let h='<div class="mapnote ex"><b>외전 방 (우리 5명 vs 외부 5명)</b><ul><li>위 표에 우리 참가자 풀에서 <b>5명</b>을 넣고, 경기가 끝나면 아래 <em>승리</em>·<em>패배</em>만 누르면 기록돼요 (리플레이 필요 없음)</li><li>라인 배치는 선택이에요 · <em>외전 라인업 짜기</em>로 라인을 정해 확정하면 공개 화면에 라인업이 나가요 (안 하면 기록할 때 자동으로 배치)</li><li>결과는 <em>외전 전적</em>으로 따로 쌓여요 (내전 점수·칭호·토토에는 안 들어가요)</li></ul></div>';
+  let h='<div class="mapnote ex"><b>외전 방 (우리 5명 vs 외부 5명)</b><ul><li>위 표에 우리 참가자 풀에서 <b>5명</b>을 넣고, 경기가 끝나면 아래 <em>승리</em>·<em>패배</em>만 누르면 기록돼요 (리플레이 필요 없음)</li><li>라인 배치는 선택이에요 · <em>외전 라인업 짜기</em>로 라인을 정해 확정하면 공개 화면에 라인업이 나가요 (안 하면 기록할 때 자동으로 배치)</li><li>결과는 <em>외전 전적</em>으로 따로 쌓여요 (내전 점수·칭호에는 안 들어가요) · 출전한 5명은 토토 포인트 +1000P, 이기면 +1000P 더</li></ul></div>';
   if(EXL){const P=EXL.P,a=EXL.a,sum=a.reduce((s,i,L)=>s+(i>=0?+P[i].S[L]||0:0),0),bn=P.filter((_,j)=>!a.includes(j)).map(p=>esc(p.name));
     h+='<div class="box cand ex"><div class="ch">외전 라인업 <small>합계 '+r1(sum)+'</small></div><div class="scroll"><table class="tm"><thead><tr><th>라인</th><th class="b">우리 팀</th><th class="b">점수</th></tr></thead><tbody>'+
       ROLES.map((_,L)=>{const i=a[L];return '<tr><th>'+KO[L]+'</th><td class="b"><select data-exl="'+L+'" aria-label="'+KO[L]+'"><option value="-1">— 비움 —</option>'+P.map((p,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(p.name)+(p.al&&!p.al[L]?' (안 가는 라인)':(p.po||p.off)[L]?' (오프)':'')+'</option>').join('')+'</select></td><td class="n b">'+(i>=0?P[i].S[L]:'-')+'</td></tr>';}).join('')+
@@ -4152,7 +4155,7 @@ const GUIDE=[
  ['신청','su',['이름(기사단원 명단에 있는 이름), 시작 시간, 경기 방식, 라인을 고르고 <b>신청하기</b>를 누르면 바로 신청돼요','티어·라인 고정은 선택이에요. 꼭 그 라인으로만 가고 싶을 때 체크해요','모집이 마감됐거나 팀이 이미 짜였으면 신청·취소가 막혀요. 빠져야 하면 운영진에게 말해 주세요']],
  ['이번 내전','room',['운영진이 확정한 블루·레드 팀과 라인별 맞대결, 각 사람 점수가 나와요','팀 합계 차이, 밸런스 체크 결과, <b>핸디캡</b>(뒤처진 팀 진영 선택·앞선 팀 밴 수 줄이기)도 같이 보여요','방이 여러 개면 탭 옆 숫자로 개수가 표시돼요']],
  ['이벤트 내전','ev',['랜덤 챔프·진영 대결·3대5처럼 조건이 붙는 내전이에요. 탭 맨 위에 종류별 규칙이 있어요','결과는 <b>이벤트 전적</b>으로 따로 쌓이고 내전 점수·칭호·토토에는 들어가지 않아요']],
- ['내전 토토','toto',['<b>내 이름 고르기</b> → 본인 확인용 <b>라이엇 태그</b>(# 뒤) 입력 → 이길 진영과 걸 포인트를 고르고 <b>베팅 보내기</b>','게임 시작 직전까지 받고, 한 내전에 한 번만 걸 수 있어요. 출전자는 못 거는 대신 출전·승리 포인트를 받아요','이긴 쪽이 걸린 포인트 전체를 건 비율대로 나눠 가져요. 포인트는 <b>재미용</b>이라 현금·상품으로 바꿀 수 없어요']],
+ ['내전 토토','toto',['<b>내 이름 고르기</b> → 본인 확인용 <b>라이엇 태그</b>(# 뒤) 입력 → 이길 진영과 걸 포인트를 고르고 <b>베팅 보내기</b>','게임 시작 직전까지 받고, 한 내전에 한 번만 걸 수 있어요. 출전자는 못 거는 대신 출전·승리 포인트를 받아요. 외전에 나가면 +1000P, 이기면 +1000P 더 받아요','이긴 쪽이 걸린 포인트 전체를 건 비율대로 나눠 가져요. 포인트는 <b>재미용</b>이라 현금·상품으로 바꿀 수 없어요']],
  ['내 점수','me',['이름을 검색하거나 칸을 눌러 목록에서 고르면 라인별 점수, 환산 티어(“○○급”), 승패 보정, 전적이 나와요','아래 <b>전체 명단</b>은 출전 많은 순·티어순·점수순·이름순으로 정렬하고, 주 라인·티어로 거를 수 있어요. 사람을 누르면 라인별 점수가 펼쳐져요','점수가 어떻게 계산됐는지는 <b>내전 규칙</b> 탭에 있어요']],
  ['기록실','rel',['어워드·칭호, 라이벌·동료·원수, 같은 팀·상대로 만난 관계 그림을 볼 수 있어요','칭호는 칸을 눌러 조건과 받은 사람을 확인해요. 아직 아무도 못 받은 일부 칭호는 ???로 가려져 있어요','구경용이라 팀 짜기나 점수에는 쓰지 않아요']],
  ['팀짜기 보드','bd',['오늘 온 10명을 넣고 칩을 라인 칸으로 끌어다 놓으면 운영진과 같은 방식으로 점수·체크·핸디캡이 계산돼요','“자동 배치”를 누르면 체크를 가장 많이 지키는 배치를 찾아 줘요. 카톡 투표 참여자 목록을 붙여 넣어 한 번에 넣을 수도 있어요','여기서 바꾼 건 <b>내 기기에만</b> 저장돼요. 실제 팀은 운영진이 정해요']],
