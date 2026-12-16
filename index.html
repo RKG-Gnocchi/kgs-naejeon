@@ -808,7 +808,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <main>
 <header class="top"><h1>기사단 운영실</h1><span class="topm">운영진</span></header>
 <p class="sub">내전 신청·팀 짜기(티어·라인별 점수 균형)·결과 기록, 리그전 팀 구성·일정·순위, 솔랭 챌린지 기간·참가자·정산까지 한곳에서 운영합니다.</p>
-<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button></nav>
+<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="aram" aria-selected="false">칼바람 전적</button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button></nav>
 <div id="snapnote" class="box" hidden></div>
 <section class="tp" data-tab="today" role="tabpanel">
 <div class="rvtabs tvtabs" role="tablist" aria-label="오늘의 내전 보기"><button type="button" role="tab" data-tvb="signup" aria-selected="false">내전 신청<span class="cnt" id="tvcnt" hidden></span></button><button type="button" role="tab" data-tvb="room" aria-selected="true">내전 방</button><button type="button" role="tab" data-tvb="toto" aria-selected="false">내전 토토</button></div>
@@ -951,12 +951,6 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <p class="sub">같은 팀으로 3판 이상 함께한 두 사람의 궁합 점수 = (같은 팀 승 + 1) ÷ (같은 팀 판수 + 2). 판수가 적을 때 순위가 튀지 않게 보정한 값이에요.</p>
 <div class="box scroll" id="gpstat"></div>
 </div>
-<div id="arsec" hidden>
-<h2>칼바람 전적</h2>
-<p class="sub">칼바람 방에서 기록한 경기만 따로 모았어요. 내전 점수·칭호·라인 통계·토토에는 들어가지 않아요.</p>
-<div class="box scroll" id="arstat"></div>
-<div class="box scroll" id="arlist" style="margin-top:10px"></div>
-</div>
 <div id="exsec" hidden>
 <h2>외전 전적</h2>
 <p class="sub">외전 방(우리 5명 vs 외부 5명)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호에는 들어가지 않고, 토토 포인트는 출전 1000P·승리 1000P를 더 받아요(외전은 베팅 없음).</p>
@@ -968,6 +962,14 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <h2>경기 기록 관리</h2>
 <p class="sub">주인에게만 보입니다. 기록한 사람, 시각, 방식을 확인하고 잘못된 기록을 지울 수 있습니다.</p>
 <div class="box scroll" id="glist"></div>
+</div>
+</section>
+<section class="tp" data-tab="aram" role="tabpanel">
+<div id="arsec">
+<h2>칼바람 전적</h2>
+<p class="sub">칼바람 방에서 기록한 경기만 따로 모았어요. 내전 점수·칭호·라인 통계·토토에는 들어가지 않아요.</p>
+<div class="box scroll" id="arstat"></div>
+<div class="box scroll" id="arlist" style="margin-top:10px"></div>
 </div>
 </section>
 <section class="tp" data-tab="sugg" role="tabpanel">
