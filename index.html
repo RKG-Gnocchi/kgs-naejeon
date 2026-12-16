@@ -848,7 +848,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
   <button class="go" id="go">팀 밸런스 계산</button>
   <button class="go" id="gor" hidden title="점수와 상관없이 무작위로 5:5. 공개 화면에는 점수를 보이지 않아요">랜덤으로 짜기</button>
   <button id="mt" aria-expanded="false" aria-controls="manual">직접 팀 짜기</button>
-  <button id="drgo" title="주 라인 점수 1·2위가 팀장, 2위가 먼저 뽑아요(1-2-2-2-1). 공개 화면에서 팀장이 직접 뽑아요">팀장 팀뽑기</button>
+  <button id="drgo" title="주 라인 같은 라인 두 명이 팀장(자동) 또는 운영진이 지정, 점수 낮은 팀장이 먼저 뽑아요(1-2-2-2-1). 공개 화면에서 팀장이 직접 뽑아요">팀장 팀뽑기</button>
   <button id="demo">풀에서 앞 10명 채우기</button>
   <button id="clr">선택 비우기</button>
   <label class="filebtn" id="roflb" hidden>리플레이로 기록<input type="file" id="roflf" accept=".rofl" hidden></label>
@@ -3880,7 +3880,7 @@ function psuReload(){clearTimeout(psuRT);const busy=[...document.querySelectorAl
   if(busy){psuRT=setTimeout(psuReload,15000);return;}
   try{const t=+sessionStorage.getItem('psu-rl')||0;if(Date.now()-t<60000)return;sessionStorage.setItem('psu-rl',String(Date.now()));}catch(_){}location.reload();}
 /* ---------- 팀장 팀뽑기(드래프트) ----------
-   운영진이 방 참가자 10명으로 시작 → 주 라인 점수 1·2위가 팀장(2위가 먼저 뽑음), 순서 1-2-2-2-1(A B B A A B B A).
+   운영진이 방 참가자 10명으로 시작 → 주 라인 같은 라인 두 명이 팀장(점수 낮은 쪽이 먼저 뽑음) 또는 운영진 지정, 순서 1-2-2-2-1(A B B A A B B A).
    공개 화면: pub/draft 를 실시간으로 보여 주고, 차례인 팀장이 이름+라이엇 태그로 접수함(#P1)에 픽을 보냄.
    주인·편집자 화면: 접수함을 읽어(gfPull) 차례·태그를 확인한 뒤 rooms.dr 과 pub/draft 에 반영. 다 뽑으면 라인 자동 배치 → 운영진이 확정 */
 const DRO=['a','b','b','a','a','b','b','a'];
@@ -3903,7 +3903,9 @@ function drStart(cap){if(!(RM&&DB&&CAN))return;const box=document.getElementById
   if(errs.length||P.length!==10){box.hidden=false;box.innerHTML='<div class="err">'+esc(errs[0]||'참가자 10명을 모두 골라 주세요.')+'</div>';return;}
   const A=drAssign(P),ln={},info={};P.forEach((p,i)=>{const l=A[i];ln[p.name]=l;info[p.name]=[(pd(p.name)||{}).t||'',KO[l],r1(p.S[l]),drKind(p.name,l)];});
   const sc=P.map((p,i)=>({n:p.name,v:p.S[A[i]]})).sort((x,y)=>y.v-x.v||x.n.localeCompare(y.n,'ko'));
-  let a,b;if(cap&&cap.a&&cap.b&&cap.a!==cap.b&&ln[cap.a]!=null&&ln[cap.b]!=null){a=cap.a;b=cap.b;}else{a=sc[1].n;b=sc[0].n;}
+  let a,b;if(cap&&cap.a&&cap.b&&cap.a!==cap.b&&ln[cap.a]!=null&&ln[cap.b]!=null){a=cap.a;b=cap.b;}else{/* 자동: 같은 라인 두 명이 팀장(라인마다 2명이라 항상 가능) — 두 사람 점수 합이 가장 높은 라인, 같으면 점수 차가 작은 라인. 점수가 낮은 쪽이 블루·선픽 */
+    let bl=null;for(let l=0;l<5;l++){const two=sc.filter(x=>ln[x.n]===l);if(two.length!==2)continue;const sm=two[0].v+two[1].v,df=Math.abs(two[0].v-two[1].v);if(!bl||sm>bl.sm+1e-9||(Math.abs(sm-bl.sm)<=1e-9&&df<bl.df))bl={sm,df,two};}
+    if(bl){a=bl.two[1].n;b=bl.two[0].n;}else{a=sc[1].n;b=sc[0].n;}}
   drSave({room:RM.id,rn:String(RM.n||'내전'),at:Date.now(),a,b,cm:cap&&cap.a?'staff':'auto',picks:[],pool:sc.map(x=>x.n).filter(n=>n!==a&&n!==b),ln,info});}
 /* 그 팀에 이미 같은 라인이 있으면 못 뽑음 → 끝나면 팀마다 한 라인에 한 명 */
 const drOpen=(dr,s,n)=>{if(!dr.ln)return true;const l=dr.ln[n];return !drTeams(dr)[s].some(x=>dr.ln[x]===l);};
@@ -3937,12 +3939,12 @@ function drDraw(){const box=document.getElementById('drbox');if(!box)return;cons
   if(DRSET&&RM&&!RM.map&&DB&&CAN){const ns=rows.map(r=>String(r.n||'').trim()).filter(Boolean),opt=v=>'<option value="">(고르기)</option>'+ns.map(n=>'<option'+(n===v?' selected':'')+'>'+esc(n)+'</option>').join(''),st=DRSV.m==='staff';
     if(box.querySelector('.dr-setup')&&box.dataset.ns===ns.join('|'))return;box.dataset.ns=ns.join('|');
     box.hidden=false;box.innerHTML='<div class="dr-hd"><b>팀장 팀뽑기 시작</b><span>시작하면 10명을 라인별 2명씩 먼저 나누고(주 라인 우선), 팀장은 자기 팀에 비어 있는 라인의 사람만 뽑을 수 있어요. 끝나면 팀마다 탑·정글·미드·원딜·서폿 한 명씩이 돼요.</span></div>'+
-      '<div class="dr-setup"><label><input type="radio" name="drcm" value="auto"'+(st?'':' checked')+'> 팀장 자동 <small>(라인 점수 1·2위 · 2위가 블루·선픽)</small></label><label><input type="radio" name="drcm" value="staff"'+(st?' checked':'')+'> 운영진이 고르기</label>'+
+      '<div class="dr-setup"><label><input type="radio" name="drcm" value="auto"'+(st?'':' checked')+'> 팀장 자동 <small>(같은 라인 두 명 · 점수 합이 가장 높은 라인 · 점수 낮은 쪽이 블루·선픽)</small></label><label><input type="radio" name="drcm" value="staff"'+(st?' checked':'')+'> 운영진이 고르기</label>'+
       '<div class="dr-capsel"'+(st?'':' hidden')+'><label>블루 · 선픽 팀장 <select id="drca">'+opt(DRSV.a)+'</select></label><label>레드 팀장 <select id="drcb">'+opt(DRSV.b)+'</select></label></div>'+
       '<div class="bar"><button class="go" data-drstart>팀뽑기 시작</button><button data-drsetx>닫기</button></div><p class="dr-msg" id="drsmsg"></p></div>';return;}
   box.dataset.ns='';if(!dr||dr.x||!RM||RM.map&&RM.map!==''){box.hidden=true;box.innerHTML='';return;}
   const k=dr.picks.length;box.hidden=false;
-  box.innerHTML='<div class="dr-hd"><b>팀장 팀뽑기</b><span>순서 1-2-2-2-1 · 팀장 '+(dr.cm==='staff'?'운영진이 지정':'자동(점수 1·2위)')+' · 공개 화면 “이번 내전”에서 팀장이 직접 뽑아요(라이엇 태그로 본인 확인, 반영까지 최대 10초) · 여기서 대신 뽑을 수도 있어요</span></div>'+
+  box.innerHTML='<div class="dr-hd"><b>팀장 팀뽑기</b><span>순서 1-2-2-2-1 · 팀장 '+(dr.cm==='staff'?'운영진이 지정':'자동(같은 라인)')+' · 공개 화면 “이번 내전”에서 팀장이 직접 뽑아요(라이엇 태그로 본인 확인, 반영까지 최대 10초) · 여기서 대신 뽑을 수도 있어요</span></div>'+
     drBoard(dr,{attr:'data-drpick',can:CAN,endMsg:'다 뽑았어요. 아래 후보 카드에서 확정해 주세요.'})+
     (CAN?'<div class="bar">'+(k?'<button data-drundo>마지막 픽 되돌리기</button>':'')+(dr.done?'<button class="go" data-drfin>후보 카드 다시 보기</button>':'')+'<button data-drx>팀뽑기 취소</button></div>':'');}
 document.addEventListener('change',e=>{if(e.target.name==='drcm'){DRSV.m=e.target.value;const c=document.querySelector('#drbox .dr-capsel');if(c)c.hidden=e.target.value!=='staff';}else if(e.target.id==='drca')DRSV.a=e.target.value;else if(e.target.id==='drcb')DRSV.b=e.target.value;});
@@ -4009,7 +4011,7 @@ function suForm(pane,M){const S=suInfo(),v=M||{};
     '<div class="hx-suw"><span>희망 경기 방식 *</span><div class="hx-sul" data-sk="m" role="group">'+SGM.map(x=>'<button type="button" data-sv="'+x[0]+'"'+(pane._F.m===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div></div>'+
     '<div class="hx-suw" data-pw'+(!AR0&&(pane._F.m==='3'||pane._F.m==='5'||pane._F.m==='any')?'':' hidden')+'><span>피어리스 '+(pane._F.m==='3'||pane._F.m==='5'?'*':'')+' <small style="font-weight:500">(3판 2선승·5판 3선승일 때)</small></span><div class="hx-sul" data-sk="p" role="group">'+SGP.map(x=>'<button type="button" data-sv="'+x[0]+'"'+(pane._F.p===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div></div>'+
     '<div class="hx-suw" data-sr'+(AR0?' hidden':'')+'><span>주 라인 *</span>'+lb('r1',pane._F.r1)+'</div><div class="hx-suw" data-sr'+(AR0?' hidden':'')+'><span>부 라인 <small style="font-weight:500">(여러 개 고를 수 있어요 · 전라인은 모든 라인)</small></span>'+lb('r2',pane._F.r2,true)+'</div>'+
-    '<div class="hx-suw" data-sr data-dmw'+(AR0||pane._F.map==='ext'?' hidden':'')+'><span>팀 짜기 방식</span><div class="hx-sul" data-sk="dm" role="group"><button type="button" data-sv=""'+(pane._F.dm!=='cap'?' class="on"':'')+'>운영진이 짜기</button><button type="button" data-sv="cap"'+(pane._F.dm==='cap'?' class="on"':'')+'>팀장 팀뽑기</button></div><small class="hx-suh2">10명이 모이면 더 많이 고른 쪽으로 정해요. 팀장 팀뽑기는 점수 1·2위가 팀장이 되어 공개 화면에서 직접 뽑아요.</small></div>'+
+    '<div class="hx-suw" data-sr data-dmw'+(AR0||pane._F.map==='ext'?' hidden':'')+'><span>팀 짜기 방식</span><div class="hx-sul" data-sk="dm" role="group"><button type="button" data-sv=""'+(pane._F.dm!=='cap'?' class="on"':'')+'>운영진이 짜기</button><button type="button" data-sv="cap"'+(pane._F.dm==='cap'?' class="on"':'')+'>팀장 팀뽑기</button></div><small class="hx-suh2">10명이 모이면 더 많이 고른 쪽으로 정해요. 팀장 팀뽑기는 같은 라인 두 명이 팀장이 되어 공개 화면에서 직접 뽑아요.</small></div>'+
     '<div class="hx-suw" data-sr'+(AR0?' hidden':'')+'><span>라인 고정</span><div class="hx-sul" data-sk="f" role="group"><button type="button" data-sv="0"'+(pane._F.f!=='1'?' class="on"':'')+'>상관없음</button><button type="button" data-sv="1"'+(pane._F.f==='1'?' class="on"':'')+'>주·부 라인만</button></div><small class="hx-suh2">“주·부 라인만”을 고르면 팀을 짤 때 적은 라인에만 배치됩니다.</small></div>'+
     '<label class="wide"><span>메모</span><input data-sf="memo" maxlength="80" value="'+esc(v.memo||'')+'" placeholder="늦게 오는지, 하고 싶은 말 등" autocomplete="off"></label></div>'+
     '<div class="hx-rpa">'+(SUX.ready&&SUX.db&&SUX.id?'<button class="hx-go" data-susub>'+(M?'수정하기':'신청하기')+'</button>':'<a class="hx-go" data-susub href="#" target="_blank" rel="noopener" role="button">'+(M?'수정하기':'신청하기')+'</a>')+'<button data-sux>닫기</button></div><div class="hx-rpm"></div>';suHref(pane);}
