@@ -918,8 +918,16 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <section class="tp" data-tab="records" role="tabpanel">
 <h2>내전 기록</h2>
 <div class="rsum" id="rsum"></div>
-<div class="rvtabs" role="tablist" aria-label="기록 보기"><button type="button" role="tab" data-rvb="games" aria-selected="true">전적</button><button type="button" role="tab" data-rvb="people" aria-selected="false">개인 누적 기록</button><button type="button" role="tab" data-rvb="champ" aria-selected="false">챔피언 통계</button><button type="button" role="tab" data-rvb="rel" aria-selected="false">라이벌·동료·원수</button><button type="button" role="tab" data-rvb="aram" aria-selected="false">칼바람 전적</button></div>
+<div class="rvtabs" role="tablist" aria-label="기록 보기"><button type="button" role="tab" data-rvb="games" aria-selected="true">전적</button><button type="button" role="tab" data-rvb="people" aria-selected="false">개인 누적 기록</button><button type="button" role="tab" data-rvb="champ" aria-selected="false">챔피언 통계</button><button type="button" role="tab" data-rvb="rel" aria-selected="false">라이벌·동료·원수</button><button type="button" role="tab" data-rvb="aram" aria-selected="false">칼바람 전적</button><button type="button" role="tab" data-rvb="ext" aria-selected="false">외전 전적</button></div>
 <div data-rv="games"><div class="gmon" id="gmon" role="group" aria-label="월별로 보기"></div><div class="grf"><input id="gq" placeholder="이름으로 찾기" aria-label="이름으로 경기 찾기"><label class="filebtn">리플 등록<input type="file" id="grff" accept=".rofl" multiple hidden></label></div><p class="sc grfh">이미 기록된 경기의 리플(.rofl)을 올리면 그 경기에 세부 내역이 채워져요. 여러 개를 한 번에 올릴 수 있어요.</p><div id="grfo"></div><div id="gcards"></div></div>
+<div data-rv="ext" hidden>
+<div id="exsec">
+<h2>외전 전적</h2>
+<p class="sub">외전 방(우리 5명 vs 외부 5명)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호에는 들어가지 않고, 토토 포인트는 출전 1000P·승리 1000P를 더 받아요(외전은 베팅 없음).</p>
+<div class="box scroll" id="exstat"></div>
+<div class="box scroll" id="exlist" style="margin-top:10px"></div>
+</div>
+</div>
 <div data-rv="aram" hidden>
 <div id="arsec">
 <h2>칼바람 전적</h2>
@@ -958,12 +966,6 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <h3 class="rvh">궁합 순위</h3>
 <p class="sub">같은 팀으로 3판 이상 함께한 두 사람의 궁합 점수 = (같은 팀 승 + 1) ÷ (같은 팀 판수 + 2). 판수가 적을 때 순위가 튀지 않게 보정한 값이에요.</p>
 <div class="box scroll" id="gpstat"></div>
-</div>
-<div id="exsec" hidden>
-<h2>외전 전적</h2>
-<p class="sub">외전 방(우리 5명 vs 외부 5명)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호에는 들어가지 않고, 토토 포인트는 출전 1000P·승리 1000P를 더 받아요(외전은 베팅 없음).</p>
-<div class="box scroll" id="exstat"></div>
-<div class="box scroll" id="exlist" style="margin-top:10px"></div>
 </div>
 </div>
 <div id="gamesec" hidden style="display:none">
@@ -3312,7 +3314,7 @@ function drawVzSc(ok){const box=document.getElementById('vzsc');if(!box)return;c
   document.getElementById('padd').addEventListener('click',()=>setPV('table'));})();
 /* ---------- 내전 기록 탭: 경기 카드(승리/패배 팀, 라인, 챔피언, 그 경기에서 생긴 원수·화해) ---------- */
 let GQ='',GSHOW=20,RVW='games',GM='';try{GM=localStorage.getItem('lol-gm')||'';}catch(e){}
-const gmKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');},gmName=k=>{const p=k.split('-');return p[0]+'년 '+(+p[1])+'월';};try{const v=localStorage.getItem('lol-rv');RVW=['games','people','champ','rel','aram'].includes(v)?v:'games';}catch(e){}
+const gmKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');},gmName=k=>{const p=k.split('-');return p[0]+'년 '+(+p[1])+'월';};try{const v=localStorage.getItem('lol-rv');RVW=['games','people','champ','rel','aram','ext'].includes(v)?v:'games';}catch(e){}
 function setRV(v){RVW=v;document.querySelectorAll('[data-rv]').forEach(p=>p.hidden=p.dataset.rv!==v);document.querySelectorAll('[data-rvb]').forEach(b=>b.setAttribute('aria-selected',b.dataset.rvb===v?'true':'false'));try{localStorage.setItem('lol-rv',v);}catch(e){}}
 function drawGCards(){const el=document.getElementById('gcards'),sm=document.getElementById('rsum');if(!el)return;
   const p2=n=>String(n).padStart(2,'0'),dk=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate();};
@@ -4154,7 +4156,8 @@ document.getElementById('out').addEventListener('click',e=>{const b=e.target.clo
     DB.doc('games/'+g.id).delete().then(()=>exDrawCard({t:'마지막 기록을 되돌렸어요.'})).catch(()=>exDrawCard({t:'지우지 못했어요.',bad:1}));}});
 /* 운영진 화면: 외전 전적 */
 function exStat(G){const st={};G.forEach(g=>{const win=(g.w||[]).length>0;(win?g.w:g.l||[]).forEach(n=>{const o=st[n]||(st[n]={w:0,l:0,f:''});win?o.w++:o.l++;o.f=(o.f+(win?'W':'L')).slice(-5);});});return st;}
-function exDraw(){const sec=document.getElementById('exsec');if(!sec)return;if(SNAPMODE||!DB||!CAN||!EXTG.length){sec.hidden=true;return;}sec.hidden=false;
+function exDraw(){const sec=document.getElementById('exsec');if(!sec)return;if(SNAPMODE||!DB||!CAN){sec.hidden=true;return;}sec.hidden=false;
+  if(!EXTG.length){document.getElementById('exstat').innerHTML='<div class="sc" style="padding:10px">아직 외전 기록이 없어요. 방 게임을 “외전”으로 바꾸고 승리·패배를 기록하면 여기에 모여요.</div>';document.getElementById('exlist').innerHTML='';return;}
   const G0=EXTG.slice().sort((a,b)=>(a.t||0)-(b.t||0)),st=exStat(G0),tw=G0.filter(g=>(g.w||[]).length).length;
   const ns=Object.keys(st).filter(Boolean).sort((a,b)=>(st[b].w-st[b].l)-(st[a].w-st[a].l)||st[b].w-st[a].w||a.localeCompare(b,'ko'));
   document.getElementById('exstat').innerHTML='<div class="sc" style="padding:8px 10px">팀 전체 '+tw+'승 '+(G0.length-tw)+'패</div><table class="hs"><thead><tr><th>순위</th><th>이름</th><th>승</th><th>패</th><th>승률</th></tr></thead><tbody>'+ns.map((n,i)=>{const o=st[n];return '<tr><td>'+(i+1)+'</td><td>'+esc(n)+'</td><td>'+o.w+'</td><td>'+o.l+'</td><td>'+Math.round(o.w/(o.w+o.l)*100)+'%</td></tr>';}).join('')+'</tbody></table>';
