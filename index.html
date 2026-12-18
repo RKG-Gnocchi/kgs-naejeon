@@ -4468,7 +4468,7 @@ function rulesMount(n){const src=document.querySelector('section[data-tab="rules
 function evRulesBody(){return '<p class="hx-evi">'+EVRULE0+'</p><div class="hx-evk">'+
   EVRULE.map(([k,t,L])=>'<div class="hx-ev"><div class="hx-evh"><b>'+esc(t)+'</b></div><ul class="hx-evp">'+L.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+evRuleExtra(k,'hx-evx')+'</div>').join('')+'</div>';}
 /* 공개 화면 '이벤트 내전' 탭 맨 위 설명 */
-function evRulesPub(){return '<section class="hx-room hx-evrules" id="evtRules"><header class="hx-top"><div class="hx-tt"><h1>이벤트 내전</h1></div></header>'+evRulesBody()+'</section>';}
+function evRulesPub(){return '<section class="hx-room hx-evrules" id="evtRules"><header class="hx-top"><div class="hx-tt"><h1>이벤트 내전</h1></div></header><p class="hx-evi">규칙은 <b>내전 규칙 → 이벤트 내전 규칙</b> 탭에서 볼 수 있어요.</p></section>';}
 /* 공개 화면: 방 카드 아래 이벤트 결과 */
 function evView(r){const k=evKind(r.map);if(!k)return '';const d=r.evd&&r.evd.k===k?r.evd:null,KO5=['탑','정글','미드','원딜','서폿'];
   const box=(t,body)=>'<div class="hx-ev"><div class="hx-evh"><b>'+t+'</b></div>'+body+'</div>';
