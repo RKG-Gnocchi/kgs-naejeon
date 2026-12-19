@@ -643,7 +643,7 @@ table.sgt{border-collapse:collapse;width:100%;min-width:760px}.sgt th{text-align
 .hx-suh h2{margin:0;font-size:28px;font-weight:800;color:#16191e;letter-spacing:-.01em}
 .hx-mode.on{border-color:#23272e;color:#23272e}
 .hx-sud{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.hx-jrw{background:#8a6d1f}#hxjr{margin-top:14px}.hx-suok{font-size:13px;font-weight:800;color:#ffffff;background:#23272e;padding:6px 12px}
+.hx-jrw{background:#8a6d1f}.hx-supick{margin:4px 0 14px;padding:12px 14px;background:#f3f2ee;border:1px dashed #b9b6ad}.hx-supick label{display:flex;flex-direction:column;gap:6px}.hx-supick label>span{font-size:13px;font-weight:700}.hx-supick .hx-suh2{display:block;margin-top:6px}.hx-supick input{font:inherit;font-size:15px;padding:10px 12px;border:1px solid #23272e;background:#fff;color:#16191e;width:100%;box-sizing:border-box}#hxjr{margin-top:14px}.hx-suok{font-size:13px;font-weight:800;color:#ffffff;background:#23272e;padding:6px 12px}
 .hx-sui{flex:1;min-width:200px;font-size:14px;color:#2a2e35}.hx-sui b{color:#16191e;font-size:16px}.hx-sui small{color:#5b616b;margin-left:6px}
 .hx-sl{border-top:1px solid #e4e2dc;padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .hx-slh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}.hx-slh b{font-size:14px;font-weight:800;letter-spacing:.08em;color:#23272e}.hx-slh span{font-size:12.5px;color:#5b616b}
@@ -2401,6 +2401,7 @@ function snapMode(){
     a.href=u;setTimeout(()=>{if(pane.isConnected){pane.innerHTML='<div class="hx-rpm ok">결과를 보냈어요! 새 탭에 완료 화면이 떴다면 끝이에요. 주인이나 편집자 화면이 열리면 자동으로 기록되고, 이 화면에도 반영됩니다.</div>';pane._R=null;}},400);});
   n.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-gfdone]');if(!a)return;const box=a.closest('.hx-code');setTimeout(()=>{if(box&&box.isConnected)box.innerHTML='<p><b>결과를 보냈어요.</b><br>새 탭에 완료 화면이 떴다면 끝이에요. 주인이나 편집자 화면이 열리면 기록되고, 이 화면에도 반영됩니다.</p>';},400);});
   n.addEventListener('input',e=>{const p=e.target.closest&&e.target.closest('.hx-sup');if(!p)return;const t=e.target;if(t.classList)t.classList.remove('cebad');
+    if(t.dataset.sf==='pick'){if(suPick(p,t.value))suHref(p);return;}
     if(t.dataset.sf==='gn'&&t.value.includes('#')){const i=t.value.indexOf('#'),tg=p.querySelector('[data-sf="gt"]'),rest=t.value.slice(i+1).replace(/#/g,'').trim();t.value=t.value.slice(0,i).trimEnd();if(tg){if(rest)tg.value=rest;tg.focus();}}
     suHref(p);});
   n.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
@@ -4083,7 +4084,9 @@ function suSay(t,c){const m=document.querySelector('#hxsu [data-sum]');if(m){m.c
 function suForm(pane,M){const S=suInfo(),v=M||{};
   const lb=(k,cur,none)=>'<div class="hx-sul" data-sk="'+k+'" role="group">'+(none?'<button type="button" data-sv=""'+(!cur?' class="on"':'')+'>없음</button>':'')+SGLA.map(l=>'<button type="button" data-sv="'+l+'"'+(String(cur||'').split('|').includes(l)?' class="on"':'')+'>'+l+'</button>').join('')+'</div>';
   pane._F={map:v.map==='aram'||v.map==='ext'?v.map:'sr',r1:v.r1||'',r2:v.r2||'',h:v.h||'',f:v.f?'1':'0',m:v.m||'',p:v.p||'',dm:v.dm==='cap'?'cap':''};const AR0=pane._F.map==='aram';
+  const PL=(typeof bdP==='function'?bdP():[]).slice().sort((a,b)=>a.n.localeCompare(b.n,'ko'));
   pane.innerHTML='<div class="hx-rph"><b>'+esc(S.title||'다음 내전')+' 신청</b><span>* 표시는 꼭 적어 주세요</span></div>'+
+    (PL.length?'<div class="hx-supick"><label><span>참가자 명단에서 고르기 <small style="font-weight:500">(고르면 라이엇 ID·티어·라인이 채워져요)</small></span><input data-sf="pick" list="hxsupl" maxlength="40" placeholder="이름이나 라이엇 ID로 검색" autocomplete="off" aria-label="참가자 명단에서 고르기"></label><datalist id="hxsupl">'+PL.map(p=>'<option value="'+esc(p.n)+'">'+esc([p.t,p.g].filter(Boolean).join(' · '))+'</option>').join('')+'</datalist><small class="hx-suh2" data-pickmsg>명단에 없으면 아래 칸에 직접 적고, 신청 아래 “참가자 등록 신청”도 해 주세요.</small></div>':'')+
     '<div class="hx-suw" style="margin-bottom:4px"><span>게임 *</span><div class="hx-sul" data-sk="map" role="group"><button type="button" data-sv="sr"'+(pane._F.map==='sr'?' class="on"':'')+'>소환사의 협곡</button><button type="button" data-sv="aram"'+(AR0?' class="on"':'')+'>칼바람(증칼)</button><button type="button" data-sv="ext"'+(pane._F.map==='ext'?' class="on"':'')+' title="우리 5명 vs 외부 5명">외전</button></div></div>'+
     '<div class="hx-suf"><div class="hx-sug"><span>라이엇 ID *</span><div class="hx-gid"><input data-sf="gn" maxlength="30" value="'+esc(String(v.g||'').split('#')[0])+'" placeholder="닉네임" autocomplete="off" aria-label="라이엇 닉네임"><label class="hx-tag"><b aria-hidden="true">#</b><input data-sf="gt" maxlength="10" value="'+esc(String(v.g||'').split('#').slice(1).join(''))+'" placeholder="KR1" autocomplete="off" aria-label="태그"></label></div></div>'+
     '<label><span>이름 <small style="font-weight:500">(비우면 라이엇 ID 이름)</small></span><input data-sf="n" maxlength="20" value="'+esc(v.n||'')+'" placeholder="내전에서 쓰는 이름" autocomplete="off"></label>'+
@@ -4147,6 +4150,16 @@ function jrClick(e){const b=e.target.closest&&e.target.closest('button,a[data-jr
     if(V.err){e.preventDefault();m.className='hx-rpm bad';m.textContent=V.err;return;}
     b.href=gfUrl(jrCode(V.o));const o=V.o;jrLocalSet(o);
     setTimeout(()=>{pane.hidden=true;pane.innerHTML='';pane._F=null;drawJr();msg(o.n+' 님 등록 신청을 보냈어요. 운영진이 확인하면 참가자 명단에 올라가요.','ok');},400);}}
+/* 신청 양식: 참가자 명단에서 고르면 라이엇 ID·이름·티어·라인을 채움 */
+function suPick(pane,v){const k=bdKey(v);if(!k)return false;const P=bdP(),p=P.find(x=>bdKey(x.n)===k)||P.find(x=>x.g&&bdKey(x.g)===k);if(!p)return false;
+  const set=(f,val)=>{const e=pane.querySelector('[data-sf="'+f+'"]');if(e){e.value=val;e.classList.remove('cebad');}};
+  const g=String(p.g||'');if(g.includes('#')){set('gn',g.split('#')[0]);set('gt',g.split('#').slice(1).join(''));}else{set('gn','');set('gt','');}
+  set('n',p.n);if(p.t)set('t',p.t);
+  const L=String(p.r||'').split(/[|,\/]/).map(x=>x.trim()).filter(x=>SGLA.includes(x));
+  if(pane._F&&L.length){const r1=L[0],rest=L.slice(1);pane._F.r1=r1;pane._F.r2=r2Clean(rest.join('|'),r1);
+    pane.querySelectorAll('[data-sk="r1"],[data-sk="r2"]').forEach(w=>{const cur=String(pane._F[w.dataset.sk]||'').split('|').filter(Boolean);w.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.sv?cur.includes(x.dataset.sv):!cur.length));});}
+  const m=pane.querySelector('[data-pickmsg]');if(m)m.textContent=p.n+' 님 정보로 채웠어요'+(g.includes('#')?'':' · 라이엇 ID는 직접 적어 주세요')+'. 시간·경기 방식을 고르고 신청하면 돼요.';
+  const pk=pane.querySelector('[data-sf="pick"]');if(pk)pk.value='';return true;}
 function suHref(pane){const a=pane.querySelector('a[data-susub]');if(!a)return;const v=suVal(pane);a.href=v.err?'#':gfUrl(suCode(v.o));}
 async function suClick(e){const b=e.target.closest&&e.target.closest('button,a[data-susub],a[data-sucancel]');if(!b||!b.closest('#hxsu'))return;
   const el=document.getElementById('hxsu'),pane=el.querySelector('.hx-sup');
