@@ -643,7 +643,7 @@ table.sgt{border-collapse:collapse;width:100%;min-width:760px}.sgt th{text-align
 .hx-suh h2{margin:0;font-size:28px;font-weight:800;color:#16191e;letter-spacing:-.01em}
 .hx-mode.on{border-color:#23272e;color:#23272e}
 .hx-sud{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.hx-jrw{background:#8a6d1f}.hx-surow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-bottom:4px}.hx-surow .hx-sugame{flex:none}.hx-surow .hx-supick{flex:0 1 240px}.hx-surow .hx-suname{flex:0 1 180px}.hx-surow input{background:#efeee9;border:1px solid #e4e2dc;color:#2a2e35;padding:9px 10px;font:inherit;font-size:14px;border-radius:0;width:100%;min-width:0;box-sizing:border-box;height:40px}.hx-pickmsg{display:block;margin:2px 0 12px}@media (max-width:640px){.hx-surow .hx-supick,.hx-surow .hx-suname{flex:1 1 140px}}.hx-supick .hx-suh2{display:block;margin-top:6px}.hx-supick input.picked{border-color:#1f8a5b;box-shadow:0 0 0 1px #1f8a5b inset}#hxjr{margin-top:14px}.hx-suok{font-size:13px;font-weight:800;color:#ffffff;background:#23272e;padding:6px 12px}
+.hx-jrw{background:#8a6d1f}.nbie{display:inline-block;margin-left:4px;font-size:.95em;line-height:1;vertical-align:baseline;cursor:help}.hx-nm .nbie{flex:none;margin-left:0}.hx-surow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-bottom:4px}.hx-surow .hx-sugame{flex:none}.hx-surow .hx-supick{flex:0 1 240px}.hx-surow .hx-suname{flex:0 1 180px}.hx-surow input{background:#efeee9;border:1px solid #e4e2dc;color:#2a2e35;padding:9px 10px;font:inherit;font-size:14px;border-radius:0;width:100%;min-width:0;box-sizing:border-box;height:40px}.hx-pickmsg{display:block;margin:2px 0 12px}@media (max-width:640px){.hx-surow .hx-supick,.hx-surow .hx-suname{flex:1 1 140px}}.hx-supick .hx-suh2{display:block;margin-top:6px}.hx-supick input.picked{border-color:#1f8a5b;box-shadow:0 0 0 1px #1f8a5b inset}#hxjr{margin-top:14px}.hx-suok{font-size:13px;font-weight:800;color:#ffffff;background:#23272e;padding:6px 12px}
 .hx-sui{flex:1;min-width:200px;font-size:14px;color:#2a2e35}.hx-sui b{color:#16191e;font-size:16px}.hx-sui small{color:#5b616b;margin-left:6px}
 .hx-sl{border-top:1px solid #e4e2dc;padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .hx-slh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}.hx-slh b{font-size:14px;font-weight:800;letter-spacing:.08em;color:#23272e}.hx-slh span{font-size:12.5px;color:#5b616b}
@@ -1026,6 +1026,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <li><span>마스터 이상은 팀당 2명 이하, 양 팀 차이 1명 이하</span><em>무게 1</em></li>
 <li><span>탑·미드·원딜 중 한 라인은 앞서기. 한 팀이 세 라인 모두 뒤지면 안 됨</span><em>무게 1</em></li>
 </ol>
+<p class="rp"><b>*</b> 🐣(아직 내전 기록이 없는 사람)를 달고 있는 사람의 <b>모스트 3 챔피언은 노밴</b>이에요.</p>
 <p class="rp">오프 라인은 팀당 그 조합에서 가능한 최소 인원 또는 2명까지만 써요. 후보는 ① 걸린 체크의 무게 합이 작은 순 → ② <b>합계 차 + 0.7×상체 차 + 0.3×바텀 차 + 0.6×맞라인 최대 격차</b>가 작은 순 → ③ 오프 인원이 적은 순으로 골라요.</p></div>
 
 <div class="rbox"><h3>핸디캡 (팀 합계 차이 기준)</h3>
@@ -2124,7 +2125,7 @@ const LANEICO=(()=>{const w=d=>'<svg viewBox="0 0 24 24" width="18" height="18" 
 function hxView(c,rid){
   const tg=t=>'<i>'+t+'</i>',rvl=(rid&&SNAP&&SNAP.rv&&SNAP.rv[rid])||[],rvq=L=>rvl.find(x=>x.i===L),enl=(rid&&SNAP&&SNAP.en&&SNAP.en[rid])||[],enq=L=>enl.find(x=>x===L||(x&&x.i===L));
   const row=(L,nm,o,one,sc,side)=>{const up=!c.ar&&SNAP&&SNAP.icons&&SNAP.icons[L],q=c.ar?null:rvq(L),rb=(q?'<em title="맞라인 상대 전적">라이벌 매치 '+(side==='b'?q.b+'승 '+q.r+'패':q.r+'승 '+q.b+'패')+'</em>':'')+(enq(L)!==undefined?'<em class="en'+(enq(L).d?' deep':'')+'" title="원수끼리 맞라인">'+(enq(L).d?'불구대천 매치':'원수 매치')+'</em>':'');
-    return '<div class="hx-p '+side+'"><span class="hx-nm"><b>'+esc(nm)+'</b>'+(isOd(nm)?'<i class="od">오더</i>':'')+(o?tg('오프'):'')+(one?tg('원챔'):'')+rb+'</span>'+
+    return '<div class="hx-p '+side+'"><span class="hx-nm"><b>'+esc(nm)+'</b>'+nbBadge(nm)+(isOd(nm)?'<i class="od">오더</i>':'')+(o?tg('오프'):'')+(one?tg('원챔'):'')+rb+'</span>'+
       (c.ar?'<span class="hx-ic" title="칼바람" style="font-weight:800;font-size:13px">'+(L+1)+'</span>':'<span class="hx-ic" role="img" title="'+KO[L]+'" aria-label="'+KO[L]+'">'+(up?'<img src="'+esc(icSrc(up))+'" alt="" data-l="'+L+'">':LANEICO[L])+'</span>')+
       '<span class="hx-sc">'+sc+'</span></div>';};
   if(c.ex)return '<div class="hx-board" aria-label="외전"><div class="hx-half b"><span class="hx-tl">우리 팀</span><span class="hx-total">'+c.s[0]+'</span></div><div class="hx-vs"><span class="hx-vsl">VS</span><span class="hx-diff">외전</span></div><div class="hx-half r"><span class="hx-tl">'+esc(c.op||'외부 팀')+'</span></div></div>'+
@@ -2194,7 +2195,7 @@ function myRowsHTML(){const P=bdP(),k=bdKey(MYF);
       if(x.any)tg.push('<i class="m">전라인</i>');else{if(pf[0])tg.push('<i class="m">'+KO[ROLES.indexOf(pf[0])]+'</i>');pf.slice(1).forEach(r=>tg.push('<i>부 '+KO[ROLES.indexOf(r)]+'</i>'));}
       if(cb.b)tg.push('<i class="c">'+bdE(p.c)+'</i>');if(p.od)tg.push('<i class="od">오더 가능</i>');
       const s=+p.s||0,g=myG(p);
-      return gh+'<button type="button" class="my-pr'+(open?' open':'')+'" data-myr="'+bdE(p.n)+'" aria-expanded="'+open+'"><span class="nm">'+bdE(p.n)+'<small>'+bdE(p.t||'티어 없음')+'</small></span><span class="tg">'+tg.join('')+'</span>'+
+      return gh+'<button type="button" class="my-pr'+(open?' open':'')+'" data-myr="'+bdE(p.n)+'" aria-expanded="'+open+'"><span class="nm">'+bdE(p.n)+nbBadge(p.n)+'<small>'+bdE(p.t||'티어 없음')+'</small></span><span class="tg">'+tg.join('')+'</span>'+
         '<span class="sc2">'+(c&&x.best>=0?c.S[x.best]:'-')+'<small>'+(c&&x.best>=0?(c.main>=0?'주 ':'최고 ')+KO[x.best]+' · '+bdE(tierEq(c.S[x.best],x.best))+'급':'점수 계산 불가')+'</small></span>'+
         '<span class="ds r '+(s>0?'up':s<0?'dn':'')+'">'+(p.s===undefined?'-':s?mySg(s):'0')+'</span><span class="rec2 r">'+(p.w===undefined?'-':g?p.w+'승 '+p.l+'패 · '+Math.round(p.w/g*100)+'%':'기록 없음')+'</span></button>'+
         (open?'<div class="my-ex">'+(c?myLanes(c):'<p class="my-msg">티어가 등록되지 않아 점수를 계산할 수 없어요.</p>')+'</div>':'');}).join('');}
@@ -2855,7 +2856,12 @@ function ttLocal(){try{return JSON.parse(localStorage.getItem('lol-rep')||'{}')|
 function ttRepOf(n){const E=ttGet(n);let k=SNAPMODE?(((SNAP&&SNAP.tt&&SNAP.tt.r)||{})[n]||''):(REP[n]||'');
   if(SNAPMODE){const l=ttLocal()[n];if(l&&Date.now()-(+l.at||0)<30*6e4)k=l.k||'';}
   return k&&E.some(e=>ttKey(e)===k)?k:'';}
-function ttRepBadge(n){const k=ttRepOf(n);if(!k)return '';const e=ttGet(n).find(x=>ttKey(x)===k);return e?'<span class="tt-rb g'+ttGr(e)+'">'+esc(ttName(e))+'</span>':'';}
+/* 🐣: 참가자 명단에 있지만 협곡 내전 기록(승+패)이 0인 사람. 팀 짜기 규칙: 🐣의 모스트 3은 노밴 */
+function isNewbie(n){const k=String(n||'').trim();if(!k)return false;
+  try{if(typeof SNAPMODE!=='undefined'&&SNAPMODE){const p=bdP().find(x=>x.n===k);return !!p&&p.w!==undefined&&!((+p.w||0)+(+p.l||0));}
+    if(!pool.some(p=>String(p.n).trim()===k))return false;const m=roster[k];return !m||!((+m.w||0)+(+m.l||0));}catch(_){return false;}}
+function nbBadge(n){return isNewbie(n)?'<span class="nbie" title="아직 내전 기록이 없어요 · 모스트 3 챔피언은 노밴" aria-label="첫 내전">🐣</span>':'';}
+function ttRepBadge(n){const nb=nbBadge(n),k=ttRepOf(n);if(!k)return nb;const e=ttGet(n).find(x=>ttKey(x)===k);return nb+(e?'<span class="tt-rb g'+ttGr(e)+'">'+esc(ttName(e))+'</span>':'');}
 function ttBlock(n,inter){const E=ttGet(n).slice().sort(ttOrd),rep=ttRepOf(n),ek=new Set(E.map(ttKey));
   const locked=TTD.map((d,i)=>i).filter(i=>i===19?!E.some(e=>e[0]===19):!ek.has(String(i))).sort((a,b)=>ttHid(a)-ttHid(b)||(a===19?'장인':TTD[a][0]).localeCompare(b===19?'장인':TTD[b][0],'ko',{numeric:true}));
   const chip=e=>{const k=ttKey(e),on=k===rep,tag=inter?'button':'div';return '<'+tag+(inter?' type="button" data-ttsel="'+esc(k)+'"':'')+' class="tt-c g'+ttGr(e)+(inter&&TTSEL===k?' sel':'')+'" title="'+esc(e[0]===99?'운영진이 준 전용 칭호':TTD[e[0]][2])+'"><b>'+esc(ttName(e))+'</b>'+(e[1]?'<small>'+esc(e[1])+'</small>':'')+(on?'<em>대표</em>':'')+'</'+tag+'>';};
