@@ -1027,13 +1027,13 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <li><span>탑·미드·원딜 중 한 라인은 앞서기. 한 팀이 세 라인 모두 뒤지면 안 됨</span><em>무게 1</em></li>
 <li><span>견습 기사단원(🐣·🐤·🐥, 내전 3판 미만) 인원 차이 1명 이하 — 여러 명이면 양 팀에 고르게</span><em>무게 1</em></li>
 </ol>
-<p class="rp"><b>*</b> 견습 기사단원(🐣·🐤·🐥, 승패 상관없이 내전 3판 미만)의 <b>모스트 3 챔피언은 노밴</b>이에요.</p>
+<p class="rp"><b>*</b> 견습 기사단원 노밴: <b>🐣 모스트 3</b> · <b>🐤 모스트 2</b> · <b>🐥 모스트 1</b> 챔피언은 밴하지 않아요.</p>
 <p class="rp">오프 라인은 팀당 그 조합에서 가능한 최소 인원 또는 2명까지만 써요. 후보는 ① 걸린 체크의 무게 합이 작은 순 → ② <b>합계 차 + 0.7×상체 차 + 0.3×바텀 차 + 0.6×맞라인 최대 격차</b>가 작은 순 → ③ 오프 인원이 적은 순으로 골라요.</p></div>
 
 <div class="rbox"><h3>견습 기사단원 규칙 🐣🐤🐥</h3>
 <ul class="rnb">
 <li><b>견습 기사단원</b> — 아직 내전을 3판 못 채운 사람이에요. 내전 판수(승패 상관없음, 다전제는 시리즈 하나를 1판)에 따라 이름 옆에 붙어요: <b>0판 🐣</b> · <b>1판 🐤</b> · <b>2판 🐥</b>. 3판째 결과가 기록되면 사라져요.</li>
-<li><b>노밴</b> — 🐣·🐤·🐥를 달고 있는 사람의 <b>모스트 3 챔피언은 밴하지 않아요</b>.</li>
+<li><b>노밴</b> — <b>🐣 모스트 3 노밴</b> · <b>🐤 모스트 2 노밴</b> · <b>🐥 모스트 1 노밴</b>. 그 사람의 모스트 챔피언은 그 수만큼 밴하지 않아요.</li>
 <li><b>팀 나누기</b> — 견습 기사단원이 여러 명이면 양 팀에 고르게 나눠요(인원 차이 1명 이하, 팀 짜기 체크 ⑨).</li>
 </ul>
 <p class="rp">칼바람·외전·이벤트 내전은 판수에 들어가지 않아요.</p>
@@ -2866,7 +2866,7 @@ function ttLocal(){try{return JSON.parse(localStorage.getItem('lol-rep')||'{}')|
 function ttRepOf(n){const E=ttGet(n);let k=SNAPMODE?(((SNAP&&SNAP.tt&&SNAP.tt.r)||{})[n]||''):(REP[n]||'');
   if(SNAPMODE){const l=ttLocal()[n];if(l&&Date.now()-(+l.at||0)<30*6e4)k=l.k||'';}
   return k&&E.some(e=>ttKey(e)===k)?k:'';}
-/* 🐣🐤🐥: 참가자 명단에 있고 협곡 내전 판수(최종 승+패, 세트 아님)가 0·1·2판인 사람. 팀 짜기 규칙: 🐣의 모스트 3은 노밴 */
+/* 🐣🐤🐥: 참가자 명단에 있고 협곡 내전 판수(최종 승+패, 세트 아님)가 0·1·2판인 사람. 팀 짜기 규칙: 🐣 모스트3·🐤 모스트2·🐥 모스트1 노밴 */
 const NBMIN=3;
 /* 판수(0~2)를 돌려줌, 해당 없으면 -1 */
 function nbWins(n){const k=String(n||'').trim();if(!k)return -1;
@@ -2874,7 +2874,7 @@ function nbWins(n){const k=String(n||'').trim();if(!k)return -1;
     if(!pool.some(p=>String(p.n).trim()===k))return -1;const m=roster[k],w=m?(+m.w||0)+(+m.l||0):0;return w<NBMIN?w:-1;}catch(_){return -1;}}
 function isNewbie(n){return nbWins(n)>=0;}
 const NBE=['🐣','🐤','🐥'];
-function nbBadge(n){const w=nbWins(n);return w<0?'':'<span class="nbie" title="견습 기사단원 · 내전 '+w+'판 · 3판 전까지 모스트 3 챔피언은 노밴" aria-label="견습 기사단원 내전 '+w+'판">'+NBE[w]+'</span>';}
+function nbBadge(n){const w=nbWins(n);return w<0?'':'<span class="nbie" title="견습 기사단원 · 내전 '+w+'판 · 모스트 '+(3-w)+' 챔피언은 노밴" aria-label="견습 기사단원 내전 '+w+'판">'+NBE[w]+'</span>';}
 function ttRepBadge(n,noNb){const nb=noNb?'':nbBadge(n),k=ttRepOf(n);if(!k)return nb;const e=ttGet(n).find(x=>ttKey(x)===k);return nb+(e?'<span class="tt-rb g'+ttGr(e)+'">'+esc(ttName(e))+'</span>':'');}
 function ttBlock(n,inter){const E=ttGet(n).slice().sort(ttOrd),rep=ttRepOf(n),ek=new Set(E.map(ttKey));
   const locked=TTD.map((d,i)=>i).filter(i=>i===19?!E.some(e=>e[0]===19):!ek.has(String(i))).sort((a,b)=>ttHid(a)-ttHid(b)||(a===19?'장인':TTD[a][0]).localeCompare(b===19?'장인':TTD[b][0],'ko',{numeric:true}));
@@ -4482,7 +4482,7 @@ document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest
 /* 공개 화면 '사용 설명서' 탭 */
 const GUIDE=[
  ['처음 왔다면',null,['<b>신청</b> 탭에서 내전에 신청해요','팀이 확정되면 <b>이번 내전</b> 탭에서 내 팀·라인·상대를 확인해요','경기 전 <b>내전 토토</b>에서 이길 진영에 포인트를 걸 수 있어요(출전자는 제외)','경기가 끝나면 <b>내 점수</b>·<b>기록실</b>에서 점수·전적·칭호를 봐요','화면 위 날짜·시각(예: “12/15 19:17 기준”)이 마지막으로 갱신된 때예요. 운영진이 기록하면 자동으로 다시 갱신돼요']],
- ['견습 기사단원 🐣🐤🐥','rule',['내전을 아직 3판 못 채운 사람은 이름 옆에 <b>0판 🐣 · 1판 🐤 · 2판 🐥</b>가 붙어요. 승패 상관없이 세고, 다전제는 시리즈 하나를 1판으로 세요','견습 기사단원의 <b>모스트 3 챔피언은 노밴</b>이에요','여러 명이면 팀을 짤 때 양 팀에 고르게 나눠요','3판째 결과가 기록되면 표시가 사라져요. 자세한 건 <b>내전 규칙</b> 탭에 있어요']],
+ ['견습 기사단원 🐣🐤🐥','rule',['내전을 아직 3판 못 채운 사람은 이름 옆에 <b>0판 🐣 · 1판 🐤 · 2판 🐥</b>가 붙어요. 승패 상관없이 세고, 다전제는 시리즈 하나를 1판으로 세요','노밴: <b>🐣 모스트 3</b> · <b>🐤 모스트 2</b> · <b>🐥 모스트 1</b> 챔피언은 밴하지 않아요','여러 명이면 팀을 짤 때 양 팀에 고르게 나눠요','3판째 결과가 기록되면 표시가 사라져요. 자세한 건 <b>내전 규칙</b> 탭에 있어요']],
  ['신청','su',['이름(기사단원 명단에 있는 이름), 시작 시간, 경기 방식, 라인을 고르고 <b>신청하기</b>를 누르면 바로 신청돼요','티어·라인 고정은 선택이에요. 꼭 그 라인으로만 가고 싶을 때 체크해요','모집이 마감됐거나 팀이 이미 짜였으면 신청·취소가 막혀요. 빠져야 하면 운영진에게 말해 주세요']],
  ['이번 내전','room',['운영진이 확정한 블루·레드 팀과 라인별 맞대결, 각 사람 점수가 나와요','팀 합계 차이, 밸런스 체크 결과, <b>핸디캡</b>(뒤처진 팀 진영 선택·앞선 팀 밴 수 줄이기)도 같이 보여요','방이 여러 개면 탭 옆 숫자로 개수가 표시돼요','<b>팀장 팀뽑기</b>가 열리면 팀장은 “나는 ○○ 팀장”을 고르고 라이엇 태그(# 뒤)를 적은 뒤, 자기 차례에 뽑을 사람을 누르면 돼요(라인 단위로 블루→레드→레드→블루, 뽑힌 라인의 남은 한 명은 상대 팀으로 자동)']],
  ['이벤트 내전','room',['랜덤 챔프·진영 대결·3대5처럼 조건이 붙는 내전이에요. 열리면 <b>이번 내전</b> 탭 아래쪽에 나오고, 규칙은 <b>내전 규칙 → 이벤트 내전 규칙</b>에 있어요','결과는 기록실의 <b>이벤트 전적</b>으로 따로 쌓이고 내전 점수·칭호·토토에는 들어가지 않아요']],
