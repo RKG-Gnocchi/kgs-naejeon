@@ -1025,9 +1025,9 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <li><span>맞라인 최대 격차 16.7점 미만</span><em>무게 1.5</em></li>
 <li><span>마스터 이상은 팀당 2명 이하, 양 팀 차이 1명 이하</span><em>무게 1</em></li>
 <li><span>탑·미드·원딜 중 한 라인은 앞서기. 한 팀이 세 라인 모두 뒤지면 안 됨</span><em>무게 1</em></li>
-<li><span>🐣(내전 기록 3판 미만) 인원 차이 1명 이하 — 여러 명이면 양 팀에 고르게</span><em>무게 1</em></li>
+<li><span>🐣(내전 3승 미만) 인원 차이 1명 이하 — 여러 명이면 양 팀에 고르게</span><em>무게 1</em></li>
 </ol>
-<p class="rp"><b>*</b> 🐣(내전 기록이 3판 미만인 사람)를 달고 있는 사람의 <b>모스트 3 챔피언은 노밴</b>이에요.</p>
+<p class="rp"><b>*</b> 🐣(내전 최종 승리가 3승 미만인 사람)를 달고 있는 사람의 <b>모스트 3 챔피언은 노밴</b>이에요.</p>
 <p class="rp">오프 라인은 팀당 그 조합에서 가능한 최소 인원 또는 2명까지만 써요. 후보는 ① 걸린 체크의 무게 합이 작은 순 → ② <b>합계 차 + 0.7×상체 차 + 0.3×바텀 차 + 0.6×맞라인 최대 격차</b>가 작은 순 → ③ 오프 인원이 적은 순으로 골라요.</p></div>
 
 <div class="rbox"><h3>핸디캡 (팀 합계 차이 기준)</h3>
@@ -1238,7 +1238,7 @@ document.getElementById('demo').onclick=()=>{
   rows=d.map((x,i)=>({n:'참가자'+(i+1),t:x[0],r:x[1],c:x[2],a:''}));draw();save();};
 /* 오더 가능 여부: 참가자 풀(관리자 화면) → 없으면 공개 화면 명단(SNAP.bp 13번째 칸) */
 const isOd=n=>{n=String(n||'').trim();if(!n)return false;try{const p=pd(n);if(p)return p.od==='1';}catch(e){}const b=typeof SNAP!=='undefined'&&SNAP&&SNAP.bp&&SNAP.bp.find(x=>x[0]===n);return !!(b&&b[12]);};
-const nm=(p,l)=>esc(p.name)+(p.nb?'<span class="nbie" title="내전 기록 3판 미만 · 모스트 3 챔피언은 노밴">🐣</span>':'')+(isOd(p.name)?'<span class="tag od">오더</span>':'')+((p.po||p.off)[l]?'<span class="tag">오프</span>':'')+(p.one?'<span class="tag">원챔</span>':'');
+const nm=(p,l)=>esc(p.name)+(p.nb?'<span class="nbie" title="내전 3승 미만 · 모스트 3 챔피언은 노밴">🐣</span>':'')+(isOd(p.name)?'<span class="tag od">오더</span>':'')+((p.po||p.off)[l]?'<span class="tag">오프</span>':'')+(p.one?'<span class="tag">원챔</span>':'');
 function mkCard(){
   const P=last.P;
   const act3=i=>{
@@ -2857,12 +2857,12 @@ function ttLocal(){try{return JSON.parse(localStorage.getItem('lol-rep')||'{}')|
 function ttRepOf(n){const E=ttGet(n);let k=SNAPMODE?(((SNAP&&SNAP.tt&&SNAP.tt.r)||{})[n]||''):(REP[n]||'');
   if(SNAPMODE){const l=ttLocal()[n];if(l&&Date.now()-(+l.at||0)<30*6e4)k=l.k||'';}
   return k&&E.some(e=>ttKey(e)===k)?k:'';}
-/* 🐣: 참가자 명단에 있고 협곡 내전 기록(최종 승+패)이 3판 미만인 사람. 팀 짜기 규칙: 🐣의 모스트 3은 노밴 */
+/* 🐣: 참가자 명단에 있고 협곡 내전 최종 승리(세트승 아님)가 3승 미만인 사람. 팀 짜기 규칙: 🐣의 모스트 3은 노밴 */
 const NBMIN=3;
 function isNewbie(n){const k=String(n||'').trim();if(!k)return false;
-  try{if(typeof SNAPMODE!=='undefined'&&SNAPMODE){const p=bdP().find(x=>x.n===k);return !!p&&p.w!==undefined&&((+p.w||0)+(+p.l||0))<NBMIN;}
-    if(!pool.some(p=>String(p.n).trim()===k))return false;const m=roster[k];return !m||((+m.w||0)+(+m.l||0))<NBMIN;}catch(_){return false;}}
-function nbBadge(n){return isNewbie(n)?'<span class="nbie" title="내전 기록 3판 미만 · 모스트 3 챔피언은 노밴" aria-label="첫 내전">🐣</span>':'';}
+  try{if(typeof SNAPMODE!=='undefined'&&SNAPMODE){const p=bdP().find(x=>x.n===k);return !!p&&p.w!==undefined&&(+p.w||0)<NBMIN;}
+    if(!pool.some(p=>String(p.n).trim()===k))return false;const m=roster[k];return !m||(+m.w||0)<NBMIN;}catch(_){return false;}}
+function nbBadge(n){return isNewbie(n)?'<span class="nbie" title="내전 3승 미만 · 모스트 3 챔피언은 노밴" aria-label="첫 내전">🐣</span>':'';}
 function ttRepBadge(n){const nb=nbBadge(n),k=ttRepOf(n);if(!k)return nb;const e=ttGet(n).find(x=>ttKey(x)===k);return nb+(e?'<span class="tt-rb g'+ttGr(e)+'">'+esc(ttName(e))+'</span>':'');}
 function ttBlock(n,inter){const E=ttGet(n).slice().sort(ttOrd),rep=ttRepOf(n),ek=new Set(E.map(ttKey));
   const locked=TTD.map((d,i)=>i).filter(i=>i===19?!E.some(e=>e[0]===19):!ek.has(String(i))).sort((a,b)=>ttHid(a)-ttHid(b)||(a===19?'장인':TTD[a][0]).localeCompare(b===19?'장인':TTD[b][0],'ko',{numeric:true}));
