@@ -1238,7 +1238,7 @@ document.getElementById('demo').onclick=()=>{
   rows=d.map((x,i)=>({n:'참가자'+(i+1),t:x[0],r:x[1],c:x[2],a:''}));draw();save();};
 /* 오더 가능 여부: 참가자 풀(관리자 화면) → 없으면 공개 화면 명단(SNAP.bp 13번째 칸) */
 const isOd=n=>{n=String(n||'').trim();if(!n)return false;try{const p=pd(n);if(p)return p.od==='1';}catch(e){}const b=typeof SNAP!=='undefined'&&SNAP&&SNAP.bp&&SNAP.bp.find(x=>x[0]===n);return !!(b&&b[12]);};
-const nm=(p,l)=>esc(p.name)+(isOd(p.name)?'<span class="tag od">오더</span>':'')+((p.po||p.off)[l]?'<span class="tag">오프</span>':'')+(p.one?'<span class="tag">원챔</span>':'');
+const nm=(p,l)=>esc(p.name)+(p.nb?'<span class="nbie" title="아직 내전 기록이 없어요 · 모스트 3 챔피언은 노밴">🐣</span>':'')+(isOd(p.name)?'<span class="tag od">오더</span>':'')+((p.po||p.off)[l]?'<span class="tag">오프</span>':'')+(p.one?'<span class="tag">원챔</span>':'');
 function mkCard(){
   const P=last.P;
   const act3=i=>{
