@@ -3748,12 +3748,12 @@ function jrDraw(){const box=document.getElementById('jrbox');if(!box)return;
   const L=jrPending();tabCnt('pool',L.length);box.hidden=!L.length;if(!L.length){box.innerHTML='';return;}
   const md=t=>{const d=new Date(+t||0);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
   box.innerHTML='<h3 class="plist">참가자 등록 신청 <span class="pcnt">'+L.length+'건</span></h3><p class="sub" style="margin:2px 0 10px">공개 화면에서 처음 온 사람이 보낸 신청이에요. 승인하면 참가자 풀에 바로 추가되고, 점수는 티어로 계산돼요.</p>'+
-    '<div class="jrl">'+L.map(o=>{const d=jrDup(o),tr=parseTier(o.t)!==null;return '<div class="jri"><div class="jrm"><b>'+esc(o.n)+'</b> <small>'+esc(o.g)+'</small><div class="jrs">'+esc(o.t||'티어 없음')+(tr?'':' <em>(티어 확인 필요)</em>')+' · 주 '+esc(o.r1||'-')+(o.r2?' · 부 '+esc(o.r2.split('|').join(', ')):'')+(o.dc?' · 디스코드 '+esc(o.dc):'')+' · '+md(o.at)+'</div>'+(o.memo?'<div class="jrs">“'+esc(o.memo)+'”</div>':'')+(d?'<div class="jrs jrw">이미 명단에 비슷한 사람이 있어요: '+esc(d.n)+(d.g?' ('+esc(d.g)+')':'')+'</div>':'')+'</div>'+
+    '<div class="jrl">'+L.map(o=>{const d=jrDup(o),tr=parseTier(o.t)!==null;return '<div class="jri"><div class="jrm"><b>'+esc(o.n)+'</b> <small>'+esc(o.g)+'</small><div class="jrs">'+esc(o.t||'티어 없음')+(tr?'':' <em>(티어 확인 필요)</em>')+' · 주 '+esc(o.r1||'-')+(o.r2?' · 부 '+esc(o.r2.split('|').join(', ')):'')+' · 챔프폭 '+esc(o.c||'일반')+(o.dc?' · 디스코드 '+esc(o.dc):'')+' · '+md(o.at)+'</div>'+(o.memo?'<div class="jrs">“'+esc(o.memo)+'”</div>':'')+(d?'<div class="jrs jrw">이미 명단에 비슷한 사람이 있어요: '+esc(d.n)+(d.g?' ('+esc(d.g)+')':'')+'</div>':'')+'</div>'+
       '<div class="jra">'+(OWNER||POOLW?(d?'<button class="sm" data-jrok="'+esc(o.id)+'" data-jrdup="1">처리 완료</button>':'<button class="sm go" data-jrok="'+esc(o.id)+'">승인</button>'):'')+'<button class="sm" data-jrno="'+esc(o.id)+'">거절</button></div></div>';}).join('')+'</div>';}
 function jrSet(id,s){const o=JRF[id];if(!o)return;const e={s,at:Date.now(),n:o.n,g:o.g};JRD[id]=e;jrDraw();/* 처리 결과는 신청 하나당 키 하나로(덮어쓰지 않게 update 로 합침) */DB.doc('sgmeta/jr').update({[id]:e}).catch(err=>{if(err&&err.code==='not_found')DB.doc('sgmeta/jr').set(Object.assign({},JRD)).catch(()=>{});});}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-jrok],[data-jrno]');if(!b||!b.closest('#jrbox'))return;
   if(b.dataset.jrno){if(!b.dataset.arm){b.dataset.arm='1';b.textContent='한 번 더 누르면 거절';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='거절';}},4000);return;}jrSet(b.dataset.jrno,'no');return;}
-  const o=JRF[b.dataset.jrok];if(!o)return;if(!b.dataset.jrdup&&!jrDup(o))addPool({n:o.n,t:o.t,r:[o.r1,o.r2].filter(Boolean).join('|'),g:o.g});jrSet(o.id,'ok');});
+  const o=JRF[b.dataset.jrok];if(!o)return;if(!b.dataset.jrdup&&!jrDup(o))addPool({n:o.n,t:o.t,r:[o.r1,o.r2].filter(Boolean).join('|'),g:o.g,c:o.c||'일반'});jrSet(o.id,'ok');});
 async function sgLogPull(){if(sgLBusy||!SGADM)return;sgLBusy=true;
   try{const M=await claude.use('mcp');if(!M)throw {code:'not_granted'};
     const r=await M.callTool('Google Sheets','get_values',{spreadsheetId:GSHEET,range:SGLOGR});let pl=r&&r.payload;if(typeof pl==='string'){try{pl=JSON.parse(pl);}catch(_){pl=null;}}
@@ -4148,16 +4148,17 @@ const JRK='lol-jr';
 function jrLocal(){try{const o=JSON.parse(localStorage.getItem(JRK)||'null');return o&&o.n&&Date.now()-(+o.at||0)<30*864e5?o:null;}catch(_){return null;}}
 function jrLocalSet(o){try{if(o)localStorage.setItem(JRK,JSON.stringify(o));else localStorage.removeItem(JRK);}catch(_){}}
 function jrInPool(o){try{const P=bdP(),kn=bdKey(o.n),kg=bdKey(o.g);return P.some(p=>(kn&&bdKey(p.n)===kn)||(kg&&p.g&&bdKey(p.g)===kg));}catch(_){return false;}}
-function jrCode(o){return '[참가자 등록 신청] '+o.n+' ('+o.g+') · 티어: '+(o.t||'-')+' · 라인: '+[o.r1,o.r2].filter(Boolean).join('|')+(o.dc?' · 디스코드: '+o.dc:'')+(o.memo?'\n메모: '+o.memo:'')+'\n#J1:'+b64e({v:1,n:o.n,g:o.g,t:o.t,r1:o.r1,r2:o.r2,dc:o.dc,memo:o.memo,at:o.at});}
+function jrCode(o){return '[참가자 등록 신청] '+o.n+' ('+o.g+') · 티어: '+(o.t||'-')+' · 라인: '+[o.r1,o.r2].filter(Boolean).join('|')+(o.c&&o.c!=='일반'?' · 챔프폭: '+o.c:'')+(o.dc?' · 디스코드: '+o.dc:'')+(o.memo?'\n메모: '+o.memo:'')+'\n#J1:'+b64e({v:1,n:o.n,g:o.g,t:o.t,c:o.c,r1:o.r1,r2:o.r2,dc:o.dc,memo:o.memo,at:o.at});}
 function jrParse(txt){const out=[];(String(txt||'').match(/#J1:[A-Za-z0-9_-]+/g)||[]).forEach(m=>{try{const o=b64d(m.slice(4)),s=(v,n)=>String(v||'').trim().slice(0,n);
-  if(o&&o.n&&o.g)out.push({n:s(o.n,20),g:s(o.g,40),t:s(o.t,20),r1:SGLN.includes(o.r1)?o.r1:'',r2:String(o.r2||'').split('|').filter(x=>SGLA.includes(x)&&x!==o.r1).join('|'),dc:s(o.dc,40),memo:s(o.memo,120),at:+o.at||0});}catch(_){}});return out;}
+  if(o&&o.n&&o.g)out.push({n:s(o.n,20),g:s(o.g,40),t:s(o.t,20),c:JRCH.some(x=>x[0]===o.c)?o.c:'일반',r1:SGLN.includes(o.r1)?o.r1:'',r2:String(o.r2||'').split('|').filter(x=>SGLA.includes(x)&&x!==o.r1).join('|'),dc:s(o.dc,40),memo:s(o.memo,120),at:+o.at||0});}catch(_){}});return out;}
 function drawJr(){const el=document.getElementById('hxjr');if(!el)return;const pn=el.querySelector('.hx-jrp');if(pn&&!pn.hidden)return;
   const L=jrLocal(),md=t=>{const d=new Date(+t||Date.now());return (d.getMonth()+1)+'/'+d.getDate();};let body;
   if(L&&jrInPool(L))body='<div class="hx-sud"><span class="hx-suok">등록 완료</span><span class="hx-sui"><b>'+esc(L.n)+'</b> 님이 참가자 명단에 올라갔어요. 이제 위에서 내전 신청을 하면 돼요.</span><button class="hx-rpb" data-jrx>닫기</button></div>';
   else if(L)body='<div class="hx-sud"><span class="hx-suok hx-jrw">확인 중</span><span class="hx-sui"><b>'+esc(L.n)+'</b><small>'+esc(L.g)+'</small> · '+md(L.at)+'에 보냄<br><small style="margin:0">운영진이 확인하면 명단에 올라가고, 그때부터 위에서 내전 신청을 할 수 있어요.</small></span><button class="hx-rpb" data-jropen>다시 보내기</button></div>';
   else body='<div class="hx-sud"><button class="hx-rpb" data-jropen>참가자 등록 신청</button><span class="hx-rpn">내전 신청은 참가자 명단에 있는 사람만 할 수 있어요. 명단에 없다면 먼저 등록 신청을 해 주세요. 운영진이 확인한 뒤 올려 드려요.</span></div>';
   el.innerHTML='<div class="hx-suh"><div class="hx-tt"><span class="hx-eb">처음 오셨나요?</span><h2>참가자 등록 신청</h2></div></div>'+body+'<div class="hx-rpp hx-jrp" hidden></div><div class="hx-rpm" data-jrm></div>';}
-function jrForm(pane,v){v=v||{};pane._F={r1:v.r1||'',r2:v.r2||''};
+const JRCH=[['일반','여러 챔피언','주 라인에서 3개 이상 챔피언을 무난하게 써요'],['장인/2챔','2챔 장인','주로 쓰는 챔피언이 2개 정도예요'],['준원챔(-10)','준원챔','거의 한 챔피언만 쓰지만 다른 챔피언도 조금 해요'],['준원챔(-15)','준원챔(강)','한 챔피언 비중이 아주 커요'],['완전 원챔','완전 원챔','한 챔피언만 해요']];
+function jrForm(pane,v){v=v||{};pane._F={r1:v.r1||'',r2:v.r2||'',c:JRCH.some(x=>x[0]===v.c)?v.c:'일반'};
   const lb=(k,cur,none)=>'<div class="hx-sul" data-jk="'+k+'" role="group">'+(none?'<button type="button" data-jv=""'+(!cur?' class="on"':'')+'>없음</button>':'')+(k==='r1'?SGLN:SGLA).map(l=>'<button type="button" data-jv="'+l+'"'+(String(cur||'').split('|').includes(l)?' class="on"':'')+'>'+l+'</button>').join('')+'</div>';
   pane.innerHTML='<div class="hx-rph"><b>참가자 등록 신청</b><span>* 표시는 꼭 적어 주세요</span></div><div class="hx-suf">'+
     '<div class="hx-sug"><span>라이엇 ID *</span><div class="hx-gid"><input data-jf="gn" maxlength="30" value="'+esc(String(v.g||'').split('#')[0])+'" placeholder="닉네임" autocomplete="off" aria-label="라이엇 닉네임"><label class="hx-tag"><b aria-hidden="true">#</b><input data-jf="gt" maxlength="10" value="'+esc(String(v.g||'').split('#').slice(1).join(''))+'" placeholder="KR1" autocomplete="off" aria-label="태그"></label></div></div>'+
@@ -4165,11 +4166,12 @@ function jrForm(pane,v){v=v||{};pane._F={r1:v.r1||'',r2:v.r2||''};
     '<label><span>현재 티어 *</span><input data-jf="t" maxlength="20" value="'+esc(v.t||'')+'" placeholder="예: 다이아2, 골드4, 마스터 300" autocomplete="off"></label>'+
     '<label><span>디스코드 이름</span><input data-jf="dc" maxlength="40" value="'+esc(v.dc||'')+'" placeholder="운영진이 연락할 때 써요" autocomplete="off"></label>'+
     '<div class="hx-suw"><span>주 라인 *</span>'+lb('r1',pane._F.r1)+'</div><div class="hx-suw"><span>부 라인 <small style="font-weight:500">(여러 개 고를 수 있어요 · 전라인은 모든 라인)</small></span>'+lb('r2',pane._F.r2,true)+'</div>'+
+    '<div class="hx-suw"><span>챔프폭 <small style="font-weight:500">(주 라인에서 쓰는 챔피언 수)</small></span><div class="hx-sul" data-jk="c" role="group">'+JRCH.map(x=>'<button type="button" data-jv="'+x[0]+'" title="'+x[2]+'"'+(pane._F.c===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div><small class="hx-suh2" data-jcd>'+esc((JRCH.find(x=>x[0]===pane._F.c)||JRCH[0])[2])+'</small></div>'+
     '<label class="wide"><span>하고 싶은 말</span><input data-jf="memo" maxlength="120" value="'+esc(v.memo||'')+'" placeholder="누구 소개로 왔는지, 주 챔피언 등" autocomplete="off"></label></div>'+
     '<div class="hx-rpa"><a class="hx-go" data-jrsub href="#" target="_blank" rel="noopener" role="button">등록 신청 보내기</a><button data-jrclose>닫기</button></div><div class="hx-rpm"></div>';jrHref(pane);}
 function jrVal(pane){const F=pane._F||{},val=k=>String((pane.querySelector('[data-jf="'+k+'"]')||{}).value||'').trim();
   const gn=val('gn').split('#')[0].trim(),gt=val('gt').replace(/#/g,'').trim(),g=gn&&gt?(gn+'#'+gt).slice(0,40):'';
-  const o={n:(val('n')||gn).slice(0,20),g,t:val('t').slice(0,20),r1:F.r1||'',r2:r2Clean(F.r2,F.r1),dc:val('dc').slice(0,40),memo:val('memo').slice(0,120),at:Date.now()};
+  const o={n:(val('n')||gn).slice(0,20),g,t:val('t').slice(0,20),c:F.c||'일반',r1:F.r1||'',r2:r2Clean(F.r2,F.r1),dc:val('dc').slice(0,40),memo:val('memo').slice(0,120),at:Date.now()};
   const tBad=!o.t||parseTier(o.t)===null;
   const err=!gn?'라이엇 닉네임을 적어 주세요.':!gt?'라이엇 태그(# 뒤)를 적어 주세요.':tBad?(o.t?'티어를 “다이아2”, “골드4”, “마스터 300”처럼 적어 주세요.':'현재 티어를 적어 주세요.'):!o.r1?'주 라인을 골라 주세요.':jrInPool(o)?'이미 참가자 명단에 있어요. 위에서 바로 내전 신청을 하면 돼요.':'';
   return {o,err,tBad};}
@@ -4180,7 +4182,8 @@ function jrClick(e){const b=e.target.closest&&e.target.closest('button,a[data-jr
   if(b.dataset.jrclose!==undefined){pane.hidden=true;pane.innerHTML='';pane._F=null;return;}
   if(b.dataset.jrx!==undefined){jrLocalSet(null);drawJr();return;}
   if(b.dataset.jv!==undefined){const w=b.closest('[data-jk]');if(!w||!pane._F)return;const k=w.dataset.jk,v=b.dataset.jv;
-    if(k==='r1'){pane._F.r1=v;pane._F.r2=r2Clean(pane._F.r2,v);}
+    if(k==='c'){pane._F.c=v;const d=pane.querySelector('[data-jcd]');if(d)d.textContent=(JRCH.find(x=>x[0]===v)||JRCH[0])[2];}
+    else if(k==='r1'){pane._F.r1=v;pane._F.r2=r2Clean(pane._F.r2,v);}
     else{let cur=String(pane._F.r2||'').split('|').filter(Boolean);if(!v)cur=[];else if(cur.includes(v))cur=cur.filter(x=>x!==v);else cur=v==='전라인'?['전라인']:cur.filter(x=>x!=='전라인').concat([v]);pane._F.r2=r2Clean(cur.join('|'),pane._F.r1);}
     pane.querySelectorAll('[data-jk]').forEach(g=>{const cur=String(pane._F[g.dataset.jk]||'').split('|').filter(Boolean);g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.jv?cur.includes(x.dataset.jv):!cur.length));});
     {const m=pane.querySelector('.hx-rpm');if(m&&/bad/.test(m.className)){m.className='hx-rpm';m.textContent='';}}jrHref(pane);return;}
