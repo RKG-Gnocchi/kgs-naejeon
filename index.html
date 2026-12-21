@@ -2875,7 +2875,7 @@ function nbWins(n){const k=String(n||'').trim();if(!k)return -1;
 function isNewbie(n){return nbWins(n)>=0;}
 const NBE=['🐣','🐤','🐥'];
 function nbBadge(n){const w=nbWins(n);return w<0?'':'<span class="nbie" title="견습 기사단원 · 내전 '+w+'판 · 3판 전까지 모스트 3 챔피언은 노밴" aria-label="견습 기사단원 내전 '+w+'판">'+NBE[w]+'</span>';}
-function ttRepBadge(n){const nb=nbBadge(n),k=ttRepOf(n);if(!k)return nb;const e=ttGet(n).find(x=>ttKey(x)===k);return nb+(e?'<span class="tt-rb g'+ttGr(e)+'">'+esc(ttName(e))+'</span>':'');}
+function ttRepBadge(n,noNb){const nb=noNb?'':nbBadge(n),k=ttRepOf(n);if(!k)return nb;const e=ttGet(n).find(x=>ttKey(x)===k);return nb+(e?'<span class="tt-rb g'+ttGr(e)+'">'+esc(ttName(e))+'</span>':'');}
 function ttBlock(n,inter){const E=ttGet(n).slice().sort(ttOrd),rep=ttRepOf(n),ek=new Set(E.map(ttKey));
   const locked=TTD.map((d,i)=>i).filter(i=>i===19?!E.some(e=>e[0]===19):!ek.has(String(i))).sort((a,b)=>ttHid(a)-ttHid(b)||(a===19?'장인':TTD[a][0]).localeCompare(b===19?'장인':TTD[b][0],'ko',{numeric:true}));
   const chip=e=>{const k=ttKey(e),on=k===rep,tag=inter?'button':'div';return '<'+tag+(inter?' type="button" data-ttsel="'+esc(k)+'"':'')+' class="tt-c g'+ttGr(e)+(inter&&TTSEL===k?' sel':'')+'" title="'+esc(e[0]===99?'운영진이 준 전용 칭호':TTD[e[0]][2])+'"><b>'+esc(ttName(e))+'</b>'+(e[1]?'<small>'+esc(e[1])+'</small>':'')+(on?'<em>대표</em>':'')+'</'+tag+'>';};
@@ -3548,7 +3548,7 @@ function drawSignup(){
     cur.map(s=>{const p=sgPool(s),nm=p?p.n:s.n,ir=inRoom.has(nid(nm)),pn=CAN?sgPanel(s):'';
       const tags=(ir?'<span class="tg ok">방에 있음</span>':'');
       return '<tr'+(pn?' class="edit"':'')+'><td><input type="checkbox" data-sg="'+esc(s.uid)+'"'+(sgSel.has(s.uid)?' checked':'')+' aria-label="'+esc(s.n)+' 선택"></td>'+
-        '<td><div class="who"><div>'+sgV(s,'n','<b>'+esc(s.n)+'</b>')+(p?ttRepBadge(String(p.n).trim()):'')+(tags?'<span class="tags">'+tags+'</span>':'')+'</div>'+sgV(s,'g','<span class="gid">'+esc(s.g||'라이엇 ID 없음')+'</span>')+'</div></td>'+
+        '<td><div class="who"><div>'+sgV(s,'n','<b>'+esc(s.n)+'</b>'+(p?nbBadge(String(p.n).trim()):''))+(p?ttRepBadge(String(p.n).trim(),1):'')+(tags?'<span class="tags">'+tags+'</span>':'')+'</div>'+sgV(s,'g','<span class="gid">'+esc(s.g||'라이엇 ID 없음')+'</span>')+'</div></td>'+
         '<td>'+esc(s.t||'-')+'</td><td>'+sgV(s,'h',esc(hName(s.h)))+'</td><td>'+sgV(s,'m',sgModeHtml(s))+'</td><td>'+sgV(s,'r',sgLineHtml(s))+'</td>'+
         '<td class="sgm">'+esc(s.memo||'')+'</td><td class="sgw">'+sgFmt(s.at)+'</td><td>'+sgV(s,'p',sgPoolHtml(s,p))+(!p&&CAN?'<button class="add" data-sgadd="'+esc(s.uid)+'">풀에 추가</button>':'')+'</td>'+
         '<td>'+(CAN?'<button class="del" data-sgdel="'+esc(s.uid)+'" title="신청 삭제">삭제</button>':'')+'</td></tr>'+pn;}).join('')+'</tbody></table>';
