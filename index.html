@@ -841,7 +841,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
   <label class="opt" id="rdmw">팀 짜기 <select id="rdm"><option value="">운영진이 짜기</option><option value="cap">팀장 팀뽑기</option></select></label>
   <label class="opt">경기 방식 <select id="gm"><option value="1">단판 (판당 ±0.1)</option><option value="3">3판 2선승 (판당 ±0.1)</option><option value="5">5판 3선승 (판당 ±0.1)</option></select></label>
   <label class="opt"><input type="checkbox" id="fl" checked>피어리스 <small>챔프폭 감점 ×1.5</small></label>
-  <label class="opt">게임 시작 <input type="time" id="gst" step="300" style="width:auto"> <small id="gsth"></small></label>
+  <label class="opt">게임 시작 <input type="date" id="gsd" style="width:auto" title="비우면 방을 만든 날(오늘)이에요. 며칠 뒤로 고르면 그날로 예약돼요"> <input type="time" id="gst" step="300" style="width:auto"> <small id="gsth"></small></label>
   <label class="opt" title="밴이 없으면 원챔·준원챔도 주력 챔피언을 늘 쓸 수 있어 챔프폭 감점을 하지 않습니다(오프포지션 감점은 그대로)"><input type="checkbox" id="nb">노밴 <small>챔프폭 감점 없음</small></label>
 </div>
 <div class="bar">
@@ -2082,7 +2082,7 @@ document.getElementById('ilist').addEventListener('click',e=>{const b=e.target.c
 const PH='__SN'+'AP__',PS='__SR'+'C__';
 const SKEL='<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const setSnap=S=>(S&&S.team)?{b:S.b||0,r:S.r||0,h:(S.hist||[]).map(x=>x.bw?1:0),c:(S.hist||[]).map(x=>x.c&&(x.c.b||[]).concat(x.c.r||[]).some(Boolean)?{b:x.c.b,r:x.c.r}:null)}:null;
-const snapRooms=()=>rooms.filter(r=>r.pick).map(r=>{const o={id:r.id,n:r.n||'',t:r.t,mode:r.mode||1,pick:r.pick};if(r.map==='aram'||r.map==='ext'||evKind(r.map))o.map=r.map;if(evKind(r.map)&&r.evd&&r.evd.pa===evPa(r))o.evd=r.evd;if(r.map==='evv'&&r.riv&&r.riv.a){const v=r.riv;o.riv={L:+v.L,a:v.a,b:v.b,w:(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((x,y)=>(x.t||0)-(y.t||0)).map(g=>(g.w||[]).includes(v.a)?v.a:(g.w||[]).includes(v.b)?v.b:'')};}if(r.map==='ev35'){if(r.p35)o.p35=r.p35;if(r.p35g&&r.p35g.v&&Object.keys(r.p35g.v).length)o.p35g={v:r.p35g.v};o.xr=(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)).map(g=>(g.w||[]).length===3?1:0);}if(r.map==='ext'){if(r.op)o.op=r.op;o.xr=exGames(r).map(g=>(g.w||[]).length?1:0);}if(r.nb)o.nb=1;if(!r.map&&r.dm==='cap')o.dm='cap';if(rmEnded(r))o.end=1;if(isSer(r.mode||1)){const ss=setSnap(r.set);if(ss)o.s=ss;}return o;}).sort((a,b)=>b.t-a.t);
+const snapRooms=()=>rooms.filter(r=>r.pick).map(r=>{const o={id:r.id,n:r.n||'',t:r.t,mode:r.mode||1,pick:r.pick};if(+r.gs)o.gs=+r.gs;if(r.map==='aram'||r.map==='ext'||evKind(r.map))o.map=r.map;if(evKind(r.map)&&r.evd&&r.evd.pa===evPa(r))o.evd=r.evd;if(r.map==='evv'&&r.riv&&r.riv.a){const v=r.riv;o.riv={L:+v.L,a:v.a,b:v.b,w:(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((x,y)=>(x.t||0)-(y.t||0)).map(g=>(g.w||[]).includes(v.a)?v.a:(g.w||[]).includes(v.b)?v.b:'')};}if(r.map==='ev35'){if(r.p35)o.p35=r.p35;if(r.p35g&&r.p35g.v&&Object.keys(r.p35g.v).length)o.p35g={v:r.p35g.v};o.xr=(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)).map(g=>(g.w||[]).length===3?1:0);}if(r.map==='ext'){if(r.op)o.op=r.op;o.xr=exGames(r).map(g=>(g.w||[]).length?1:0);}if(r.nb)o.nb=1;if(!r.map&&r.dm==='cap')o.dm='cap';if(rmEnded(r))o.end=1;if(isSer(r.mode||1)){const ss=setSnap(r.set);if(ss)o.s=ss;}return o;}).sort((a,b)=>b.t-a.t);
 const snapKey=(a,ic,su,sl,rv)=>JSON.stringify([(a||[]).map(r=>[r.t,r.pick||null,r.s||null].concat(r.nb?[1]:[])),ic||{},su||null,sl||[]].concat(rv?[rv]:[]));
 const snapRv=rs=>{const rv=rvSnap(rs),rb=rbSnap(),tm=tmSnap(rs),tb=tbSnap(),en=enSnap(rs),eb=ebSnap();return Object.keys(rv).length||rb||Object.keys(tm).length||tb||Object.keys(en).length||eb?{rv,rb,tm,tb,en,eb}:null;};
 /* 공개 화면에 보여 줄 현재 모집 신청자: 이름·라인·티어만 (라이엇 ID·메모는 빼고) */
@@ -2118,7 +2118,7 @@ async function autoPublish(force){
   const psd=new Set(PSUDONE),slk=slKey();
   try{const M=await claude.use('mcp');if(!M)throw {code:'not_granted'};
     /* 공개 화면에 넣을 데이터를 함께 보내 갱신 작업이 저장소를 다시 읽지 않게 한다 */
-    const kk=new Date(Date.now()+9*36e5),pp=n=>String(n).padStart(2,'0'),snap={at:(kk.getUTCMonth()+1)+'/'+kk.getUTCDate()+' '+pp(kk.getUTCHours())+':'+pp(kk.getUTCMinutes()),rooms:snapRooms().filter(r=>Date.now()-r.t<=7*864e5),icons:ICONS,su:snapSu(),sl:snapSl(),bp:bpSnap(),sg:sgSnap(),tt:ttSnap(),to:totoSnap(),ar:arSnap(),evg:arSnap(EVG),ex:exSnap(),rel:await relPack()};{const x=snapRv(snap.rooms);if(x){snap.rv=x.rv;if(x.rb)snap.rb=x.rb;if(x.tm&&Object.keys(x.tm).length)snap.tm=x.tm;if(x.tb)snap.tb=x.tb;if(x.en&&Object.keys(x.en).length)snap.en=x.en;if(x.eb)snap.eb=x.eb;}}const sj=JSON.stringify(snap);
+    const kk=new Date(Date.now()+9*36e5),pp=n=>String(n).padStart(2,'0'),snap={at:(kk.getUTCMonth()+1)+'/'+kk.getUTCDate()+' '+pp(kk.getUTCHours())+':'+pp(kk.getUTCMinutes()),rooms:snapRooms().filter(r=>Date.now()<=roomExp(r)),icons:ICONS,su:snapSu(),sl:snapSl(),bp:bpSnap(),sg:sgSnap(),tt:ttSnap(),to:totoSnap(),ar:arSnap(),evg:arSnap(EVG),ex:exSnap(),rel:await relPack()};{const x=snapRv(snap.rooms);if(x){snap.rv=x.rv;if(x.rb)snap.rb=x.rb;if(x.tm&&Object.keys(x.tm).length)snap.tm=x.tm;if(x.tb)snap.tb=x.tb;if(x.en&&Object.keys(x.en).length)snap.en=x.en;if(x.eb)snap.eb=x.eb;}}const sj=JSON.stringify(snap);
     await M.callTool('Claude Code Remote','fire_trigger',{trigger_id:PUBTRIG,text:'SNAP_JSON:'+sj});
     try{sessionStorage.setItem('lol-pubt',String(Date.now()));}catch(e){}
     PUBKEY=key;PUBSLK=slk;DB.doc('sgmeta/pub').set({key,slk,at:Date.now()}).catch(()=>{});psuClean(psd);if(bt){bt.classList.remove('go');bt.textContent='공개 화면 지금 갱신';}
@@ -2394,11 +2394,11 @@ function snapMode(){
   [...mn.children].forEach(e=>{if(e.id!=='snapnote')e.hidden=true;});
   const n=document.getElementById('snapnote');if(!n)return;n.hidden=false;n.className='';
   try{const st=document.createElement('style');st.textContent=EVCSS;document.head.appendChild(st);}catch(_){}
-  const rs=(SNAP&&SNAP.rooms||[]).filter(r=>Date.now()-r.t<=7*864e5),at=esc((SNAP&&SNAP.at)||'')+' 기준';
+  const rs=(SNAP&&SNAP.rooms||[]).filter(r=>Date.now()<=roomExp(r)),at=esc((SNAP&&SNAP.at)||'')+' 기준';
   const head=(title,chips)=>'<header class="hx-top"><div class="hx-tt"><h1>'+title+'</h1></div><div class="hx-meta">'+chips+'<span class="hx-at">'+at+'</span></div></header>';
   const rl=rs.filter(r=>!r.end);
   const roomH=r=>{const S=r.s,done=setDone(S,r.mode);
-      const mode='<span class="hx-mode">'+(isSer(r.mode)?serName(r.mode):'단판')+(r.nb?' · 노밴':'')+'</span>';
+      const mode=(+r.gs&&toYMD(+r.gs)!==toYMD(Date.now())&&+r.gs>Date.now()?'<span class="hx-mode" style="background:#1f6feb;color:#fff;border-color:#1f6feb">📅 '+gsFmt(+r.gs)+' 예약</span>':+r.gs&&+r.gs>Date.now()?'<span class="hx-mode">'+gsFmt(+r.gs)+' 시작</span>':'')+'<span class="hx-mode">'+(isSer(r.mode)?serName(r.mode):'단판')+(r.nb?' · 노밴':'')+'</span>';
       const state=isSer(r.mode)?'<span class="hx-state">'+(!S?'1판 시작 전':done?(S.b>S.r?'블루':'레드')+' 승 · '+S.b+' : '+S.r:'블루 '+S.b+' : '+S.r+' 레드 · 진행 중')+'</span>':'';
       const gl=S&&S.h&&S.h.length?'<div class="hx-games">'+S.h.map((w,i)=>'<span class="'+(w?'b':'r')+'">'+(i+1)+'판 '+(w?'블루':'레드')+' 승</span>').join('')+'</div>':'';
       const cs=S&&S.c?S.c.map((c,i)=>c?'<div class="hx-cl"><b>'+(i+1)+'판</b><span class="b">'+(c.b||[]).filter(Boolean).map(esc).join(' · ')+'</span><span class="r">'+(c.r||[]).filter(Boolean).map(esc).join(' · ')+'</span></div>':'').join(''):'';
@@ -3006,6 +3006,11 @@ const gsName=r=>{const m=String((r&&r.n)||'').match(/(오전|오후)\s*(\d{1,2})
 const gsOf=r=>r?(+r.gs||gsName(r)):0;
 const toDL=(gs,pa)=>gs?gs-TOTO.lead:pa+TOTO.win;
 const toHHMM=t=>{const k=new Date(t+9*36e5),p=n=>String(n).padStart(2,'0');return p(k.getUTCHours())+':'+p(k.getUTCMinutes());};
+const toYMD=t=>new Date(t+9*36e5).toISOString().slice(0,10);
+/* 예약 표시: 오늘이면 '오늘 21:00', 아니면 '12/25(목) 21:00' */
+const gsFmt=t=>{if(!t)return '';const k=new Date(t+9*36e5);return (toYMD(t)===toYMD(Date.now())?'오늘':(k.getUTCMonth()+1)+'/'+k.getUTCDate()+'('+'일월화수목금토'[k.getUTCDay()]+')')+' '+toHHMM(t);};
+/* 방 보관 기한: 만든 날과 예약한 게임 날 중 늦은 쪽 + 7일 */
+const roomExp=r=>Math.max(+r.t||0,+r.gs||0)+7*864e5;
 const toTeams=pk=>({A:(pk&&pk.L||[]).map(x=>String(x[0]||'').trim()).filter(Boolean),B:(pk&&pk.L||[]).map(x=>String(x[4]||'').trim()).filter(Boolean)});
 
 /* 주인 화면: 시트의 #B1 코드를 meta/toto 에 저장 (본인 확인은 대표 칭호와 같은 라이엇 태그 방식) */
@@ -3092,7 +3097,7 @@ const totoBal=n=>{const C=totoCalc();return n in C.bal?C.bal[n]:C.g;};
 
 /* 공개 화면용 요약: 방별 걸린 포인트·마감 시각·결과 + 순위 */
 function totoSnap(){if(!TOTOREADY)return null;const C=totoCalc(),r={};
-  snapRooms().filter(x=>Date.now()-x.t<=7*864e5&&x.pick&&x.map!=='aram'&&x.map!=='ext'&&!evKind(x.map)).forEach(x=>{const rm=(rooms||[]).find(y=>y.id===x.id);const pa=rm?(+rm.pickAt||+rm.t||0):x.t,R=C.K[x.id+'@'+pa],gs=gsOf(rm),o={dl:toDL(gs,pa)};if(gs)o.gs=gs;
+  snapRooms().filter(x=>Date.now()<=roomExp(x)&&x.pick&&x.map!=='aram'&&x.map!=='ext'&&!evKind(x.map)).forEach(x=>{const rm=(rooms||[]).find(y=>y.id===x.id);const pa=rm?(+rm.pickAt||+rm.t||0):x.t,R=C.K[x.id+'@'+pa],gs=gsOf(rm),o={dl:toDL(gs,pa)};if(gs)o.gs=gs;
     if(R){R.L.forEach(y=>{o[y.s]=(o[y.s]||0)+y.p;o['n'+y.s]=(o['n'+y.s]||0)+1;});if(R.res&&R.out==='done')o.w=R.res.w;if(R.L.length&&(R.out==='back'||R.out==='void'))o.v=1;}
     /* 걸린 포인트·배당은 마감 전에도 공개 */
     r[x.id]=o;});
@@ -3206,9 +3211,11 @@ function totoSec(rs){const T=SNAP&&SNAP.to;if(!T)return '';const L=(rs||[]).filt
 /* 관리자: 방 설정의 "게임 시작" 시각 */
 function gsSync(){const i=document.getElementById('gst'),h=document.getElementById('gsth');if(!i)return;const g=RM?gsOf(RM):0;
   if(document.activeElement!==i)i.value=g?toHHMM(g):'';i.disabled=!RM;
-  if(h)h.textContent=g?'토토 마감 '+toHHMM(g-TOTO.lead)+(RM&&!RM.gs?' (방 이름 기준)':''):'비우면 토토는 팀 확정 후 20분 마감';}
-document.addEventListener('change',e=>{if(!e.target||e.target.id!=='gst'||SNAPMODE||!RM||!DB||!CAN)return;const v=String(e.target.value||'');let gs=0;
-  const m=v.match(/^(\d{1,2}):(\d{2})/);if(m)gs=gsAt(+RM.t||Date.now(),+m[1],+m[2]);RM.gs=gs;
+  {const d=document.getElementById('gsd');if(d){if(document.activeElement!==d)d.value=RM&&RM.gs&&toYMD(RM.gs)!==toYMD(+RM.t||Date.now())?toYMD(RM.gs):'';d.min=toYMD(Date.now());d.disabled=!RM;}}
+  if(h)h.textContent=g?(RM&&RM.gs&&toYMD(RM.gs)!==toYMD(Date.now())?'예약 '+gsFmt(g)+' · ':'')+'토토 마감 '+toHHMM(g-TOTO.lead)+(RM&&!RM.gs?' (방 이름 기준)':''):'비우면 토토는 팀 확정 후 20분 마감';}
+document.addEventListener('change',e=>{if(!e.target||(e.target.id!=='gst'&&e.target.id!=='gsd')||SNAPMODE||!RM||!DB||!CAN)return;const ti=document.getElementById('gst'),di=document.getElementById('gsd');
+  let v=String(ti.value||''),dv=String((di&&di.value)||'');if(dv&&!v){v='21:00';ti.value=v;}let gs=0;
+  const m=v.match(/^(\d{1,2}):(\d{2})/);if(m){gs=dv?Date.parse(dv+'T'+String(+m[1]).padStart(2,'0')+':'+m[2]+':00+09:00'):gsAt(+RM.t||Date.now(),+m[1],+m[2]);if(!isFinite(gs))gs=0;}RM.gs=gs;
   DB.doc('rooms/'+RM.id).update({gs}).catch(()=>{});TOTOC=null;gsSync();try{totoDraw();}catch(_){}schedulePub(1500);});
 
 /* 상세 화면 이름 아래 라이엇 ID: 고칠 수 있는 사람(운영진)은 칸에서 바로 고치고 Enter·저장 */
@@ -4278,11 +4285,11 @@ const fmtD=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return (d.getM
 let RNE=null;
 function drawRooms(){try{evTabDraw();}catch(_){}
   const el=document.getElementById('rooms');if(!el)return;
-  el.innerHTML=rooms.length?rooms.map(r=>{const left=Math.max(0,Math.ceil((r.t+TTL-Date.now())/864e5)),S=r.set;
+  el.innerHTML=rooms.length?rooms.map(r=>{const left=Math.max(0,Math.ceil((roomExp(r)-Date.now())/864e5)),S=r.set;
     const st=isSer(r.mode)?(S&&S.team?' · '+serName(r.mode)+' '+S.b+':'+S.r+(setDone(S,r.mode)?' (종료)':' (진행 중)'):' · '+serName(r.mode)):' · 단판';const en=rmEnded(r)?' · 경기 끝남(공개 화면에서 내림)':'';
     const nm=(r.rows||[]).filter(x=>x.n).length;
     if(CAN&&RNE===r.id)return `<div class="rm on rme"><input class="rmi" data-rni="${esc(r.id)}" maxlength="40" value="${esc(r.n||'')}" placeholder="내전 이름" aria-label="내전 이름"><button class="sm go" data-rns="${esc(r.id)}">저장</button><button class="sm" data-rnx>취소</button></div>`;
-    return `<div class="rm${RM&&RM.id===r.id?' on':''}" data-r="${esc(r.id)}"><span class="rt">${esc(r.n||'내전')}${r.map==='aram'?' <span class="pill">칼바람</span>':r.map==='ext'?' <span class="pill">외전</span>':evKind(r.map)?' <span class="pill">이벤트 · '+evName(r.map)+'</span>':''}<small>${st}${en} · ${!r.map&&r.dm==='cap'?'팀장 팀뽑기 · ':''}참가자 ${nm}/${r.map==='ext'?5:r.map==='ev35'?8:10} · ${left}일 뒤 삭제</small></span>${CAN?`<button class="sm" data-rn="${esc(r.id)}" title="내전 이름 바꾸기">이름 바꾸기</button><button class="sm" data-rd="${esc(r.id)}">삭제</button>`:''}</div>`;}).join(''):'<div class="sc" style="padding:10px">열려 있는 방이 없습니다. “새 내전 열기”를 눌러 시작하세요.</div>';}
+    return `<div class="rm${RM&&RM.id===r.id?' on':''}" data-r="${esc(r.id)}"><span class="rt">${esc(r.n||'내전')}${r.map==='aram'?' <span class="pill">칼바람</span>':r.map==='ext'?' <span class="pill">외전</span>':evKind(r.map)?' <span class="pill">이벤트 · '+evName(r.map)+'</span>':''}<small>${st}${en} · ${!r.map&&r.dm==='cap'?'팀장 팀뽑기 · ':''}참가자 ${nm}/${r.map==='ext'?5:r.map==='ev35'?8:10}${+r.gs&&toYMD(+r.gs)!==toYMD(Date.now())&&+r.gs>Date.now()?' · <b style="color:#1f6feb">📅 '+gsFmt(+r.gs)+' 예약</b>':''} · ${left}일 뒤 삭제</small></span>${CAN?`<button class="sm" data-rn="${esc(r.id)}" title="내전 이름 바꾸기">이름 바꾸기</button><button class="sm" data-rd="${esc(r.id)}">삭제</button>`:''}</div>`;}).join(''):'<div class="sc" style="padding:10px">열려 있는 방이 없습니다. “새 내전 열기”를 눌러 시작하세요.</div>';}
 /* 칼바람 방: '점수대로 짜기' + '랜덤으로 짜기' */
 function aramUI(){const ar=!!(RM&&RM.map==='aram'),ex=isEx(),g=document.getElementById('go'),r=document.getElementById('gor'),mt=document.getElementById('mt');const e35=is35();if(g)g.textContent=ar?'점수대로 짜기':ex?'외전 라인업 짜기':e35?'3대5 팀 짜기':'팀 밸런스 계산';if(r)r.hidden=!ar;if(mt)mt.hidden=ex||e35;{const cap=!!(RM&&!RM.map&&RM.dm==='cap'),dg=document.getElementById('drgo'),dw=document.getElementById('rdmw');if(dw)dw.hidden=!!(RM&&RM.map);if(dg)dg.hidden=!cap||!(DB&&CAN);if(!ar&&!ex&&!e35){if(g)g.hidden=cap;if(mt)mt.hidden=cap;}else if(g)g.hidden=false;if(cap){const m=document.getElementById('manual');if(m)m.hidden=true;}}if(ex||e35){const m=document.getElementById('manual');if(m)m.hidden=true;}const rf=document.getElementById('roflb');if(rf)rf.hidden=!(DB&&CAN)||ex||e35;}
 /* ---------- 외전: 우리 5명 vs 외부 5명. 후보(최대 10명)에서 5명을 골라 라인 배치 → 승/패만 기록(map:'ext' · 내전 점수·칭호·토토와 따로) ---------- */
@@ -4628,8 +4635,8 @@ document.getElementById('rooms').addEventListener('click',e=>{
   document.getElementById('roomsec').hidden=false;document.getElementById('rnew').hidden=!CAN;document.getElementById('roflb').hidden=!CAN||isEx()||is35();updateView();
   DB.collection('rooms').onSnapshot(sn=>{
     const all=sn.docs.map(d=>Object.assign({id:d.id},cl(d.data()))).sort((a,b)=>b.t-a.t),now=Date.now();
-    if(CAN)all.filter(r=>now-r.t>TTL).forEach(r=>{try{roomArc(r);}catch(_){}DB.doc('rooms/'+r.id).delete().catch(()=>{});});
-    rooms=all.filter(r=>now-r.t<=TTL);ROOMSREADY=true;
+    if(CAN)all.filter(r=>now>roomExp(r)).forEach(r=>{try{roomArc(r);}catch(_){}DB.doc('rooms/'+r.id).delete().catch(()=>{});});
+    rooms=all.filter(r=>now<=roomExp(r));ROOMSREADY=true;
     if(RID==null){try{RID=localStorage.getItem(RKEY);}catch(e){}}
     const cur=rooms.find(r=>r.id===RID);
     if(RM&&cur&&RM.id===cur.id)applyRemote(cur);
