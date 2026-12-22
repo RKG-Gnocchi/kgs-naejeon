@@ -837,7 +837,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <h2 id="rh">이번 내전 참가자 (10명)</h2>
 <div class="box scroll"><table class="in" id="tb"></table></div>
 <div class="opts">
-  <label class="opt">게임 <select id="rmap"><option value="">협곡</option><option value="aram">칼바람</option><option value="ext">외전</option><option value="evr">이벤트: 랜덤 챔프</option><option value="evf">이벤트: 진영 대결</option><option value="ev35">이벤트: 3대5</option></select></label>
+  <label class="opt">게임 <select id="rmap"><option value="">협곡</option><option value="aram">칼바람</option><option value="ext">외전</option><option value="evr">이벤트: 랜덤 챔프</option><option value="evf">이벤트: 진영 대결</option><option value="ev35">이벤트: 3대5</option><option value="evv">이벤트: 라이벌 대전</option></select></label>
   <label class="opt" id="rdmw">팀 짜기 <select id="rdm"><option value="">운영진이 짜기</option><option value="cap">팀장 팀뽑기</option></select></label>
   <label class="opt">경기 방식 <select id="gm"><option value="1">단판 (판당 ±0.1)</option><option value="3">3판 2선승 (판당 ±0.1)</option><option value="5">5판 3선승 (판당 ±0.1)</option></select></label>
   <label class="opt"><input type="checkbox" id="fl" checked>피어리스 <small>챔프폭 감점 ×1.5</small></label>
@@ -905,7 +905,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <div id="evtab">
 <h2>이벤트 내전</h2>
 <p class="sub">조건을 단 협곡 내전(랜덤 챔프·진영 대결·3대5)이에요. 여기서 새로 열면 ‘오늘의 내전 → 내전 방’에서 팀을 짜고 기록해요.</p>
-<div class="bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px"><select id="evkind"><option value="evr">랜덤 챔프</option><option value="evf">진영 대결</option><option value="ev35">3대5</option></select><button class="go" id="evnew" type="button">새 이벤트 내전 열기</button></div>
+<div class="bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px"><select id="evkind"><option value="evr">랜덤 챔프</option><option value="evf">진영 대결</option><option value="ev35">3대5</option><option value="evv">라이벌 대전</option></select><button class="go" id="evnew" type="button">새 이벤트 내전 열기</button></div>
 <div class="box" id="evrooms" style="padding:4px"></div>
 <h2 style="margin-top:22px">종류별 규칙</h2>
 <div class="rbox" id="evrules"></div>
@@ -1203,15 +1203,18 @@ const HC=[[3.3,''],[6.7,'뒤처진 팀이 진영 선택'],[11.2,'진영 선택 +
 const hcText=d=>{d=Math.abs(+d||0);return (HC.find(h=>d<h[0])||HC[HC.length-1])[1];};
 function perms(a){if(a.length<=1)return[a.slice()];const o=[];a.forEach((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).forEach(p=>o.push([x].concat(p))));return o;}
 function choose(a,k){if(k===0)return[[]];if(a.length<k)return[];const[h,...t]=a;return choose(t,k-1).map(c=>[h,...c]).concat(choose(t,k));}
+/* 라이벌 대전: {ia,ib,L} — 두 사람은 L 라인에, 서로 다른 팀으로 */
+let RIVC=null;
 function balance(P){
-  const PM=perms([0,1,2,3,4]),cache={};
+  const PM=perms([0,1,2,3,4]),cache={},RV=RIVC;
   function opts(team){const key=team.join();if(cache[key])return cache[key];
-    const all=PM.map(pm=>{let sum=0,up=0,bo=0,off=0,bad=false;for(let i=0;i<5;i++){const p=P[team[i]],l=pm[i],s=p.S[l];sum+=s;if(l<=2)up+=s;else bo+=s;if(p.off[l])off++;if(!p.al[l])bad=true;}return{pm,sum,up,bo,off,bad};}).filter(o=>!o.bad);
+    const all=PM.map(pm=>{let sum=0,up=0,bo=0,off=0,bad=false;for(let i=0;i<5;i++){const p=P[team[i]],l=pm[i],s=p.S[l];sum+=s;if(l<=2)up+=s;else bo+=s;if(p.off[l])off++;if(!p.al[l])bad=true;if(RV&&(team[i]===RV.ia||team[i]===RV.ib)&&l!==RV.L)bad=true;}return{pm,sum,up,bo,off,bad};}).filter(o=>!o.bad);
     const mn=Math.min(...all.map(o=>o.off)),cap=Math.max(ST.offMax,mn);
     return cache[key]={o:all.filter(o=>o.off<=cap),one:team.reduce((c,i)=>c+(P[i].one?1:0),0)};}
   const rest=[1,2,3,4,5,6,7,8,9],picks=[];
   choose(rest,4).forEach(cb=>{
     const a=[0].concat(cb),b=[];for(let i=0;i<10;i++)if(!a.includes(i))b.push(i);
+    if(RV&&a.includes(RV.ia)===a.includes(RV.ib))return;
     const A=opts(a),B=opts(b);let best=null;
     for(const x of A.o)for(const y of B.o){const e=pairEval(P,a,b,x,y);
       if(!best||e.f<best.f-1e-9||(Math.abs(e.f-best.f)<=1e-9&&(e.sc<best.sc-1e-9||(Math.abs(e.sc-best.sc)<=1e-9&&e.ot<best.ot))))best=Object.assign(e,{x,y});}
@@ -1287,7 +1290,10 @@ function buildP(){
 document.getElementById('go').onclick=()=>{if(isEx()){exBuild();return;}if(is35()){v35Build();return;}
   const out=document.getElementById('out'),{P,errs}=buildP();
   if(errs.length){out.innerHTML=errs.map(e=>`<div class="err">${esc(e)}</div>`).join('');return;}
-  const picks=balance(P);last={P,picks,mode:RM?(RM.mode||1):+document.getElementById('gm').value,set:{team:null,b:0,r:0,hist:[]},rm:''};sel={k:null,a:null,b:null};
+  RIVC=null;if(RM&&RM.map==='evv'){const v=RM.riv||{},ia=P.findIndex(p=>p.name===v.a),ib=P.findIndex(p=>p.name===v.b);
+    if(!(v.L>=0&&v.a&&v.b)||ia<0||ib<0||ia===ib){out.innerHTML='<div class="err">라이벌 대전: 위 이벤트 칸에서 라인과 맞붙을 두 사람(이 방 참가자)을 먼저 골라 주세요.</div>';return;}
+    P[ia].al[v.L]=true;P[ib].al[v.L]=true;RIVC={ia,ib,L:+v.L};}
+  let picks;try{picks=balance(P);}finally{RIVC=null;}last={P,picks,mode:RM?(RM.mode||1):+document.getElementById('gm').value,set:{team:null,b:0,r:0,hist:[]},rm:''};sel={k:null,a:null,b:null};
   if(!picks.length){out.innerHTML='<div class="err">포지션 고정 조건을 모두 만족하는 팀 구성이 없습니다. 고정을 풀거나 포지션을 늘려 보세요.</div>';return;}
   manOpen=false;drawManual();cardF=mkCard();showCands();candSave();
 };
@@ -1521,7 +1527,7 @@ function arDraw(){const sec=document.getElementById('arsec');if(!sec)return;if(S
   document.getElementById('arlist').innerHTML=G.length?'<table class="hs"><thead><tr><th>시각</th><th>이긴 팀</th><th>진 팀</th><th></th></tr></thead><tbody>'+G.map(g=>'<tr><td>'+fd(+g.t||0)+'</td><td>'+(g.w||[]).map(esc).join(', ')+'</td><td>'+(g.l||[]).map(esc).join(', ')+'</td><td>'+(OWNER?'<button class="sm" data-ardel="'+esc(g.id)+'">삭제</button>':'')+'</td></tr>').join('')+'</tbody></table>':'';}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ardel]');if(!b||!OWNER||!DB)return;if(!confirm('이 칼바람 기록을 지울까요?'))return;b.disabled=true;DB.doc('games/'+b.dataset.ardel).delete().catch(()=>{b.disabled=false;alert('지우지 못했어요.');});});
 /* 칼바람 방에서 기록한 경기는 map:'aram' (내전 점수·칭호·라인 통계·토토에서 빠지고 칼바람 전적으로만) */
-const mapTag=id=>{const r=(rooms||[]).find(x=>x.id===id);return r&&(r.map==='aram'||r.map==='ext')?{map:r.map}:r&&evKind(r.map)?{map:'evt',ev:evKind(r.map)}:{};};
+const mapTag=id=>{const r=(rooms||[]).find(x=>x.id===id);return r&&(r.map==='aram'||r.map==='ext')?{map:r.map}:r&&evKind(r.map)?{map:'evt',ev:evKind(r.map),...(r.map==='evv'&&r.riv&&r.riv.a?{riv:{L:+r.riv.L,a:r.riv.a,b:r.riv.b}}:{})}:{};};
 function procRsub(){
   if(!(DB&&CAN)||SNAPMODE||!Object.values(rReady).every(Boolean))return;raInit();
   const GA=games.concat(ARAMG,EXTG,EVG),doneR=new Set(GA.map(g=>g.rid).filter(Boolean)),doneF=new Set(GA.map(g=>g.rf).filter(Boolean));rPend=[];
@@ -2076,7 +2082,7 @@ document.getElementById('ilist').addEventListener('click',e=>{const b=e.target.c
 const PH='__SN'+'AP__',PS='__SR'+'C__';
 const SKEL='<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
 const setSnap=S=>(S&&S.team)?{b:S.b||0,r:S.r||0,h:(S.hist||[]).map(x=>x.bw?1:0),c:(S.hist||[]).map(x=>x.c&&(x.c.b||[]).concat(x.c.r||[]).some(Boolean)?{b:x.c.b,r:x.c.r}:null)}:null;
-const snapRooms=()=>rooms.filter(r=>r.pick).map(r=>{const o={id:r.id,n:r.n||'',t:r.t,mode:r.mode||1,pick:r.pick};if(r.map==='aram'||r.map==='ext'||evKind(r.map))o.map=r.map;if(evKind(r.map)&&r.evd&&r.evd.pa===evPa(r))o.evd=r.evd;if(r.map==='ev35'){if(r.p35)o.p35=r.p35;if(r.p35g&&r.p35g.v&&Object.keys(r.p35g.v).length)o.p35g={v:r.p35g.v};o.xr=(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)).map(g=>(g.w||[]).length===3?1:0);}if(r.map==='ext'){if(r.op)o.op=r.op;o.xr=exGames(r).map(g=>(g.w||[]).length?1:0);}if(r.nb)o.nb=1;if(!r.map&&r.dm==='cap')o.dm='cap';if(rmEnded(r))o.end=1;if(isSer(r.mode||1)){const ss=setSnap(r.set);if(ss)o.s=ss;}return o;}).sort((a,b)=>b.t-a.t);
+const snapRooms=()=>rooms.filter(r=>r.pick).map(r=>{const o={id:r.id,n:r.n||'',t:r.t,mode:r.mode||1,pick:r.pick};if(r.map==='aram'||r.map==='ext'||evKind(r.map))o.map=r.map;if(evKind(r.map)&&r.evd&&r.evd.pa===evPa(r))o.evd=r.evd;if(r.map==='evv'&&r.riv&&r.riv.a){const v=r.riv;o.riv={L:+v.L,a:v.a,b:v.b,w:(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((x,y)=>(x.t||0)-(y.t||0)).map(g=>(g.w||[]).includes(v.a)?v.a:(g.w||[]).includes(v.b)?v.b:'')};}if(r.map==='ev35'){if(r.p35)o.p35=r.p35;if(r.p35g&&r.p35g.v&&Object.keys(r.p35g.v).length)o.p35g={v:r.p35g.v};o.xr=(EVG||[]).filter(g=>g.room===r.id&&(+g.t||0)>=(+r.pickAt||0)).sort((a,b)=>(a.t||0)-(b.t||0)).map(g=>(g.w||[]).length===3?1:0);}if(r.map==='ext'){if(r.op)o.op=r.op;o.xr=exGames(r).map(g=>(g.w||[]).length?1:0);}if(r.nb)o.nb=1;if(!r.map&&r.dm==='cap')o.dm='cap';if(rmEnded(r))o.end=1;if(isSer(r.mode||1)){const ss=setSnap(r.set);if(ss)o.s=ss;}return o;}).sort((a,b)=>b.t-a.t);
 const snapKey=(a,ic,su,sl,rv)=>JSON.stringify([(a||[]).map(r=>[r.t,r.pick||null,r.s||null].concat(r.nb?[1]:[])),ic||{},su||null,sl||[]].concat(rv?[rv]:[]));
 const snapRv=rs=>{const rv=rvSnap(rs),rb=rbSnap(),tm=tmSnap(rs),tb=tbSnap(),en=enSnap(rs),eb=ebSnap();return Object.keys(rv).length||rb||Object.keys(tm).length||tb||Object.keys(en).length||eb?{rv,rb,tm,tb,en,eb}:null;};
 /* 공개 화면에 보여 줄 현재 모집 신청자: 이름·라인·티어만 (라이엇 ID·메모는 빼고) */
@@ -4260,14 +4266,14 @@ const TTL=7*864e5,RKEY='lol-room';
 let RESTORED=false,apT=null;
 let rooms=[],RM=null,RID=null,rsT=null,lastEdit=0;
 function roomSync(){
-  if(!(RM&&DB&&CAN))return;lastEdit=Date.now();clearTimeout(rsT);
+  if(!(RM&&DB&&CAN))return;lastEdit=Date.now();if(RM.map==='evv')try{evBox();}catch(_){}clearTimeout(rsT);
   rsT=setTimeout(()=>{rsT=null;if(!RM)return;
     const patch={rows:rows.map(r=>({n:r.n||'',f:!!r.f,l:String(r.l||'').trim()})),fear:document.getElementById('fl').checked,nb:NOBAN(),mode:(RM.set&&RM.set.team)?RM.mode:+document.getElementById('gm').value,dm:document.getElementById('rdm').value==='cap'?'cap':''};
     RM.dm=patch.dm;RM.rows=patch.rows;RM.fear=patch.fear;RM.nb=patch.nb;RM.mode=patch.mode;DB.doc('rooms/'+RM.id).update(patch).catch(()=>{});},600);}
 document.getElementById('rdm').addEventListener('change',()=>{if(RM)RM.dm=document.getElementById('rdm').value==='cap'?'cap':'';aramUI();roomSync();});
 document.getElementById('gm').addEventListener('change',()=>{syncFear();drawHist();if(RM){const S=curSet();if(!S||!S.team){RM.mode=+document.getElementById('gm').value;}}roomSync();});
 document.getElementById('fl').addEventListener('change',roomSync);
-document.getElementById('rmap').addEventListener('change',e=>{if(!(RM&&DB&&CAN))return;const v=['aram','ext','evr','evf','ev35'].includes(e.target.value)?e.target.value:'';RM.map=v;draw();aramUI();updateView();last=null;EXL=null;V35=null;if(v==='ev35'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});v35Draw();evBox();drawRooms();return;}if(v==='evr'||v==='evf'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});document.getElementById('out').innerHTML='';evBox();drawRooms();return;}try{evBox();}catch(_){}if(v==='ext'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});draw();updateView();exDrawCard();drawRooms();return;}document.getElementById('out').innerHTML=v?'<div class="mapnote ar"><b>칼바람 방으로 바꿨어요</b><ul><li>팀은 <em>점수대로 짜기</em>(티어·내전 점수 균형) 또는 <em>랜덤으로 짜기</em>로 짜요</li><li>라인 없이 5:5, 결과는 <em>칼바람 전적</em>으로 따로 쌓여요</li><li>내전 점수·칭호·토토에는 들어가지 않아요</li></ul></div>':'<div class="mapnote"><b>협곡 방으로 바꿨어요</b><ul><li><em>팀 밸런스 계산</em>을 눌러 라인별로 팀을 짜 주세요</li></ul></div>';DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});drawRooms();});
+document.getElementById('rmap').addEventListener('change',e=>{if(!(RM&&DB&&CAN))return;const v=['aram','ext','evr','evf','ev35','evv'].includes(e.target.value)?e.target.value:'';RM.map=v;draw();aramUI();updateView();last=null;EXL=null;V35=null;if(v==='ev35'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});v35Draw();evBox();drawRooms();return;}if(v==='evr'||v==='evf'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});document.getElementById('out').innerHTML='';evBox();drawRooms();return;}try{evBox();}catch(_){}if(v==='ext'){DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});draw();updateView();exDrawCard();drawRooms();return;}document.getElementById('out').innerHTML=v?'<div class="mapnote ar"><b>칼바람 방으로 바꿨어요</b><ul><li>팀은 <em>점수대로 짜기</em>(티어·내전 점수 균형) 또는 <em>랜덤으로 짜기</em>로 짜요</li><li>라인 없이 5:5, 결과는 <em>칼바람 전적</em>으로 따로 쌓여요</li><li>내전 점수·칭호·토토에는 들어가지 않아요</li></ul></div>':'<div class="mapnote"><b>협곡 방으로 바꿨어요</b><ul><li><em>팀 밸런스 계산</em>을 눌러 라인별로 팀을 짜 주세요</li></ul></div>';DB.doc('rooms/'+RM.id).update({map:v}).catch(()=>{});drawRooms();});
 const fmtD=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes());};
 let RNE=null;
 function drawRooms(){try{evTabDraw();}catch(_){}
@@ -4343,8 +4349,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    결과는 map:'evt'로 따로(내전 점수·칭호·토토 제외) ---------- */
 const EVLN=[["가렌", "갱플랭크", "그라가스", "그웬", "나르", "나서스", "다리우스", "레넥톤", "럼블", "리븐", "말파이트", "모데카이저", "문도 박사", "볼리베어", "사이온", "세트", "쉔", "신지드", "아트록스", "암베사", "오른", "올라프", "요릭", "우르곳", "일라오이", "잭스", "제이스", "초가스", "카밀", "케넨", "케일", "퀸", "크산테", "클레드", "트런들", "트린다미어", "티모", "피오라", "이렐리아", "야스오", "요네", "블라디미르", "판테온", "오로라", "뽀삐", "렝가", "아칼리", "사일러스", "자헨"], ["그레이브즈", "녹턴", "누누와 윌럼프", "니달리", "다이애나", "람머스", "렉사이", "렝가", "릴리아", "리 신", "마스터 이", "벨베스", "볼리베어", "브라이어", "비에고", "샤코", "세주아니", "쉬바나", "스카너", "신 짜오", "아무무", "아이번", "엘리스", "오공", "워윅", "이블린", "자르반 4세", "자크", "카직스", "카서스", "케인", "킨드레드", "탈리야", "트런들", "피들스틱", "헤카림", "그라가스", "우디르", "뽀삐", "키아나", "나피리", "바이"], ["갈리오", "나피리", "라이즈", "르블랑", "럭스", "리산드라", "말자하", "멜", "베이가", "벡스", "빅토르", "사일러스", "신드라", "아리", "아우렐리온 솔", "아지르", "아칼리", "애니", "애니비아", "야스오", "요네", "에코", "오로라", "오리아나", "제드", "제라스", "조이", "카사딘", "카시오페아", "카타리나", "키아나", "탈론", "트위스티드 페이트", "피즈", "흐웨이", "블라디미르", "탈리야", "아크샨", "하이머딩거", "니코", "질리언", "스웨인", "로크"], ["드레이븐", "루시안", "미스 포츈", "바루스", "베인", "사미라", "스몰더", "시비르", "아펠리오스", "애쉬", "이즈리얼", "자야", "제리", "징크스", "진", "카이사", "칼리스타", "케이틀린", "코그모", "트리스타나", "트위치", "닐라", "유나라", "세나", "코르키", "직스"], ["나미", "노틸러스", "라칸", "럭스", "레나타 글라스크", "레오나", "렐", "룰루", "모르가나", "밀리오", "바드", "벨코즈", "브라움", "브랜드", "블리츠크랭크", "세나", "세라핀", "소나", "소라카", "쓰레쉬", "알리스타", "유미", "자이라", "잔나", "제라스", "질리언", "카르마", "타릭", "탐 켄치", "파이크", "마오카이", "뽀삐", "니코", "하이머딩거", "스웨인"]];   /* 탑·정글·미드·원딜·서폿 주 챔피언(게임 추천 챔피언 기준) */
 const EVFAC={"데마시아": ["가렌", "갈리오", "럭스", "루시안", "모르가나", "뽀삐", "소나", "쉬바나", "사일러스", "신 짜오", "자르반 4세", "케일", "퀸", "피오라", "베인"], "녹서스": ["다리우스", "드레이븐", "카타리나", "탈론", "스웨인", "르블랑", "사이온", "리븐", "카시오페아", "블라디미르", "클레드", "사미라", "브라이어", "멜", "암베사", "렐", "모데카이저"], "아이오니아": ["아리", "아칼리", "아이번", "이렐리아", "진", "카르마", "케넨", "케인", "리 신", "릴리아", "마스터 이", "쉔", "세트", "신드라", "바루스", "오공", "자야", "라칸", "야스오", "요네", "제드", "흐웨이", "소라카", "로크", "자헨"], "프렐요드": ["애쉬", "애니비아", "브라움", "그라가스", "리산드라", "누누와 윌럼프", "올라프", "오른", "세주아니", "트런들", "트린다미어", "우디르", "볼리베어", "오로라"], "필트오버·자운": ["케이틀린", "카밀", "이즈리얼", "하이머딩거", "제이스", "오리아나", "바이", "세라핀", "빅토르", "블리츠크랭크", "문도 박사", "에코", "징크스", "레나타 글라스크", "신지드", "트위치", "우르곳", "워윅", "자크", "제리"], "슈리마": ["아지르", "아무무", "나서스", "레넥톤", "람머스", "시비르", "탈리야", "제라스", "크산테", "아크샨", "나피리"], "빌지워터": ["갱플랭크", "그레이브즈", "일라오이", "미스 포츈", "노틸러스", "파이크", "탐 켄치", "트위스티드 페이트", "피즈", "닐라"], "그림자 군도": ["쓰레쉬", "헤카림", "칼리스타", "요릭", "비에고", "그웬", "세나", "카서스", "마오카이", "엘리스"], "공허": ["벨코즈", "벨베스", "초가스", "카사딘", "카직스", "코그모", "렉사이", "말자하", "카이사"], "요들": ["코르키", "하이머딩거", "케넨", "클레드", "룰루", "나르", "뽀삐", "럼블", "티모", "트리스타나", "베이가", "유미", "벡스"], "타곤": ["아펠리오스", "아우렐리온 솔", "다이애나", "레오나", "판테온", "조이", "타릭"], "이쉬탈": ["니달리", "키아나", "말파이트", "밀리오", "렝가", "스카너", "자이라"]};
-const evKind=m=>m==='evr'?'rnd':m==='evf'?'fac':m==='ev35'?'35':'';
-const evName=m=>m==='evr'?'랜덤 챔프':m==='evf'?'진영 대결':m==='ev35'?'3대5':'';
+const evKind=m=>m==='evr'?'rnd':m==='evf'?'fac':m==='ev35'?'35':m==='evv'?'riv':'';
+const evName=m=>m==='evr'?'랜덤 챔프':m==='evf'?'진영 대결':m==='ev35'?'3대5':m==='evv'?'라이벌 대전':'';
 const evPa=r=>+r.pickAt||+r.t||0;
 const evShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function evRoll(r,only){const L=(r.pick&&r.pick.L)||[],old=(r.evd&&r.evd.k==='rnd'&&r.evd.pa===evPa(r)&&r.evd.c)||{},c={},used=new Set();
@@ -4355,6 +4361,13 @@ function evFac(r){const F=evShuf(Object.keys(EVFAC));return {k:'fac',pa:evPa(r),
 function evSave(o){if(!(RM&&DB&&CAN))return;RM.evd=o;DB.doc('rooms/'+RM.id).update({evd:o}).catch(()=>{});evBox();schedulePub(1500);}
 /* 운영진: 방 화면의 이벤트 칸 */
 function evBox(){const el=document.getElementById('evbox');if(!el)return;const m=RM&&RM.map,k=evKind(m);if(!k||k==='35'){el.innerHTML='';el.hidden=true;return;}el.hidden=false;
+  if(k==='riv'){if(el.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;const v=RM.riv||{},KO5=['탑','정글','미드','원딜','서폿'],ns=rows.map(r=>String(r.n||'').trim()).filter(Boolean);
+    const sel=(id,cur,opts)=>'<select data-riv="'+id+'" style="width:auto;min-width:'+(id==='L'?'90':'140')+'px;flex:none"'+(CAN?'':' disabled')+'>'+opts+'</select>',po=cur=>'<option value="">— 고르기 —</option>'+ns.map(n=>'<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('')+(cur&&!ns.includes(cur)?'<option selected>'+esc(cur)+' (방에 없음)</option>':'');
+    const wins=RM.pick?(EVG||[]).filter(g=>g.room===RM.id&&(+g.t||0)>=(+RM.pickAt||0)).map(g=>(g.w||[]).includes(v.a)?v.a:(g.w||[]).includes(v.b)?v.b:''):[];
+    el.innerHTML='<div class="mapnote ev"><b>이벤트 내전 · 라이벌 대전</b><ul><li>라인 하나와 그 라인에서 맞붙을 두 사람을 고른 뒤 <em>팀 밸런스 계산</em>을 누르면, 두 사람은 그 라인에 서로 다른 팀으로 고정되고 나머지는 평소처럼 짜요</li><li>기록실의 라이벌 관계와는 상관없어요 · 결과는 <em>이벤트 전적</em>으로 따로 쌓여요</li></ul></div>'+
+      '<div class="box" style="padding:12px 14px;margin-bottom:10px"><div class="bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>라이벌 매치</b>'+sel('L','', '<option value="">라인</option>'+KO5.map((l,i)=>'<option value="'+i+'"'+(+v.L===i&&v.L!==''&&v.L!=null?' selected':'')+'>'+l+'</option>').join(''))+sel('a',v.a,po(v.a))+'<span>vs</span>'+sel('b',v.b,po(v.b))+'</div>'+
+      (v.a&&v.b&&v.a===v.b?'<div class="err">같은 사람을 두 번 골랐어요.</div>':'')+(ns.length<10?'<div class="sc" style="margin-top:6px">참가자 10명을 먼저 넣으면 목록에서 고를 수 있어요.</div>':'')+
+      (wins.length?'<div class="sc" style="margin-top:6px">라이벌 결과: '+wins.map((w,i)=>(i+1)+'판 '+(w?esc(w)+' 승':'-')).join(' · ')+'</div>':'')+'</div>';return;}
   const pk=RM.pick,d=RM.evd&&RM.evd.k===k&&RM.evd.pa===evPa(RM)?RM.evd:null,KO5=['탑','정글','미드','원딜','서폿'];
   let h='<div class="mapnote ev"><b>이벤트 내전 · '+evName(m)+'</b><ul>'+(k==='rnd'?'<li>팀을 평소처럼 짜고 확정한 뒤 <em>챔피언 뽑기</em>를 누르면, 사람마다 자기 라인 주 챔피언 중 하나가 정해져요(10명 안 겹침)</li><li>마음에 안 들면 사람별 <em>다시</em> 또는 전체 다시 뽑기</li>':'<li>팀을 평소처럼 짜고 확정한 뒤 <em>진영 뽑기</em>를 누르면 블루·레드에 서로 다른 진영이 정해져요</li><li>각 팀은 자기 진영 챔피언만 고를 수 있어요</li>')+'<li>결과는 <em>이벤트 전적</em>으로 따로 쌓여요 (내전 점수·칭호·토토에는 안 들어가요)</li></ul></div>';
   if(!pk){el.innerHTML=h+'<div class="sc" style="margin:-4px 0 10px">팀을 확정하면 뽑을 수 있어요.</div>';return;}
@@ -4363,6 +4376,7 @@ function evBox(){const el=document.getElementById('evbox');if(!el)return;const m
   else{h+='<div class="box" style="padding:12px 14px;margin-bottom:10px"><div class="bar" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b>진영</b>'+(CAN?'<button type="button" class="go sm" data-evfac>'+(d?'진영 다시 뽑기':'진영 뽑기')+'</button>':'')+'</div>'+
       (d?['b','r'].map(s=>'<div style="margin:6px 0"><b style="color:'+(s==='b'?'#2f5fd0':'#c8323c')+'">'+(s==='b'?'블루':'레드')+' · '+esc(d[s])+'</b> <span class="sc">'+(EVFAC[d[s]]||[]).length+'명 · '+(EVFAC[d[s]]||[]).map(esc).join(', ')+'</span></div>').join(''):'<div class="sc">아직 안 뽑았어요.</div>')+'</div>';}
   el.innerHTML=h;}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.riv===undefined||!(RM&&DB&&CAN&&RM.map==='evv'))return;const v=Object.assign({L:'',a:'',b:''},RM.riv||{});const k=t.dataset.riv;v[k]=k==='L'?(t.value===''?'':+t.value):t.value.replace(/ \(방에 없음\)$/,'');RM.riv=v;DB.doc('rooms/'+RM.id).update({riv:v}).catch(()=>{});schedulePub(1500);t.blur();evBox();{const o=document.getElementById('out');if(o&&/라이벌 대전:/.test(o.textContent))o.innerHTML='';}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-evroll],[data-evone],[data-evfac]');if(!b||!(RM&&RM.pick&&DB&&CAN))return;
   if(b.dataset.evroll!==undefined)evSave(evRoll(RM));else if(b.dataset.evone!==undefined)evSave(evRoll(RM,b.dataset.evone));else evSave(evFac(RM));});
 /* ---------- 이벤트: 3대5 내전(고티어 3명 vs 저티어 5명). 후보 8명 → 티어 높은 3명 / 나머지 5명, 라인은 점수 합이 크게 자동 배치 후 바꿀 수 있음
@@ -4483,6 +4497,7 @@ function v35View(r){const KO5=['탑','정글','미드','원딜','서폿'],pk=r.p
     (pk?'<div class="hx-board" aria-label="3대5"><div class="hx-half b"><span class="hx-tl">고티어 3명</span><span class="hx-total">'+pk.s[0]+'</span></div><div class="hx-vs"><span class="hx-vsl">VS</span><span class="hx-diff">3대5</span></div><div class="hx-half r"><span class="hx-total">'+pk.s[1]+'</span><span class="hx-tl">저티어 5명</span></div></div><div class="hx-teams">'+col('h','고티어','hx-b')+col('l','저티어','hx-r')+'</div>':'<div class="hx-emp">아직 확정된 구성이 없습니다.</div>');}
 /* 이벤트 내전 종류별 설명(운영진 '설정·규칙' 탭, 운영진 '이벤트 내전' 탭, 공개 '이벤트 내전' 탭에서 같이 씀) */
 const EVRULE=[['evr','랜덤 챔프',['팀은 평소 내전처럼 티어·라인 점수 균형으로 짜요','팀이 확정되면 사람마다 <b>자기 라인 주 챔피언 중 하나</b>가 랜덤으로 정해져요(10명 안 겹침)','정해진 챔피언으로만 플레이해요 · 운영진이 사람별로 다시 뽑을 수 있어요']],
+  ['evv','라이벌 대전',['운영진이 <b>라인 하나</b>와 그 라인에서 맞붙을 <b>두 사람</b>을 정해요(기록실의 라이벌 관계와는 상관없어요)','두 사람은 그 라인에 <b>서로 다른 팀</b>으로 고정되고, 나머지 8명은 평소처럼 점수 균형으로 짜요','라이벌 둘 중 누가 이겼는지도 따로 보여 줘요']],
   ['evf','진영 대결',['팀은 평소처럼 짜요','팀이 확정되면 블루·레드에 <b>서로 다른 진영</b>이 랜덤으로 정해져요','각 팀은 <b>자기 진영 챔피언만</b> 고를 수 있어요']],
   ['ev35','3대5',['<b>고티어 3명</b>(마스터 이상 우선) vs <b>저티어 5명</b>(실버 이하) · 고티어는 5라인 중 3라인만 서요','고티어 팀은 <b>페널티</b>를 달고 해요 · 처음 1개 랜덤','<b>고티어가 이기면</b> 남은 페널티 중 1개 랜덤 추가 · <b>고티어가 지면</b> 1개로 줄이고 고티어가 원하는 걸로 골라요','랜덤 챔피언·랜덤 스펠·스킬 봉인은 판마다 사람별로 새로 뽑아요']]];
 const EVRULE0='팀이 정해진 뒤 조건이 붙는 협곡 내전이에요. 결과는 <b>이벤트 전적</b>으로 따로 쌓이고, 내전 점수·칭호·토토에는 들어가지 않아요.';
@@ -4536,6 +4551,9 @@ function evRulesBody(){return '<p class="hx-evi">'+EVRULE0+'</p><div class="hx-e
 /* 공개 화면: 방 카드 아래 이벤트 결과 */
 function evView(r){const k=evKind(r.map);if(!k)return '';const d=r.evd&&r.evd.k===k?r.evd:null,KO5=['탑','정글','미드','원딜','서폿'];
   const box=(t,body)=>'<div class="hx-ev"><div class="hx-evh"><b>'+t+'</b></div>'+body+'</div>';
+  if(k==='riv'){const v=r.riv;if(!v||!v.a)return box('이벤트 · 라이벌 대전','<div class="hx-evs">운영진이 라인과 맞붙을 두 사람을 정해요.</div>');
+    const L=(r.pick&&r.pick.L&&r.pick.L[v.L])||[],sb=L[0]===v.a?'a':L[0]===v.b?'b':'',bn=sb==='a'?v.a:sb==='b'?v.b:v.a,rn=bn===v.a?v.b:v.a,W=v.w||[],wa=W.filter(x=>x===bn).length,wb=W.filter(x=>x===rn).length;
+    return box('라이벌 대전 · '+KO5[v.L]+' 맞대결','<div class="hx-evf"><div class="b"><b>'+esc(bn)+nbBadge(bn)+'</b><small>블루 '+KO5[v.L]+(W.length?' · '+wa+'승':'')+'</small></div><div class="r"><b>'+esc(rn)+nbBadge(rn)+'</b><small>레드 '+KO5[v.L]+(W.length?' · '+wb+'승':'')+'</small></div></div>'+(W.length?'<div class="hx-evs" style="margin-top:8px">'+W.map((w,i)=>(i+1)+'판 '+(w?esc(w)+' 승':'-')).join(' · ')+'</div>':''));}
   if(!d)return box('이벤트 · '+evName(r.map),'<div class="hx-evs">팀 확정 뒤 운영진이 '+(k==='rnd'?'챔피언':'진영')+'을 뽑아요.</div>');
   if(k==='rnd'){const L=(r.pick&&r.pick.L)||[];return box('랜덤 챔프 · 이 챔피언으로 해요','<div class="hx-evt">'+L.map((x,i)=>'<div><span>'+KO5[i]+'</span><em class="b">'+esc(x[0])+' <b>'+chImg(d.c[x[0]])+esc(d.c[x[0]]||'-')+'</b></em><em class="r">'+esc(x[4])+' <b>'+chImg(d.c[x[4]])+esc(d.c[x[4]]||'-')+'</b></em></div>').join('')+'</div>');}
   return box('진영 대결 · 자기 진영 챔피언만','<div class="hx-evf">'+['b','r'].map(s=>'<div class="'+s+'"><b>'+(s==='b'?'블루':'레드')+' · '+esc(d[s])+'</b><small>'+(EVFAC[d[s]]||[]).map(esc).join(' · ')+'</small></div>').join('')+'</div>');}
@@ -4558,7 +4576,7 @@ function updateView(){aramUI();try{evBox();}catch(_){}
 function openRoom(id){
   const r=rooms.find(x=>x.id===id);if(!r)return;RM=r;RID=id;
   const rr=(r.rows||[]);rows=Array.from({length:10},(_,i)=>({n:(rr[i]&&rr[i].n)||'',f:!!(rr[i]&&rr[i].f),l:(rr[i]&&rr[i].l)||''}));
-  document.getElementById('gm').value=String(r.mode||1);document.getElementById('rdm').value=r.dm==='cap'?'cap':'';document.getElementById('rmap').value=['aram','ext','evr','evf','ev35'].includes(r.map)?r.map:'';document.getElementById('fl').checked=r.fear!==false;document.getElementById('nb').checked=!!r.nb;syncFear();
+  document.getElementById('gm').value=String(r.mode||1);document.getElementById('rdm').value=r.dm==='cap'?'cap':'';document.getElementById('rmap').value=['aram','ext','evr','evf','ev35','evv'].includes(r.map)?r.map:'';document.getElementById('fl').checked=r.fear!==false;document.getElementById('nb').checked=!!r.nb;syncFear();
   last=null;sel={k:null,a:null,b:null};document.getElementById('out').innerHTML='';
   try{localStorage.setItem(RKEY,id);}catch(e){}
   EXL=null;V35=null;draw();renderSet();drawRooms();updateView();try{drDraw();}catch(_){}if(isEx())exDrawCard();else if(is35())v35Draw();else restoreLast();try{gsSync();}catch(_){}}
@@ -4568,7 +4586,7 @@ function applyRemote(r){
   const typing=document.getElementById('tb').contains(document.activeElement)||rsT||Date.now()-lastEdit<1500;
   if(!typing){const rr=r.rows||[],nr=Array.from({length:10},(_,i)=>({n:(rr[i]&&rr[i].n)||'',f:!!(rr[i]&&rr[i].f),l:(rr[i]&&rr[i].l)||''}));
     if(JSON.stringify(nr.map(x=>[x.n,x.f]))!==JSON.stringify(rows.map(x=>[x.n||'',!!x.f]))){rows=nr;draw();}
-    document.getElementById('gm').value=String(r.mode||1);document.getElementById('rdm').value=r.dm==='cap'?'cap':'';document.getElementById('rmap').value=['aram','ext','evr','evf','ev35'].includes(r.map)?r.map:'';document.getElementById('fl').checked=r.fear!==false;document.getElementById('nb').checked=!!r.nb;syncFear();}
+    document.getElementById('gm').value=String(r.mode||1);document.getElementById('rdm').value=r.dm==='cap'?'cap':'';document.getElementById('rmap').value=['aram','ext','evr','evf','ev35','evv'].includes(r.map)?r.map:'';document.getElementById('fl').checked=r.fear!==false;document.getElementById('nb').checked=!!r.nb;syncFear();}
   if(JSON.stringify(RM.set||'')!==wasSet){renderSet();if(last)redrawCards();}
   try{evBox();}catch(_){}try{drDraw();}catch(_){}
   if(is35()){if(!V35&&wasEx!==JSON.stringify([RM.map,RM.pick&&RM.pick.v35?RM.pick.L:0]))v35Draw();}else if(isEx()){if(!EXL&&wasEx!==JSON.stringify([RM.map,RM.pick&&RM.pick.ex?RM.pick.L:0])){aramUI();updateView();exDrawCard();}}else if(!last&&r.ls&&!typing)restoreLast();try{gsSync();}catch(_){}}
