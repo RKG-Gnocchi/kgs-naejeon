@@ -3167,7 +3167,7 @@ document.addEventListener('click',e=>{const t=e.target,f=t.closest&&t.closest('.
   if(v.err){e.preventDefault();m.className='to-m bad';m.textContent=v.err;return;}
   a.href=v.url;setTimeout(()=>{if(f.isConnected){m.className='to-m ok';m.textContent='베팅을 보냈어요! 새 탭에 완료 화면이 떴다면 접수 끝이에요. 운영진 화면이 확인하면 이 화면의 걸린 포인트에 반영돼요.';f._at=0;}},400);});
 /* 포인트 스티커(공개 화면): 열 때 10% 확률로 화면 어딘가에 뜸. 누르면 이름·라이엇 태그를 넣고 받기 → 접수함(#K1) */
-function stkShow(force){if(!SNAPMODE||document.getElementById('stk'))return;const T=SNAP&&SNAP.to;if(!T)return;const td=toDay(Date.now());
+function stkShow(force){return;/* 스티커 기능 끔(이미 받은 포인트는 그대로 계산) */if(!SNAPMODE||document.getElementById('stk'))return;const T=SNAP&&SNAP.to;if(!T)return;const td=toDay(Date.now());
   let done='';try{done=localStorage.getItem('stkd')||'';}catch(_){}if(!force&&(done===td||Math.random()>=STK.p))return;
   const b=document.createElement('button');b.type='button';b.id='stk';b.className='stk';b.setAttribute('aria-label','포인트 스티커 받기');b.innerHTML='<b>P</b><small>스티커</small>';
   const vw=Math.max(320,window.innerWidth),vh=Math.max(400,window.innerHeight);b.style.left=Math.round(12+Math.random()*(vw-100))+'px';b.style.top=Math.round(90+Math.random()*(vh-200))+'px';
@@ -3200,7 +3200,7 @@ setTimeout(()=>{try{stkShow(/[?&]stk=1\b/.test(location.search));}catch(_){}},20
 function totoLb(){const T=SNAP&&SNAP.to,l=T&&T.lb;if(!l||!l.length)return '';
   return '<div class="to-lbw"><h2>토토 순위</h2><ol class="to-rk">'+
     l.map(x=>'<li><b>'+esc(x[0])+'</b><span>'+toNum(x[1])+'P</span><small>'+x[3]+'/'+x[2]+' 적중 · '+(x[4]>=0?'+':'')+toNum(x[4])+'</small></li>').join('')+'</ol>'+
-    '<span class="hx-rbn"><b>'+totoResetTxt()+'</b><br>매달 1일 '+TOTO.base+'P로 시작해 내전이 열린 날마다 '+TOTO.day+'P씩, 내전에 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 외전은 출전 '+TOTO.exPlay+'P, 이기면 '+TOTO.exWin+'P를 더 받아요. 출전·승리 포인트는 단판은 판마다, 3판 2선승·5판 3선승은 최종 승리 기준으로 한 번 줘요. 공개 화면에 가끔 뜨는 포인트 스티커를 누르면 '+STK.v+'P(5% 확률로 '+STK.big+'P)를 받아요(하루 한 번). 이긴 쪽은 걸린 포인트 전체를 건 비율대로 나눠 가져요. 베팅했거나 출전 포인트를 받은 사람이 모두 나와요. 둘 다 없는 사람은 기본 '+toNum(T.g)+'P예요.</span></div>';}
+    '<span class="hx-rbn"><b>'+totoResetTxt()+'</b><br>매달 1일 '+TOTO.base+'P로 시작해 내전이 열린 날마다 '+TOTO.day+'P씩, 내전에 출전하면 '+TOTO.play+'P, 이기면 '+totoWinTxt()+'를 더 받아요. 외전은 출전 '+TOTO.exPlay+'P, 이기면 '+TOTO.exWin+'P를 더 받아요. 출전·승리 포인트는 단판은 판마다, 3판 2선승·5판 3선승은 최종 승리 기준으로 한 번 줘요. 이긴 쪽은 걸린 포인트 전체를 건 비율대로 나눠 가져요. 베팅했거나 출전 포인트를 받은 사람이 모두 나와요. 둘 다 없는 사람은 기본 '+toNum(T.g)+'P예요.</span></div>';}
 
 /* 토토 마감 시각이 지나면 공개 화면을 바로 갱신해 배당을 연다 */
 let TOTODL0=Date.now();setInterval(()=>{if(SNAPMODE||!OWNER||!TOTOREADY||!ROOMSREADY)return;const now=Date.now();let hit=false;(rooms||[]).forEach(r=>{if(!r.pick)return;const d=toDL(gsOf(r),+r.pickAt||+r.t||0);if(d>TOTODL0&&d<=now)hit=true;});TOTODL0=now;if(hit)setTimeout(()=>{try{autoPublish('reveal');}catch(_){}},2000);},15000);
