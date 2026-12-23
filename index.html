@@ -910,16 +910,11 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <h2 style="margin-top:22px">종류별 규칙</h2>
 <div class="rbox" id="evrules"></div>
 </div>
-<div id="evsec" hidden>
-<h2>이벤트 전적</h2>
-<p class="sub">이벤트 내전(랜덤 챔프·진영 대결·3대5·라이벌 대전)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호·토토에는 들어가지 않아요.</p>
-<div class="box scroll" id="evstat"></div>
-<div class="box scroll" id="evlist" style="margin-top:10px"></div>
 </section>
 <section class="tp" data-tab="records" role="tabpanel">
 <h2>내전 기록</h2>
 <div class="rsum" id="rsum"></div>
-<div class="rvtabs" role="tablist" aria-label="기록 보기"><button type="button" role="tab" data-rvb="games" aria-selected="true">전적</button><button type="button" role="tab" data-rvb="people" aria-selected="false">개인 누적 기록</button><button type="button" role="tab" data-rvb="champ" aria-selected="false">챔피언 통계</button><button type="button" role="tab" data-rvb="rel" aria-selected="false">라이벌·동료·원수</button><button type="button" role="tab" data-rvb="aram" aria-selected="false">칼바람 전적</button><button type="button" role="tab" data-rvb="ext" aria-selected="false">외전 전적</button></div>
+<div class="rvtabs" role="tablist" aria-label="기록 보기"><button type="button" role="tab" data-rvb="games" aria-selected="true">전적</button><button type="button" role="tab" data-rvb="people" aria-selected="false">개인 누적 기록</button><button type="button" role="tab" data-rvb="champ" aria-selected="false">챔피언 통계</button><button type="button" role="tab" data-rvb="rel" aria-selected="false">라이벌·동료·원수</button><button type="button" role="tab" data-rvb="aram" aria-selected="false">칼바람 전적</button><button type="button" role="tab" data-rvb="evg" aria-selected="false">이벤트 전적</button><button type="button" role="tab" data-rvb="ext" aria-selected="false">외전 전적</button></div>
 <div data-rv="games"><div class="gmon" id="gmon" role="group" aria-label="월별로 보기"></div><div class="grf"><input id="gq" placeholder="이름으로 찾기" aria-label="이름으로 경기 찾기"><label class="filebtn">리플 등록<input type="file" id="grff" accept=".rofl" multiple hidden></label></div><p class="sc grfh">이미 기록된 경기의 리플(.rofl)을 올리면 그 경기에 세부 내역이 채워져요. 여러 개를 한 번에 올릴 수 있어요.</p><div id="grfo"></div><div id="gcards"></div></div>
 <div data-rv="ext" hidden>
 <div id="exsec">
@@ -927,6 +922,14 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <p class="sub">외전 방(우리 5명 vs 외부 5명)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호에는 들어가지 않고, 토토 포인트는 출전 1000P·승리 1000P를 더 받아요(외전은 베팅 없음).</p>
 <div class="box scroll" id="exstat"></div>
 <div class="box scroll" id="exlist" style="margin-top:10px"></div>
+</div>
+</div>
+<div data-rv="evg" hidden>
+<div id="evsec" hidden>
+<h2>이벤트 전적</h2>
+<p class="sub">이벤트 내전(랜덤 챔프·진영 대결·3대5·라이벌 대전)에서 기록한 경기만 따로 모았어요. 라이벌 대전은 라이벌 라인을 강조해 두 사람의 픽과 승패를 보여 줘요. 내전 점수·칭호·토토에는 들어가지 않아요.</p>
+<div class="box scroll" id="evstat"></div>
+<div class="box" id="evlist" style="margin-top:10px"></div>
 </div>
 </div>
 <div data-rv="aram" hidden>
@@ -2118,7 +2121,7 @@ async function autoPublish(force){
   const psd=new Set(PSUDONE),slk=slKey();
   try{const M=await claude.use('mcp');if(!M)throw {code:'not_granted'};
     /* 공개 화면에 넣을 데이터를 함께 보내 갱신 작업이 저장소를 다시 읽지 않게 한다 */
-    const kk=new Date(Date.now()+9*36e5),pp=n=>String(n).padStart(2,'0'),snap={at:(kk.getUTCMonth()+1)+'/'+kk.getUTCDate()+' '+pp(kk.getUTCHours())+':'+pp(kk.getUTCMinutes()),rooms:snapRooms().filter(r=>Date.now()<=roomExp(r)),icons:ICONS,su:snapSu(),sl:snapSl(),bp:bpSnap(),sg:sgSnap(),tt:ttSnap(),to:totoSnap(),ar:arSnap(),evg:arSnap(EVG),ex:exSnap(),ap:apSnap(),rel:await relPack()};{const x=snapRv(snap.rooms);if(x){snap.rv=x.rv;if(x.rb)snap.rb=x.rb;if(x.tm&&Object.keys(x.tm).length)snap.tm=x.tm;if(x.tb)snap.tb=x.tb;if(x.en&&Object.keys(x.en).length)snap.en=x.en;if(x.eb)snap.eb=x.eb;}}const sj=JSON.stringify(snap);
+    const kk=new Date(Date.now()+9*36e5),pp=n=>String(n).padStart(2,'0'),snap={at:(kk.getUTCMonth()+1)+'/'+kk.getUTCDate()+' '+pp(kk.getUTCHours())+':'+pp(kk.getUTCMinutes()),rooms:snapRooms().filter(r=>Date.now()<=roomExp(r)),icons:ICONS,su:snapSu(),sl:snapSl(),bp:bpSnap(),sg:sgSnap(),tt:ttSnap(),to:totoSnap(),ar:arSnap(),evg:arSnap(EVG,1),ex:exSnap(),ap:apSnap(),rel:await relPack()};{const x=snapRv(snap.rooms);if(x){snap.rv=x.rv;if(x.rb)snap.rb=x.rb;if(x.tm&&Object.keys(x.tm).length)snap.tm=x.tm;if(x.tb)snap.tb=x.tb;if(x.en&&Object.keys(x.en).length)snap.en=x.en;if(x.eb)snap.eb=x.eb;}}const sj=JSON.stringify(snap);
     await M.callTool('Claude Code Remote','fire_trigger',{trigger_id:PUBTRIG,text:'SNAP_JSON:'+sj});
     try{sessionStorage.setItem('lol-pubt',String(Date.now()));}catch(e){}
     PUBKEY=key;PUBSLK=slk;DB.doc('sgmeta/pub').set({key,slk,at:Date.now()}).catch(()=>{});psuClean(psd);if(bt){bt.classList.remove('go');bt.textContent='공개 화면 지금 갱신';}
@@ -2297,9 +2300,9 @@ function relTitleTab(h){if(!(SNAP&&SNAP.tt&&SNAP.tt.t))return h;let x;try{x=ttPu
     .replace(F,()=>'<section aria-labelledby="h-title" data-panel="title" hidden>\n  <h2 id="h-title">칭호</h2>\n'+x+'\n</section>\n\n'+F);}
 window.addEventListener('message',e=>{const d=e.data,f=document.getElementById('relFrame');if(d&&d.relH&&f&&e.source===f.contentWindow){f.style.minHeight='0';f.style.height=d.relH+'px';}});
 /* ---------- 칼바람 전적: 운영진 화면이 저장본에 넣고(ar), 공개 화면 '칼바람 전적' 탭에 보여 줌 ---------- */
-function arSnap(L){L=L||ARAMG;if(!L.length)return null;const p={},G=L.slice().sort((a,b)=>(a.t||0)-(b.t||0));
+function arSnap(L,ev){L=L||ARAMG;if(!L.length)return null;const p={},G=L.slice().sort((a,b)=>(a.t||0)-(b.t||0));
   G.forEach(g=>{(g.w||[]).forEach(n=>{const o=p[n]||(p[n]=[0,0,'']);o[0]++;o[2]=(o[2]+'W').slice(-5);});(g.l||[]).forEach(n=>{const o=p[n]||(p[n]=[0,0,'']);o[1]++;o[2]=(o[2]+'L').slice(-5);});});
-  return {p,g:G.slice(-12).reverse().map(g=>({t:+g.t||0,w:g.w||[],l:g.l||[]})),n:G.length};}
+  return {p,g:G.slice(-12).reverse().map(g=>{const o={t:+g.t||0,w:g.w||[],l:g.l||[]};if(ev){o.ev=g.ev||'rnd';if(g.riv&&g.riv.a)o.riv={L:+g.riv.L,a:g.riv.a,b:g.riv.b};if(g.ln)o.ln=g.ln;if(g.pc){const pc={};o.w.concat(o.l).forEach(n=>{if(g.pc[n])pc[n]=g.pc[n];});o.pc=pc;}}return o;}),n:G.length};}
 const ARCSS='#arPub,#evPub{display:flex;flex-direction:column;gap:18px;color:#2a2e35}#arPub[hidden],#evPub[hidden]{display:none}#evPub .ar-tag{background:#d9822b}#evPub .ar-hl>div{border-top-color:#d9822b}#evPub .ar-wr i u{background:#d9822b}'+
  '.ar-hd h2{margin:0;font-size:28px;font-weight:800;color:#16191e;letter-spacing:-.02em}.ar-hd p{margin:6px 0 0;font-size:13.5px;color:#5b616b}.ar-hd .ar-tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:#7a4fd0;padding:2px 9px;border-radius:999px;margin-right:6px;vertical-align:2px}'+
  '.ar-hl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ar-hl>div{border:1px solid #e4e2dc;border-top:3px solid #7a4fd0;background:#fffffe;padding:14px 16px;display:flex;flex-direction:column;gap:3px}.ar-hl span{font-size:12px;font-weight:700;color:#5b616b}.ar-hl b{font-size:20px;color:#16191e}.ar-hl small{font-size:12.5px;color:#5b616b}'+
@@ -2336,7 +2339,8 @@ function arMount(n,O){O=O||{k:'ar',id:'arPub',tag:'칼바람',title:'칼바람 �
   el.innerHTML='<div class="ar-hd"><h2><span class="ar-tag">'+O.tag+'</span>'+O.title+'</h2><p>'+O.desc+' · 내전 점수·칭호와는 따로예요 · 지금까지 '+(A.n||0)+'판</p></div>'+
     '<div class="ar-hl"><div><span>최다승</span><b>'+esc(mw.nm)+'</b><small>'+mw.w+'승</small></div><div><span>최고 승률 ('+MIN+'판 이상)</span><b>'+(mr?esc(mr.nm):'-')+'</b><small>'+(mr?pc(mr)+' · '+mr.g+'판':'아직 없어요')+'</small></div><div><span>최다 출전</span><b>'+esc(mg.nm)+'</b><small>'+mg.g+'판</small></div></div>'+
     '<div class="ar-box"><h3>순위 <small style="font-weight:400;color:#5b616b;font-size:12.5px">승률 순 · '+MIN+'판 미만은 아래에</small></h3><table class="ar-t"><thead><tr><th>#</th><th>이름</th><th class="hm">판</th><th>승패</th><th>승률</th><th class="hm">최근 5판</th></tr></thead><tbody>'+ok.map((x,i)=>row(x,i,false)).join('')+few.map((x,i)=>row(x,i,true)).join('')+'</tbody></table></div>'+
-    '<div class="ar-box"><h3>최근 경기</h3><ul class="ar-g">'+(A.g||[]).map(g=>'<li><time>'+fd(g.t)+'</time><span class="w"><em>승</em>'+g.w.map(esc).join(', ')+'</span><span class="l"><em>패</em>'+g.l.map(esc).join(', ')+'</span></li>').join('')+'</ul></div>';}
+    (O.k==='evg'?'<div class="ar-box"><h3>최근 경기</h3><div style="padding:10px 12px">'+(A.g||[]).map(g=>evCard(g)).join('')+'</div></div>':'<div class="ar-box"><h3>최근 경기</h3><ul class="ar-g">'+(A.g||[]).map(g=>'<li><time>'+fd(g.t)+'</time><span class="w"><em>승</em>'+g.w.map(esc).join(', ')+'</span><span class="l"><em>패</em>'+g.l.map(esc).join(', ')+'</span></li>').join('')+'</ul></div>');
+  if(O.k==='evg')if(!document.getElementById('evccss')){const st=document.createElement('style');st.id='evccss';st.textContent=EVCCSS;document.head.appendChild(st);}}
 function myMount(n){const st=document.createElement('style');st.textContent=MYCSS;document.head.appendChild(st);
   const el=document.createElement('section');el.id='myScore';el.setAttribute('aria-label','내 점수');n.appendChild(el);myDraw();
   el.addEventListener('submit',e=>{e.preventDefault();const on=document.querySelector('#mydd:not([hidden]) .my-op.on');myPick(on?on.dataset.myp:String(document.getElementById('myq').value||'').trim());});
@@ -2416,7 +2420,7 @@ function snapMode(){
   const roomsH=()=>ARr.length||EXr.length?gh('소환사의 협곡',SRr.length?'진행 중 '+SRr.length+'개':'','#0e6b62')+(SRr.length?SRr.map(roomH).join(''):'<section class="hx-room hx-rgh"><div class="hx-emp">진행 중인 협곡 내전이 없어요.</div></section>')+(ARr.length?gh('칼바람(증칼)','진행 중 '+ARr.length+'개','#7a4fd0')+ARr.map(roomH).join(''):'')+(EXr.length?gh('외전','우리 5명 vs 외부 5명','#1f9d6b')+EXr.map(roomH).join(''):''):SRr.map(roomH).join('');
   n.innerHTML='<section class="hx-su" id="hxsu" aria-label="내전 신청"></section><section class="hx-su hx-jr" id="hxjr" aria-label="참가자 등록 신청"></section>'+(rl.length>EVr.length?roomsH()
     :EVr.length?'':'<section class="hx-room">'+head('이번 내전','')+'<div class="hx-emp">아직 확정된 팀 구성이 없습니다.</div></section>')+(EVr.length?gh('이벤트 내전','진행 중 '+EVr.length+'개 · 규칙은 내전 규칙 탭','#c2700a')+EVr.map(roomH).join(''):'')+hxRb()+hxTb()+hxEb()+totoSec(rs);
-  drawSu();n.addEventListener('click',suClick);drawJr();n.addEventListener('click',jrClick);n.addEventListener('input',e=>{const p=e.target.closest&&e.target.closest('.hx-jrp');if(!p)return;if(e.target.classList)e.target.classList.remove('cebad');const m=p.querySelector('.hx-rpm');if(m&&/bad/.test(m.className)){m.className='hx-rpm';m.textContent='';}jrHref(p);});suInit();psuLive();bdMount(n);drMount(n);rulesMount(n);guideMount(n);myMount(n);relMount(n);arMount(n);arMount(n,{k:'evg',id:'evPub',tag:'이벤트',title:'이벤트 전적',desc:'랜덤 챔프·진영 대결·3대5 같은 이벤트 내전 기록만 모았어요'});exMount(n);sgMount(n);appleMount(n);
+  drawSu();n.addEventListener('click',suClick);drawJr();n.addEventListener('click',jrClick);n.addEventListener('input',e=>{const p=e.target.closest&&e.target.closest('.hx-jrp');if(!p)return;if(e.target.classList)e.target.classList.remove('cebad');const m=p.querySelector('.hx-rpm');if(m&&/bad/.test(m.className)){m.className='hx-rpm';m.textContent='';}jrHref(p);});suInit();psuLive();bdMount(n);drMount(n);rulesMount(n);guideMount(n);myMount(n);relMount(n);arMount(n);arMount(n,{k:'evg',id:'evPub',tag:'이벤트',title:'이벤트 전적',desc:'랜덤 챔프·진영 대결·3대5·라이벌 대전 같은 이벤트 내전 기록만 모았어요'});exMount(n);sgMount(n);appleMount(n);
   /* 공개 화면은 기록용 페이지의 업로드 이미지를 못 읽으므로, 공개 화면에 함께 올린 ico/<id>.svg 사본을 다음으로 시도하고 그래도 없으면 기본 아이콘 */
   n.querySelectorAll('.hx-ic img').forEach(im=>im.addEventListener('error',()=>{im.parentNode.innerHTML=LANEICO[+im.dataset.l];}));
   n.addEventListener('change',async e=>{const t=e.target;
@@ -3419,7 +3423,7 @@ function drawVzSc(ok){const box=document.getElementById('vzsc');if(!box)return;c
   document.getElementById('padd').addEventListener('click',()=>setPV('table'));})();
 /* ---------- 내전 기록 탭: 경기 카드(승리/패배 팀, 라인, 챔피언, 그 경기에서 생긴 원수·화해) ---------- */
 let GQ='',GSHOW=20,RVW='games',GM='';try{GM=localStorage.getItem('lol-gm')||'';}catch(e){}
-const gmKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');},gmName=k=>{const p=k.split('-');return p[0]+'년 '+(+p[1])+'월';};try{const v=localStorage.getItem('lol-rv');RVW=['games','people','champ','rel','aram','ext'].includes(v)?v:'games';}catch(e){}
+const gmKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');},gmName=k=>{const p=k.split('-');return p[0]+'년 '+(+p[1])+'월';};try{const v=localStorage.getItem('lol-rv');RVW=['games','people','champ','rel','aram','evg','ext'].includes(v)?v:'games';}catch(e){}
 function setRV(v){RVW=v;document.querySelectorAll('[data-rv]').forEach(p=>p.hidden=p.dataset.rv!==v);document.querySelectorAll('[data-rvb]').forEach(b=>b.setAttribute('aria-selected',b.dataset.rvb===v?'true':'false'));try{localStorage.setItem('lol-rv',v);}catch(e){}}
 function drawGCards(){const el=document.getElementById('gcards'),sm=document.getElementById('rsum');if(!el)return;
   const p2=n=>String(n).padStart(2,'0'),dk=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate();};
@@ -4613,7 +4617,7 @@ const GUIDE=[
  ['견습 기사단원 🐣🐤🐥','rule',['내전을 아직 3판 못 채운 사람은 이름 옆에 <b>0판 🐣 · 1판 🐤 · 2판 🐥</b>가 붙어요. 승패 상관없이 세고, 다전제는 시리즈 하나를 1판으로 세요','노밴: <b>🐣 모스트 3</b> · <b>🐤 모스트 2</b> · <b>🐥 모스트 1</b> 챔피언은 밴하지 않아요','여러 명이면 팀을 짤 때 양 팀에 고르게 나눠요','3판째 결과가 기록되면 표시가 사라져요. 자세한 건 <b>내전 규칙</b> 탭에 있어요']],
  ['신청','su',['이름(기사단원 명단에 있는 이름), 시작 시간, 경기 방식, 라인을 고르고 <b>신청하기</b>를 누르면 바로 신청돼요','티어·라인 고정은 선택이에요. 꼭 그 라인으로만 가고 싶을 때 체크해요','모집이 마감됐거나 팀이 이미 짜였으면 신청·취소가 막혀요. 빠져야 하면 운영진에게 말해 주세요']],
  ['이번 내전','room',['운영진이 확정한 블루·레드 팀과 라인별 맞대결, 각 사람 점수가 나와요','팀 합계 차이, 밸런스 체크 결과, <b>핸디캡</b>(뒤처진 팀 진영 선택·앞선 팀 밴 수 줄이기)도 같이 보여요','방이 여러 개면 탭 옆 숫자로 개수가 표시돼요','<b>팀장 팀뽑기</b>가 열리면 팀장은 “나는 ○○ 팀장”을 고르고 라이엇 태그(# 뒤)를 적은 뒤, 자기 차례에 뽑을 사람을 누르면 돼요(라인 단위로 블루→레드→레드→블루, 뽑힌 라인의 남은 한 명은 상대 팀으로 자동)']],
- ['이벤트 내전','room',['랜덤 챔프·진영 대결·3대5처럼 조건이 붙는 내전이에요. 열리면 <b>이번 내전</b> 탭 아래쪽에 나오고, 규칙은 <b>내전 규칙 → 이벤트 내전 규칙</b>에 있어요','결과는 기록실의 <b>이벤트 전적</b>으로 따로 쌓이고 내전 점수·칭호·토토에는 들어가지 않아요']],
+ ['이벤트 내전','room',['랜덤 챔프·진영 대결·3대5처럼 조건이 붙는 내전이에요. 열리면 <b>이번 내전</b> 탭 아래쪽에 나오고, 규칙은 <b>내전 규칙 → 이벤트 내전 규칙</b>에 있어요','결과는 <b>이벤트전</b> 탭에 따로 쌓이고(라이벌 대전은 라이벌 라인의 픽과 승패까지 보여요) 내전 점수·칭호·토토에는 들어가지 않아요']],
  ['내전 토토','toto',['<b>내 이름 고르기</b> → 본인 확인용 <b>라이엇 태그</b>(# 뒤) 입력 → 이길 진영과 걸 포인트를 고르고 <b>베팅 보내기</b>','게임 시작 직전까지 받고, 한 내전에 한 번만 걸 수 있어요. 출전자는 못 거는 대신 출전·승리 포인트를 받아요. 외전에 나가면 +1000P, 이기면 +1000P 더 받아요','이긴 쪽이 걸린 포인트 전체를 건 비율대로 나눠 가져요. 포인트는 <b>재미용</b>이라 현금·상품으로 바꿀 수 없어요']],
  ['내 점수','me',['이름을 검색하거나 칸을 눌러 목록에서 고르면 라인별 점수, 환산 티어(“○○급”), 승패 보정, 전적이 나와요','아래 <b>전체 명단</b>은 출전 많은 순·티어순·점수순·이름순으로 정렬하고, 주 라인·티어로 거를 수 있어요. 사람을 누르면 라인별 점수가 펼쳐져요','점수가 어떻게 계산됐는지는 <b>내전 규칙</b> 탭에 있어요']],
  ['기록실','rel',['어워드·칭호, 라이벌·동료·원수, 같은 팀·상대로 만난 관계 그림을 볼 수 있어요','칭호는 칸을 눌러 조건과 받은 사람을 확인해요. 아직 아무도 못 받은 일부 칭호는 ???로 가려져 있어요','구경용이라 팀 짜기나 점수에는 쓰지 않아요']],
@@ -4653,17 +4657,38 @@ function evView(r){const k=evKind(r.map);if(!k)return '';const d=r.evd&&r.evd.k=
   if(!d)return box('이벤트 · '+evName(r.map),'<div class="hx-evs">팀 확정 뒤 운영진이 '+(k==='rnd'?'챔피언':'진영')+'을 뽑아요.</div>');
   if(k==='rnd'){const L=(r.pick&&r.pick.L)||[];return box('랜덤 챔프 · 이 챔피언으로 해요','<div class="hx-evt">'+L.map((x,i)=>'<div><span>'+KO5[i]+'</span><em class="b">'+esc(x[0])+' <b>'+chImg(d.c[x[0]])+esc(d.c[x[0]]||'-')+'</b></em><em class="r">'+esc(x[4])+' <b>'+chImg(d.c[x[4]])+esc(d.c[x[4]]||'-')+'</b></em></div>').join('')+'</div>');}
   return box('진영 대결 · 자기 진영 챔피언만','<div class="hx-evf">'+['b','r'].map(s=>'<div class="'+s+'"><b>'+(s==='b'?'블루':'레드')+' · '+esc(d[s])+'</b><small>'+(EVFAC[d[s]]||[]).map(esc).join(' · ')+'</small></div>').join('')+'</div>');}
-const EVCSS='#evPub{margin-top:30px}.hx-ev{border:1px solid #e4e2dc;border-left:4px solid #d9822b;background:#fffaf3;padding:12px 16px;margin:0 0 18px}.hx-evh b{font-size:15px;color:#16191e}.hx-evs{font-size:13px;color:#5b616b;margin-top:4px}.hx-evi{margin:0 0 14px;font-size:14px;color:#2a2e35;line-height:1.7}.hx-evk{display:flex;flex-direction:column;gap:12px}.hx-evk .hx-ev{margin:0}.hx-evx{margin:8px 0 0;font-size:13px;color:#2a2e35}.hx-evx summary{cursor:pointer;font-weight:700}.hx-evx div{margin-top:6px;line-height:1.6}.hx-evx small{color:#5b616b}ul.hx-evx{padding-left:18px;line-height:1.7}.hx-evp{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#2a2e35}.hx-evp b{color:#16191e}.v35pl{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7}.v35pl .sc{font-size:12px}.v35d{font-size:12.5px;color:#5b616b}.v35d b{color:#16191e}'+
+const EVCSS='.hx-ev{border:1px solid #e4e2dc;border-left:4px solid #d9822b;background:#fffaf3;padding:12px 16px;margin:0 0 18px}.hx-evh b{font-size:15px;color:#16191e}.hx-evs{font-size:13px;color:#5b616b;margin-top:4px}.hx-evi{margin:0 0 14px;font-size:14px;color:#2a2e35;line-height:1.7}.hx-evk{display:flex;flex-direction:column;gap:12px}.hx-evk .hx-ev{margin:0}.hx-evx{margin:8px 0 0;font-size:13px;color:#2a2e35}.hx-evx summary{cursor:pointer;font-weight:700}.hx-evx div{margin-top:6px;line-height:1.6}.hx-evx small{color:#5b616b}ul.hx-evx{padding-left:18px;line-height:1.7}.hx-evp{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#2a2e35}.hx-evp b{color:#16191e}.v35pl{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7}.v35pl .sc{font-size:12px}.v35d{font-size:12.5px;color:#5b616b}.v35d b{color:#16191e}'+
  '.hx-evt{display:flex;flex-direction:column;gap:6px;margin-top:8px}.hx-evt>div{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;font-size:13.5px}.hx-evt span{font-size:12px;color:#5b616b;font-weight:700}.hx-evt em{font-style:normal;overflow-wrap:anywhere}.hx-evt em.b{color:#2f5fd0}.hx-evt em.r{color:#c8323c}.hx-evt em b{color:#16191e}'+
  '.hx-evf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}.hx-evf>div{padding:10px 12px;background:#fff;border:1px solid #e4e2dc}.hx-evf .b{border-top:3px solid #2f5fd0}.hx-evf .r{border-top:3px solid #c8323c}.hx-evf b{display:block;font-size:15px;color:#16191e}.hx-evf small{display:block;font-size:12.5px;color:#5b616b;line-height:1.6;margin-top:4px}'+
  '@media (max-width:640px){.hx-evf{grid-template-columns:minmax(0,1fr)}.hx-evt>div{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:6px;font-size:12.5px}}';
+/* 이벤트 전적 카드(운영진·공개 공통): 종류, 라이벌 대전이면 라이벌 라인을 강조해 두 사람의 픽과 승패, 양 팀 픽 */
+const EVCLN=['탑','정글','미드','원딜','서폿'];
+const evKn=g=>g.ev==='fac'?'진영 대결':g.ev==='35'?'3대5':g.ev==='riv'?'라이벌 대전':'랜덤 챔프';
+function evCard(g,extra){const pc=g.pc||{},W=g.w||[],Ls=g.l||[],rv=g.ev==='riv'&&g.riv&&g.riv.a?g.riv:null,L=rv?+rv.L:-1,ln=g.ln&&Array.isArray(g.ln.w)&&g.ln.w.length===5&&Array.isArray(g.ln.l)&&g.ln.l.length===5?g.ln:null;
+  const d=new Date((+g.t||0)+9*36e5),p2=n=>String(n).padStart(2,'0'),ft=(d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes());
+  const isR=n=>rv&&(n===rv.a||n===rv.b);
+  const pl=(n,i)=>'<span class="evc-p'+(isR(n)?' on':'')+'">'+(ln?'<small>'+EVCLN[i]+'</small>':'')+(pc[n]?chImg(pc[n]):'')+'<b>'+esc(n)+'</b>'+(pc[n]?'<i>'+esc(pc[n])+'</i>':'')+'</span>';
+  const team=(arr,win)=>'<div class="evc-t '+(win?'w':'l')+'"><em>'+(win?'승':'패')+'</em><div>'+arr.map(pl).join('')+'</div></div>';
+  let rh='';if(rv){const side=n=>W.includes(n)?'w':Ls.includes(n)?'l':'';
+    const one=n=>{const s=side(n);return '<div class="evc-rs '+s+'">'+(pc[n]?chImg(pc[n],'lg'):'')+'<div><b>'+esc(n)+'</b><small>'+(pc[n]?esc(pc[n]):'픽 기록 없음')+'</small></div><em>'+(s==='w'?'승':s==='l'?'패':'-')+'</em></div>';};
+    rh='<div class="evc-r"><span class="evc-rl">'+(EVCLN[L]||'')+' 라이벌</span>'+one(rv.a)+'<span class="evc-vs">VS</span>'+one(rv.b)+'</div>';}
+  return '<div class="evc'+(rv?' riv':'')+'"><div class="evc-h"><span class="evc-k">'+evKn(g)+'</span><time>'+ft+'</time>'+(extra||'')+'</div>'+rh+team(ln?ln.w:W,true)+team(ln?ln.l:Ls,false)+'</div>';}
+const EVCCSS='.evc{border:1px solid #e4e2dc;border-radius:10px;background:#fff;padding:10px 12px;margin:0 0 10px;color:#2a2e35}.evc.riv{border-color:#e7b98a}'+
+ '.evc-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12.5px;color:#5b616b}.evc-h .sm{margin-left:auto}.evc-k{background:#d9822b;color:#fff;font-weight:700;padding:2px 8px;border-radius:999px;font-size:12px}'+
+ '.evc-r{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;background:#fff4e8;border:1px solid #f0cfa8;border-radius:8px;padding:22px 10px 8px;margin-bottom:8px;position:relative}'+
+ '.evc-rl{position:absolute;left:10px;top:4px;font-size:11.5px;font-weight:800;color:#b5651d}.evc-vs{font-weight:800;color:#b5651d;font-size:13px}'+
+ '.evc-rs{display:flex;align-items:center;gap:8px;min-width:0}.evc-rs>div{min-width:0}.evc-rs b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.evc-rs small{font-size:12px;color:#5b616b}'+
+ '.evc-rs em{font-style:normal;font-weight:800;font-size:12px;padding:2px 7px;border-radius:6px;margin-left:auto}.evc-rs.w em{background:#dff3e8;color:#0f5c39}.evc-rs.l em{background:#f3e3e3;color:#9b2c2c}'+
+ '.evc-t{display:flex;gap:8px;align-items:flex-start;padding:4px 0}.evc-t>em{font-style:normal;font-weight:800;font-size:12px;width:20px;flex:none;padding-top:3px}.evc-t.w>em{color:#0f5c39}.evc-t.l>em{color:#9aa0a8}'+
+ '.evc-t>div{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}.evc-p{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 6px;border-radius:6px;background:#f6f5f1}.evc-p small{color:#8a909a;font-size:11px}.evc-p i{font-style:normal;color:#8a909a;font-size:11.5px}'+
+ '.evc-p.on{background:#ffe3c4;outline:2px solid #e39a4f}.evc .chi{margin:0;display:inline-block;vertical-align:middle}';
 /* 운영진 화면: 이벤트 전적 */
-function evStatDraw(){const sec=document.getElementById('evsec');if(!sec)return;if(SNAPMODE||!DB||!CAN||!EVG.length){sec.hidden=true;return;}sec.hidden=false;
+function evStatDraw(){if(!document.getElementById('evccss')){const st=document.createElement('style');st.id='evccss';st.textContent=EVCCSS;document.head.appendChild(st);}const sec=document.getElementById('evsec');if(!sec)return;if(SNAPMODE||!DB||!CAN||!EVG.length){sec.hidden=true;return;}sec.hidden=false;
   const st={};EVG.forEach(g=>{(g.w||[]).forEach(n=>{const o=st[n]||(st[n]={w:0,l:0});o.w++;});(g.l||[]).forEach(n=>{const o=st[n]||(st[n]={w:0,l:0});o.l++;});});
   const ns=Object.keys(st).filter(Boolean).sort((a,b)=>(st[b].w-st[b].l)-(st[a].w-st[a].l)||st[b].w-st[a].w||a.localeCompare(b,'ko'));
   document.getElementById('evstat').innerHTML='<table class="hs"><thead><tr><th>순위</th><th>이름</th><th>승</th><th>패</th><th>승률</th></tr></thead><tbody>'+ns.map((n,i)=>{const o=st[n];return '<tr><td>'+(i+1)+'</td><td>'+esc(n)+'</td><td>'+o.w+'</td><td>'+o.l+'</td><td>'+Math.round(o.w/(o.w+o.l)*100)+'%</td></tr>';}).join('')+'</tbody></table>';
   const G=EVG.slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,20);
-  document.getElementById('evlist').innerHTML='<table class="hs"><thead><tr><th>시각</th><th>종류</th><th>이긴 팀</th><th>진 팀</th><th></th></tr></thead><tbody>'+G.map(g=>'<tr><td>'+fmtD(+g.t||0)+'</td><td>'+(g.ev==='fac'?'진영 대결':g.ev==='35'?'3대5':g.ev==='riv'?'라이벌 대전'+(g.riv&&g.riv.a?' ('+esc(g.riv.a)+' VS '+esc(g.riv.b)+')':''):'랜덤 챔프')+'</td><td>'+(g.w||[]).map(esc).join(', ')+'</td><td>'+(g.l||[]).map(esc).join(', ')+'</td><td>'+(OWNER?'<button class="sm" data-evdel="'+esc(g.id)+'">삭제</button>':'')+'</td></tr>').join('')+'</tbody></table>';}
+  document.getElementById('evlist').innerHTML='<div style="padding:10px">'+G.map(g=>evCard(g,OWNER?'<button class="sm" data-evdel="'+esc(g.id)+'">삭제</button>':'')).join('')+'</div>';}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-evdel]');if(!b||!OWNER||!DB)return;if(!confirm('이 이벤트 내전 기록을 지울까요?'))return;b.disabled=true;DB.doc('games/'+b.dataset.evdel).delete().catch(()=>{b.disabled=false;alert('지우지 못했어요.');});});
 function updateView(){aramUI();try{evBox();}catch(_){}
   document.getElementById('roomView').hidden=!!DB&&!RM;
@@ -4757,7 +4782,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
 /* 공개 화면 탭: 신청 / 이번 내전 / 토토 / 팀짜기 보드 / 내 점수 / 기록실(라이벌·동료·원수는 기록실 어워드 안에 있음) / 건의하기 */
 (function(){
   const n=document.getElementById('snapnote');if(!n)return;
-  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')&&!e.classList.contains('hx-evrules')],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ex','외전 전적',e=>e.id==='exPub'],['rel','기록실',e=>e.id==='relBox'||e.id==='arPub'||e.id==='evPub'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['rule','내전 규칙',e=>e.id==='rulePub'],['guide','사용 설명서',e=>e.id==='guidePub'],['apple','사과게임',e=>e.id==='appleSec'],['sg','건의하기',e=>e.id==='sgBox']];
+  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')&&!e.classList.contains('hx-evrules')],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ex','외전 전적',e=>e.id==='exPub'],['rel','기록실',e=>e.id==='relBox'],['ar','칼바람',e=>e.id==='arPub'],['evg','이벤트전',e=>e.id==='evPub'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['rule','내전 규칙',e=>e.id==='rulePub'],['guide','사용 설명서',e=>e.id==='guidePub'],['apple','사과게임',e=>e.id==='appleSec'],['sg','건의하기',e=>e.id==='sgBox']];
   const nav=document.createElement('nav');nav.className='stabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','공개 화면 종류');n.parentNode.insertBefore(nav,n);
   let cur=null;try{cur=localStorage.getItem('lol-stab');if(cur==='ev')cur='room';}catch(e){}
   const grp=e=>{const g=G.find(x=>x[2](e));return g?g[0]:null;};
