@@ -1097,7 +1097,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <label class="ck"><input name="open" type="checkbox"> 참가 등록 받기</label>
 <div class="w2 bar"><button class="go" type="submit">설정 저장</button><button type="button" id="betreload">새로고침</button><span id="betmsg" class="sc"></span></div>
 </form>
-<div id="betfin" hidden><h3 class="beth">정산 결과 <small id="betfinsub"></small></h3><textarea id="betfintx" readonly rows="8" style="width:100%;font:inherit;font-size:13px"></textarea><div class="bar" style="display:flex;gap:8px;margin-top:6px"><button type="button" class="go" id="betfincp">결과 복사</button><span id="betfinmsg" class="sc"></span></div></div>
+<div id="betfin" hidden><h3 class="beth">정산 결과 <small id="betfinsub"></small></h3><textarea id="betfintx" readonly rows="8" style="width:100%;font:inherit;font-size:13px"></textarea><div class="bar" style="display:flex;gap:8px;margin-top:6px"><button type="button" class="go" id="betfincp">결과 복사</button><button type="button" class="go" id="betsave" disabled>결과 저장</button><span id="betfinmsg" class="sc"></span></div><p id="betsavemsg" class="sc" style="margin:6px 0 0"></p></div>
 <h3 class="beth">참가자 <small id="betcnt"></small><button type="button" class="sm x" id="betdelall" style="margin-left:10px">참가자 모두 삭제</button></h3>
 <ul class="betl" id="betlist"><li><small>불러오는 중…</small></li></ul>
 <h3 class="beth" data-betteam>팀 자동 짜기 <small>지금 티어 순으로 팀 수만큼씩 묶은 그룹에서 팀마다 한 명씩 가져가고, 그 안에서 팀 평균이 가장 비슷해지게 짜요. 미리 보고 저장해요.</small></h3>
@@ -1110,6 +1110,8 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <h3 class="beth">후원 <small id="betspcnt">공개 페이지 [후원] 탭에서 들어온 신청이에요. 승인하면 후원 목록에 올라가요.</small></h3>
 <ul class="betl" id="betspon"><li><small>불러오는 중…</small></li></ul>
 <span id="betspmsg" class="sc"></span>
+<h3 class="beth">지난 챌린지 기록 <small id="betarcnt"></small> <small>저장한 결과는 참가자를 지워도 남아요.</small></h3>
+<ul class="betl" id="betarc"><li><small>불러오는 중…</small></li></ul>
 </div>
 </div>
 </section>
@@ -4998,7 +5000,37 @@ function finDraw(){const R=D.rule||{},box=$('betfin');if(!R.to||Date.now()<R.to)
   if(R.stake)t+='걸린 것: '+R.stake+'\n';
   if(dqL.length)t+='실격(순위 제외, 팀 점수에는 페널티 반영): '+dqL.map(x=>x.n+' '+sg(x.sc)+u).join(', ')+'\n';
   if(few.length)t+='판 수 미달: '+few.map(x=>x.n+' '+(x.unr?'언랭':x.g+'판')).join(', ')+'\n';
-  $('betfintx').value=t.trim();}
+  $('betfintx').value=t.trim();try{arcBtn();}catch(_){}}
+/* ---------- 끝난 챌린지 결과 저장(betarc/c<시작>-<끝>): 다음 챌린지를 위해 참가자를 지워도 결과가 남음 ---------- */
+let ARC=[];const ARCKT={IRON:'아이언',BRONZE:'브론즈',SILVER:'실버',GOLD:'골드',PLATINUM:'플래티넘',EMERALD:'에메랄드',DIAMOND:'다이아',MASTER:'마스터',GRANDMASTER:'그랜드마스터',CHALLENGER:'챌린저'},ARCKR={I:1,II:2,III:3,IV:4};
+const arcTier=z=>!z||!z[1]?'언랭':(ARCKT[z[1]]||z[1])+(/MASTER|CHALLENGER/.test(z[1])?'':' '+(ARCKR[z[2]]||z[2]))+' '+(+z[3]||0)+'LP';
+const arcKey=()=>{const R=(D&&D.rule)||{};return 'c'+(+R.from||0)+'-'+(+R.to||0);};
+const arcDone=()=>{const R=(D&&D.rule)||{};return !!R.to&&Date.now()>=R.to+((D&&D.grace)||6e5);};
+const arcFd=t=>{const d=new Date((+t||0)+9*36e5);return (d.getUTCMonth()+1)+'/'+d.getUTCDate();};
+function arcBtn(){const b=$('betsave');if(!b)return;const has=ARC.find(x=>x.id===arcKey()),dn=arcDone();
+  b.disabled=!dn||typeof DB==='undefined'||!DB;b.textContent=has?'다시 저장(덮어쓰기)':'결과 저장';
+  $('betsavemsg').textContent=!dn?'최종 결과가 나오면 저장할 수 있어요.':has?'저장됨 · '+arcFd(has.at)+' (아래 지난 챌린지 기록에 있어요)':'아직 저장하지 않았어요. 참가자를 지우기 전에 저장해 주세요.';}
+async function arcSave(){if(!arcDone()||!DB)return;const {R,wl,avgT,ok,few,T,dqL}=finCalc(),G=(D.grace||6e5),cut=(R.to||0)+G;
+  const tr={};(D.players||[]).forEach(p=>{const A=(p.s||[]).filter((z,j)=>z[1]&&(j===0||z[0]<=cut));tr[p.n]=[arcTier(A[0]),arcTier(A[A.length-1])];});
+  const row=x=>({n:x.n,t:x.t||'',w:x.w||0,l:x.l||0,lp:x.lp||0,g:x.g||0,sc:x.sc||0,st:(tr[x.n]||[])[0]||'',en:(tr[x.n]||[])[1]||'',...(x.unr?{unr:1}:{}),...(x.dq?{dq:1}:{})});
+  const doc={title:R.title||'솔랭 챌린지',from:+R.from||0,to:+R.to||0,mode:wl?'wl':'lp',kind:R.kind==='solo'?'solo':'team',ts:avgT?'avg':'sum',min:+R.min||0,stake:R.stake||'',note:R.note||'',
+    rank:ok.map(row),few:few.map(row),dq:dqL.map(row),teams:R.kind==='solo'?[]:T,text:$('betfintx').value,at:Date.now()};
+  const b=$('betsave');b.disabled=true;$('betsavemsg').textContent='저장하는 중…';
+  try{await DB.doc('betarc/'+arcKey()).set(doc);$('betsavemsg').textContent='저장했어요.';}catch(e){$('betsavemsg').textContent='저장하지 못했어요 ('+(e.message||e.code||e)+').';b.disabled=false;}}
+function arcDraw(){const ul=$('betarc');if(!ul)return;$('betarcnt').textContent=ARC.length?ARC.length+'개':'';
+  const sg=v=>(v>0?'+':'')+v;
+  ul.innerHTML=ARC.length?ARC.map(x=>{const u=x.mode==='wl'?'':'LP',top=(x.rank||[])[0],tw=(x.teams||[])[0];
+    return '<li data-arcid="'+esc(x.id)+'" style="display:block"><details><summary style="cursor:pointer"><b>'+esc(x.title||'솔랭 챌린지')+'</b> <small>'+arcFd(x.from)+' ~ '+arcFd((x.to||1)-1)+' · '+(x.mode==='wl'?'승패':'LP')+' 기준 · '+(x.rank||[]).length+'명 순위'+(top?' · 1등 '+esc(top.n)+' '+sg(top.sc)+u:'')+(tw&&(x.teams||[]).length>1?' · 팀 우승 '+esc(tw.t):'')+'</small></summary>'+
+      '<table class="hs" style="margin-top:8px"><thead><tr><th>#</th><th>이름</th>'+(x.kind==='solo'?'':'<th>팀</th>')+'<th>점수</th><th>승패</th><th>시작</th><th>끝</th></tr></thead><tbody>'+
+      (x.rank||[]).map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.n)+'</td>'+(x.kind==='solo'?'':'<td>'+esc(r.t)+'</td>')+'<td>'+sg(r.sc)+u+'</td><td>'+r.w+'승 '+r.l+'패</td><td><small>'+esc(r.st)+'</small></td><td><small>'+esc(r.en)+'</small></td></tr>').join('')+
+      (x.dq||[]).concat(x.few||[]).map(r=>'<tr style="color:#8a909a"><td>-</td><td>'+esc(r.n)+'</td>'+(x.kind==='solo'?'':'<td>'+esc(r.t)+'</td>')+'<td>'+(r.dq?'실격':r.unr?'언랭':'판 수 미달')+'</td><td>'+(r.w||0)+'승 '+(r.l||0)+'패</td><td><small>'+esc(r.st)+'</small></td><td><small>'+esc(r.en)+'</small></td></tr>').join('')+'</tbody></table>'+
+      (x.stake?'<p class="sc" style="margin:6px 0 0">걸린 것: '+esc(x.stake)+'</p>':'')+
+      '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="sm" data-arccp>결과 글 복사</button>'+(typeof OWNER!=='undefined'&&OWNER?'<button type="button" class="sm x" data-arcdel>기록 지우기</button>':'')+'</div></details></li>';}).join(''):'<li><small>아직 저장한 챌린지 결과가 없어요. 챌린지가 끝나면 위 정산 결과에서 “결과 저장”을 눌러 주세요.</small></li>';}
+$('betarc').addEventListener('click',async e=>{const b=e.target.closest('[data-arccp],[data-arcdel]');if(!b)return;const id=b.closest('[data-arcid]').dataset.arcid,x=ARC.find(y=>y.id===id);if(!x)return;
+  if(b.dataset.arccp!==undefined){try{await navigator.clipboard.writeText(x.text||'');b.textContent='복사했어요';}catch(_){b.textContent='복사가 막혀 있어요';}return;}
+  if(!confirm('“'+(x.title||'솔랭 챌린지')+'” 저장 기록을 지울까요?'))return;b.disabled=true;try{await DB.doc('betarc/'+id).delete();}catch(_){b.disabled=false;alert('지우지 못했어요.');}});
+$('betsave').onclick=arcSave;
+(function w(n){if(typeof DB!=='undefined'&&DB&&typeof CAN!=='undefined'&&CAN&&!SNAPMODE){DB.collection('betarc').onSnapshot(q=>{ARC=q.docs.map(d=>Object.assign({id:d.id},d.data()||{})).sort((a,b)=>(b.from||0)-(a.from||0));arcDraw();arcBtn();},()=>{});return;}if(n<90)setTimeout(()=>w(n+1),1000);})(0);
 $('betfincp').onclick=async()=>{const ta=$('betfintx');let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true;}catch(_){try{ta.select();ok=document.execCommand('copy');}catch(__){}}$('betfinmsg').textContent=ok?'복사했어요. 카톡에 붙여 넣어 주세요.':'복사가 막혀 있어요. 글자를 직접 선택해 복사해 주세요.';};
 $('betrule').addEventListener('input',()=>{dirty=true;});
 /* 개인전이면 팀 관련 칸(팀 점수·팀 입력·팀 자동 짜기)을 숨김. 저장 전에도 고른 값대로 바로 보여 줌 */
@@ -5007,6 +5039,7 @@ function betKind(){$('betsec').classList.toggle('betsolo',betSolo());}
 $('betrule').addEventListener('change',e=>{if(e.target.name==='kind')betKind();});
 /* 참가자 모두 삭제: 새 서버는 한 번에(op:delall), 예전 서버면 한 명씩 */
 $('betdelall').onclick=async()=>{const P=(D&&D.players)||[];if(!P.length){say('지울 참가자가 없어요.');return;}
+  if(arcDone()&&!ARC.find(x=>x.id===arcKey())&&!confirm('끝난 챌린지 결과를 아직 저장하지 않았어요. 저장하지 않고 지우면 결과가 사라져요.\n저장하지 않고 계속할까요?')){say('지우지 않았어요. 위 정산 결과에서 “결과 저장”을 먼저 눌러 주세요.');return;}
   if(prompt('참가자 '+P.length+'명과 그동안의 솔랭 기록을 모두 지웁니다. 되돌릴 수 없어요.\n계속하려면 “모두 삭제”라고 적어 주세요.')!=='모두 삭제'){say('지우지 않았어요.');return;}
   const b=$('betdelall');b.disabled=true;say('지우는 중…');
   try{let d=await post({op:'delall'});
