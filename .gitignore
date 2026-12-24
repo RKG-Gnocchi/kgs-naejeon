@@ -1,2 +1,3 @@
 tests/shots/
 tests/site/out/
+__pycache__/
