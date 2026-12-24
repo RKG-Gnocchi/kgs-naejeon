@@ -1127,11 +1127,11 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <section class="tp" data-tab="cal" role="tabpanel">
 <div id="calsec" hidden>
 <h2>달력</h2>
-<p class="sub">내전이 열린 날(경기 기록)과 솔랭 챌린지 기간이 자동으로 표시돼요. 날짜를 누르면 그날 내용을 보고 메모를 적을 수 있어요. 메모는 운영진에게만 보여요.</p>
+<p class="sub">내전·증칼·이벤트 내전·외전이 열린 날(경기 기록)과 솔랭 챌린지 기간이 자동으로 표시돼요. 날짜를 누르면 그날 내용을 보고 메모를 적을 수 있어요. 메모는 운영진에게만 보여요.</p>
 <div class="box calbox">
 <div class="calh"><button type="button" class="sm" id="calprev" aria-label="이전 달">◀</button><b id="calttl"></b><button type="button" class="sm" id="calnext" aria-label="다음 달">▶</button><button type="button" class="sm" id="caltoday">오늘</button><span id="calsum" class="sc"></span></div>
 <div class="calg" id="calg"></div>
-<div class="call"><span><i class="k1"></i>내전</span><span><i class="k2"></i>솔랭 챌린지</span><span><i class="k3"></i>메모</span></div>
+<div class="call"><span><i class="k1"></i>내전</span><span><i class="ka"></i>증칼</span><span><i class="ke"></i>이벤트</span><span><i class="kx"></i>외전</span><span><i class="k2"></i>솔랭 챌린지</span><span><i class="k3"></i>메모</span></div>
 </div>
 <div class="box calbox" id="calday"></div>
 </div>
@@ -4982,31 +4982,34 @@ const st=document.createElement('style');st.textContent='.calbox{padding:14px 16
 '.calg>.out{opacity:.4}.calg>.sel{outline:2px solid var(--accent);outline-offset:-2px}.calg .dn{font-size:12.5px;font-weight:700;align-self:flex-start}.calg .td .dn{display:inline-block;background:var(--accent);color:var(--accent-t,#fff);border-radius:999px;padding:0 7px}'+
 '.calg .cg,.calg .cm{font-size:11.5px;line-height:1.35;border-radius:4px;padding:1px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.calg .cg{background:color-mix(in oklab,var(--accent) 16%,transparent);font-weight:700}.calg .cm{background:color-mix(in oklab,#d9a21a 18%,transparent)}'+
 '.calg .cb{height:14px;font-size:10.5px;line-height:14px;color:#fff;background:#7a4fd0;margin:0 -5px;padding:0 5px;white-space:nowrap;overflow:hidden}.calg .cb.s{border-radius:7px 0 0 7px;margin-left:0}.calg .cb.e{border-radius:0 7px 7px 0;margin-right:0}.calg .cb.s.e{border-radius:7px}'+
-'.call{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)}.call i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.call .k1{background:color-mix(in oklab,var(--accent) 40%,transparent)}.call .k2{background:#7a4fd0}.call .k3{background:color-mix(in oklab,#d9a21a 45%,transparent)}'+
+'.call{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)}.call i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.call .k1{background:color-mix(in oklab,var(--accent) 40%,transparent)}.calg .cg.ca{background:color-mix(in oklab,#2f8fd0 22%,transparent)}.calg .cg.ce{background:color-mix(in oklab,#d9822b 24%,transparent)}.calg .cg.cx{background:color-mix(in oklab,#c8323c 20%,transparent)}.call .ka{background:color-mix(in oklab,#2f8fd0 45%,transparent)}.call .ke{background:color-mix(in oklab,#d9822b 50%,transparent)}.call .kx{background:color-mix(in oklab,#c8323c 45%,transparent)}.call .k2{background:#7a4fd0}.call .k3{background:color-mix(in oklab,#d9a21a 45%,transparent)}'+
 '#calday h3{margin:0 0 8px;font-size:16px}#calday ul{margin:4px 0 10px;padding-left:18px;font-size:13.5px;line-height:1.8}#calday .cmr{display:flex;gap:8px;align-items:center}#calday .cmr button{margin-left:auto}#calday form{display:flex;gap:8px;margin-top:6px}#calday form input{flex:1;min-width:0;font:inherit;font-size:14px}#calday .none{color:var(--muted);font-size:13px}'+
 '@media (max-width:640px){.calg .lb{display:none}.calg>div{min-height:58px;padding:3px}.calg .cg,.calg .cm{font-size:10px;padding:0 3px}.calg .cm{white-space:nowrap}.calg .cb{font-size:0;height:6px;margin:0 -3px}.calg .cb.s{margin-left:0}.calg .cb.e{margin-right:0}}';document.head.appendChild(st);
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),pad=n=>String(n).padStart(2,'0');
 const KST=9*36e5,key=t=>{const d=new Date(t+KST);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());};
-const WD=['일','월','화','수','목','금','토'];
+const WD=['일','월','화','수','목','금','토'],EVKN={rnd:'랜덤 챔프',fac:'진영 대결','35':'3대5',riv:'라이벌 대전'};
 let Y,M,SEL=key(Date.now()),MEMO={},sig='';{const d=new Date(Date.now()+KST);Y=d.getUTCFullYear();M=d.getUTCMonth();}
-const G=()=>{try{return (Array.isArray(games)?games:[]).concat(Array.isArray(ARAMG)?ARAMG:[]);}catch(_){return [];}};
+/* 종류: n 내전(협곡) · a 증칼 · e 이벤트 · x 외전 */
+const CK=[['n','내전'],['a','증칼'],['e','이벤트'],['x','외전']];
+const GK=()=>{const L=(v,k)=>{try{return (Array.isArray(v)?v:[]).map(g=>[k,g]);}catch(_){return [];}};let o=[];try{o=L(games,'n').concat(L(ARAMG,'a'),L(EVG,'e'),L(EXTG,'x'));}catch(_){}return o;};
+const G=()=>GK().map(x=>x[1]);
 const RM=()=>{try{return Array.isArray(rooms)?rooms:[];}catch(_){return [];}};
-function byDay(){const o={};G().forEach(g=>{if(!g.t)return;const k=key(+g.t),x=o[k]||(o[k]={n:0,r:{}});x.n++;const rid=g.room||'';x.r[rid]=(x.r[rid]||0)+1;});return o;}
+function byDay(){const o={};GK().forEach(([t,g])=>{if(!g.t)return;const k=key(+g.t),x=o[k]||(o[k]={n:0,c:{},r:{}});x.n++;x.c[t]=(x.c[t]||0)+1;const rk=t+'|'+(g.room||''),r=x.r[rk]||(x.r[rk]={t,rid:g.room||'',n:0,ev:g.ev||''});r.n++;});return o;}
 function bet(k){const R=window.BETRULE;if(!R||!R.from||!R.to)return null;const a=key(R.from),b=key(R.to-1);if(k<a||k>b)return null;return {s:k===a,e:k===b,day:Math.round((Date.parse(k+'T00:00:00+09:00')-Date.parse(a+'T00:00:00+09:00'))/864e5)+1,t:R.title||'솔랭 챌린지'};}
 function draw(){const DY=byDay(),first=new Date(Date.UTC(Y,M,1)),start=-first.getUTCDay(),days=new Date(Date.UTC(Y,M+1,0)).getUTCDate(),cells=Math.ceil((days-start)/7)*7,today=key(Date.now());
   $('calttl').textContent=Y+'년 '+(M+1)+'월';
-  let h=WD.map((w,i)=>'<div class="wd'+(i===0?' su':i===6?' sa':'')+'">'+w+'</div>').join(''),nd=0,ng=0;
+  let h=WD.map((w,i)=>'<div class="wd'+(i===0?' su':i===6?' sa':'')+'">'+w+'</div>').join(''),nd=0;const SM={};
   for(let c=0;c<cells;c++){const d=new Date(Date.UTC(Y,M,1+start+c)),k=d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate()),out=d.getUTCMonth()!==M,wd=c%7,g=DY[k],b=bet(k),mm=MEMO[k]||[];
-    if(!out&&g){nd++;ng+=g.n;}
+    if(!out&&g){nd++;CK.forEach(([t])=>{if(g.c[t])(SM[t]=SM[t]||[0,0]),SM[t][0]++,SM[t][1]+=g.c[t];});}
     h+='<div data-k="'+k+'" class="'+[out?'out':'',k===today?'td':'',k===SEL?'sel':'',wd===0?'su':wd===6?'sa':''].filter(Boolean).join(' ')+'"><span class="dn">'+d.getUTCDate()+'</span>'+
       (b?'<span class="cb'+(b.s||wd===0?' s':'')+(b.e||wd===6?' e':'')+'" title="'+esc(b.t)+'">'+(b.s||wd===0?esc(b.t):'')+'</span>':'')+
-      (g?'<span class="cg" title="내전 '+g.n+'판"><span class="lb">내전 </span>'+g.n+'판</span>':'')+
+      (g?CK.filter(([t])=>g.c[t]).map(([t,l])=>'<span class="cg c'+t+'" title="'+l+' '+g.c[t]+'판"><span class="lb">'+l+' </span>'+g.c[t]+'판</span>').join(''):'')+
       mm.slice(0,2).map(x=>'<span class="cm" title="'+esc(x.x)+'">'+esc(x.x)+'</span>').join('')+(mm.length>2?'<span class="cm">+'+(mm.length-2)+'</span>':'')+'</div>';}
-  $('calg').innerHTML=h;$('calsum').textContent=nd?'이번 달 내전 '+nd+'일 · '+ng+'판':'이번 달 내전 기록 없음';drawDay();}
+  $('calg').innerHTML=h;$('calsum').textContent=nd?'이번 달 '+CK.filter(([t])=>SM[t]).map(([t,l])=>l+' '+SM[t][0]+'일 · '+SM[t][1]+'판').join(' / '):'이번 달 경기 기록 없음';drawDay();}
 function drawDay(){const k=SEL,g=byDay()[k],b=bet(k),mm=MEMO[k]||[],[y,m,d]=k.split('-').map(Number),wd=WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
   const rn=rid=>{if(!rid)return '방 없이 기록';const r=RM().find(x=>x.id===rid);return r?(r.n||'내전'):'지난 방';};
   $('calday').innerHTML='<h3>'+m+'월 '+d+'일 ('+wd+')</h3>'+
-    '<b>내전</b>'+(g?'<ul>'+Object.entries(g.r).map(([rid,n])=>'<li>'+esc(rn(rid))+' · '+n+'판</li>').join('')+'</ul>':'<p class="none">이날 기록된 경기가 없어요.</p>')+
+    (g?CK.filter(([t])=>g.c[t]).map(([t,l])=>'<b>'+l+'</b><ul>'+Object.values(g.r).filter(r=>r.t===t).map(r=>'<li>'+esc(rn(r.rid))+(t==='e'&&r.ev?' · '+esc(EVKN[r.ev]||r.ev):'')+' · '+r.n+'판</li>').join('')+'</ul>').join(''):'<b>경기</b><p class="none">이날 기록된 경기가 없어요.</p>')+
     (b?'<b>솔랭 챌린지</b><ul><li>'+esc(b.t)+' · '+b.day+'일째'+(b.s?' (시작일)':'')+(b.e?' (마지막 날)':'')+'</li></ul>':'')+
     '<b>메모</b>'+(mm.length?'<ul>'+mm.map((x,i)=>'<li><span class="cmr"><span>'+esc(x.x)+(x.by?' <small class="sc">· '+esc(x.by)+'</small>':'')+'</span><button type="button" class="sm" data-del="'+i+'">지우기</button></span></li>').join('')+'</ul>':'<p class="none">메모가 없어요.</p>')+
     '<form id="calform" autocomplete="off"><input id="calin" maxlength="60" placeholder="메모 (예: 정기 내전, 솔랭 시상)"><button class="go" type="submit">추가</button></form><span id="calmsg" class="sc"></span>';}
