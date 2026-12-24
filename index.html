@@ -697,7 +697,7 @@ body.snap .stabs::-webkit-scrollbar{display:none}
 .stabs button[aria-selected="true"]{color:#16191e;border-bottom-color:#23272e}
 .stabs button:focus-visible{outline:2px solid #23272e;outline-offset:-2px}
 .stabs button small{font-size:12px;font-weight:700;color:#23272e;margin-left:6px}
-#snapnote.tabbed>.soff{display:none!important}.rsoff{display:none!important}.relsub{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 16px}.relsub button{font:inherit;font-size:13.5px;font-weight:700;padding:7px 14px;border:1px solid #d3d1c9;border-radius:999px;background:#fff;color:#5b616b;cursor:pointer}.relsub button[aria-selected=true]{background:#23272e;border-color:#23272e;color:#fff}
+#snapnote.tabbed>.soff{display:none!important}
 #snapnote.tabbed>.hx-su{margin-bottom:0}
 #snapnote.tabbed>.hx-rb{margin-top:0}#snapnote.tabbed>.hx-rb~.hx-rb{margin-top:24px}
 @media (max-width:640px){body.snap .stabs{margin:-12px -18px 24px;padding:0 18px}.stabs button{font-size:14px;padding:14px 12px 12px}}
@@ -2261,7 +2261,7 @@ function relMount(n){if(!(SNAP&&SNAP.rel))return;const el=document.createElement
     '<iframe id="relFrame" title="기사단 내전 기록실" style="width:100%;border:0;display:block;min-height:70vh;background:transparent;color-scheme:light"></iframe>';
   let done=false;const go=async()=>{if(done||el.classList.contains('soff'))return;done=true;const f=el.querySelector('iframe');let D=null;try{D=await relUnpack(SNAP.rel);}catch(e){}
     if(!D){f.insertAdjacentHTML('afterend','<p class="hx-sle">기록실 데이터를 읽지 못했어요. 잠시 뒤 새로고침해 주세요.</p>');f.remove();return;}
-    f.srcdoc=relTitleTab(REL_T.replace('__RELDATA__',()=>JSON.stringify(D).replace(/</g,'\\u003c')));};
+    f.srcdoc=relExtTab(relTitleTab(REL_T.replace('__RELDATA__',()=>JSON.stringify(D).replace(/</g,'\\u003c'))));};
   new MutationObserver(go).observe(el,{attributes:true,attributeFilter:['class']});setTimeout(go,0);}
 /* 기록실 > 칭호: 공개 칭호 도감 (받은 사람이 있으면 기준 공개, 없으면 기준 비공개, 숨김 칭호는 ???, 마음의 편지는 받은 사람 비공개) */
 function ttPubHtml(){const T=(SNAP&&SNAP.tt&&SNAP.tt.t)||{},G={};
@@ -2293,10 +2293,16 @@ function ttPubHtml(){const T=(SNAP&&SNAP.tt&&SNAP.tt.t)||{},G={};
     '<p class="lead">지금까지 '+tot+'개 칭호 중 '+gotN+'개가 주인을 찾았어요. 칭호를 누르면 받은 사람이 보여요. 아무도 받지 못한 칭호는 획득 기준을 ???로 숨겨 두었어요.</p>'+
     grs.map(gr=>{const A=TTD.map((d,i)=>i).filter(i=>(+TTD[i][1]||0)===gr).sort(ord);if(!A.length)return '';
       const gotA=A.filter(i=>(G[i]||[]).length).length;return '<details class="tp-sec" open><summary class="tp-t">'+(TN[gr]||('등급 '+gr))+'<small>'+A.length+'개 중 '+gotA+'개 획득</small></summary><div class="tp-g">'+A.map(card).join('')+'</div></details>';}).join('');}
+/* 기록실 iframe 안에 칼바람·이벤트전 탭을 ‘데이터로 본 우리 방’ 바로 옆에 넣음 */
+function relExtTab(h){const L=[['ar','칼바람','arPub'],['evg','이벤트전','evPub']].filter(x=>RELX[x[0]]);if(!L.length)return h;
+  const B='data-tab="room">데이터로 본 우리 방</button>',F='<footer id="foot">',K="'race','room'";if(!h.includes(B)||!h.includes(F)||!h.includes(K))return h;
+  return h.replace(B,()=>B+L.map(x=>'<button role="tab" data-tab="'+x[0]+'">'+x[1]+'</button>').join('')).replace(K,()=>K+L.map(x=>",'"+x[0]+"'").join(''))
+    .replace(F,()=>'<style>'+ARCSS+(typeof EVCCSS==='string'?EVCCSS:'')+'</style>'+L.map(x=>'<section aria-label="'+x[1]+'" data-panel="'+x[0]+'" hidden><div id="'+x[2]+'">'+RELX[x[0]]+'</div></section>\n').join('')+F);}
+const RELX={};
 function relTitleTab(h){if(!(SNAP&&SNAP.tt&&SNAP.tt.t))return h;let x;try{x=ttPubHtml();}catch(e){return h;}
-  const B='data-tab="room">데이터로 본 우리 방</button>',F='<footer id="foot">',K="'tl','room'];";
+  const B='data-tab="room">데이터로 본 우리 방</button>',F='<footer id="foot">',K="'race','room'";
   if(!h.includes(B)||!h.includes(F)||!h.includes(K))return h;
-  return h.replace(B,()=>B+'<button role="tab" data-tab="title">칭호</button>').replace(K,()=>"'tl','room','title'];")
+  return h.replace(B,()=>B+'<button role="tab" data-tab="title">칭호</button>').replace(K,()=>K+",'title'")
     .replace(F,()=>'<section aria-labelledby="h-title" data-panel="title" hidden>\n  <h2 id="h-title">칭호</h2>\n'+x+'\n</section>\n\n'+F);}
 window.addEventListener('message',e=>{const d=e.data,f=document.getElementById('relFrame');if(d&&d.relH&&f&&e.source===f.contentWindow){f.style.minHeight='0';f.style.height=d.relH+'px';}});
 /* ---------- 칼바람 전적: 운영진 화면이 저장본에 넣고(ar), 공개 화면 '칼바람 전적' 탭에 보여 줌 ---------- */
@@ -2330,7 +2336,7 @@ function exMount(n){const A=SNAP&&SNAP.ex;if(!A||!A.p||!Object.keys(A.p).length)
     '<div class="ar-box"><h3>최근 경기</h3><ul class="ar-g">'+(A.g||[]).map(g=>'<li><time>'+fd(g.t)+'</time><span class="'+(g.w?'w':'l')+'"><em>'+(g.w?'승':'패')+'</em></span><span>'+(g.o?'<b>vs '+esc(g.o)+'</b> · ':'')+(g.n||[]).map(esc).join(', ')+'</span></li>').join('')+'</ul></div>';}
 function arMount(n,O){O=O||{k:'ar',id:'arPub',tag:'칼바람',title:'칼바람 전적',desc:'칼바람 방에서 기록한 경기만 모았어요'};const A=SNAP&&SNAP[O.k];if(!A||!A.p||!Object.keys(A.p).length)return;
   if(!document.getElementById('arcss')){const st=document.createElement('style');st.id='arcss';st.textContent=ARCSS;document.head.appendChild(st);}
-  let el=document.getElementById(O.id);if(!el){el=document.createElement('section');el.id=O.id;el.setAttribute('aria-label',O.title);n.appendChild(el);}
+  const el=document.createElement('section');
   const MIN=3,P=Object.entries(A.p).map(([nm,[w,l,f]])=>({nm,w,l,g:w+l,r:w+l?w/(w+l):0,f:f||''}));
   const ok=P.filter(x=>x.g>=MIN).sort((a,b)=>b.r-a.r||b.g-a.g||a.nm.localeCompare(b.nm,'ko')),few=P.filter(x=>x.g<MIN).sort((a,b)=>b.g-a.g||b.w-a.w);
   const best=(arr,k)=>arr.slice().sort((a,b)=>b[k]-a[k]||b.g-a.g)[0],mw=best(P,'w'),mg=best(P,'g'),mr=ok[0];
@@ -2340,7 +2346,7 @@ function arMount(n,O){O=O||{k:'ar',id:'arPub',tag:'칼바람',title:'칼바람 �
     '<div class="ar-hl"><div><span>최다승</span><b>'+esc(mw.nm)+'</b><small>'+mw.w+'승</small></div><div><span>최고 승률 ('+MIN+'판 이상)</span><b>'+(mr?esc(mr.nm):'-')+'</b><small>'+(mr?pc(mr)+' · '+mr.g+'판':'아직 없어요')+'</small></div><div><span>최다 출전</span><b>'+esc(mg.nm)+'</b><small>'+mg.g+'판</small></div></div>'+
     '<div class="ar-box"><h3>순위 <small style="font-weight:400;color:#5b616b;font-size:12.5px">승률 순 · '+MIN+'판 미만은 아래에</small></h3><table class="ar-t"><thead><tr><th>#</th><th>이름</th><th class="hm">판</th><th>승패</th><th>승률</th><th class="hm">최근 5판</th></tr></thead><tbody>'+ok.map((x,i)=>row(x,i,false)).join('')+few.map((x,i)=>row(x,i,true)).join('')+'</tbody></table></div>'+
     (O.k==='evg'?'<div class="ar-box"><h3>최근 경기</h3><div style="padding:10px 12px">'+(A.g||[]).map(g=>evCard(g)).join('')+'</div></div>':'<div class="ar-box"><h3>최근 경기</h3><ul class="ar-g">'+(A.g||[]).map(g=>'<li><time>'+fd(g.t)+'</time><span class="w"><em>승</em>'+g.w.map(esc).join(', ')+'</span><span class="l"><em>패</em>'+g.l.map(esc).join(', ')+'</span></li>').join('')+'</ul></div>');
-  if(O.k==='evg')if(!document.getElementById('evccss')){const st=document.createElement('style');st.id='evccss';st.textContent=EVCCSS;document.head.appendChild(st);}}
+  RELX[O.k]=el.innerHTML;}
 function myMount(n){const st=document.createElement('style');st.textContent=MYCSS;document.head.appendChild(st);
   const el=document.createElement('section');el.id='myScore';el.setAttribute('aria-label','내 점수');n.appendChild(el);myDraw();
   el.addEventListener('submit',e=>{e.preventDefault();const on=document.querySelector('#mydd:not([hidden]) .my-op.on');myPick(on?on.dataset.myp:String(document.getElementById('myq').value||'').trim());});
@@ -4800,18 +4806,9 @@ document.getElementById('rooms').addEventListener('click',e=>{
 /* 공개 화면 탭: 신청 / 이번 내전 / 토토 / 팀짜기 보드 / 내 점수 / 기록실(라이벌·동료·원수는 기록실 어워드 안에 있음) / 건의하기 */
 (function(){
   const n=document.getElementById('snapnote');if(!n)return;
-  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')&&!e.classList.contains('hx-evrules')],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ex','외전 전적',e=>e.id==='exPub'],['rel','기록실',e=>e.id==='relBox'||e.id==='arPub'||e.id==='evPub'||e.id==='relSub'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['rule','내전 규칙',e=>e.id==='rulePub'],['guide','사용 설명서',e=>e.id==='guidePub'],['apple','사과게임',e=>e.id==='appleSec'],['sg','건의하기',e=>e.id==='sgBox']];
+  const G=[['su','신청',e=>e.classList.contains('hx-su')],['room','이번 내전',e=>e.classList.contains('hx-room')&&!e.classList.contains('hx-evrules')],['toto','내전 토토',e=>e.id==='totoSec'],['me','내 점수',e=>e.id==='myScore'],['ex','외전 전적',e=>e.id==='exPub'],['rel','기록실',e=>e.id==='relBox'],['bd','팀짜기 보드',e=>e.id==='bdBoard'],['rule','내전 규칙',e=>e.id==='rulePub'],['guide','사용 설명서',e=>e.id==='guidePub'],['apple','사과게임',e=>e.id==='appleSec'],['sg','건의하기',e=>e.id==='sgBox']];
   const nav=document.createElement('nav');nav.className='stabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','공개 화면 종류');n.parentNode.insertBefore(nav,n);
-  let cur=null,rsub='relBox';try{cur=localStorage.getItem('lol-stab');if(cur==='ev')cur='room';if(cur==='ar'||cur==='evg'){rsub=cur==='ar'?'arPub':'evPub';cur='rel';}rsub=localStorage.getItem('lol-rsub')||rsub;}catch(e){}
-  /* 기록실 하위 탭: 기록실 / 칼바람 / 이벤트전 (칼바람·이벤트 기록이 있을 때만) */
-  const RS=[['relBox','기록실'],['arPub','칼바람'],['evPub','이벤트전']];
-  function subDraw(){const got=RS.filter(([id])=>{const e=document.getElementById(id);return e&&e.parentNode===n;});let sb=document.getElementById('relSub');
-    if(got.length<2){if(sb)sb.remove();RS.forEach(([id])=>{const e=document.getElementById(id);if(e)e.classList.remove('rsoff');});return;}
-    if(!got.some(([id])=>id===rsub))rsub=got[0][0];
-    if(!sb){sb=document.createElement('div');sb.id='relSub';sb.className='relsub';sb.setAttribute('role','tablist');sb.setAttribute('aria-label','기록실 보기');sb.addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;rsub=b.dataset.rs;try{localStorage.setItem('lol-rsub',rsub);}catch(_){}subDraw();});}
-    const first=document.getElementById(got[0][0]);if(sb.nextElementSibling!==first||sb.parentNode!==n)n.insertBefore(sb,first);
-    const h=got.map(([id,l])=>'<button type="button" role="tab" data-rs="'+id+'" aria-selected="'+(id===rsub)+'">'+l+'</button>').join('');if(sb.innerHTML!==h)sb.innerHTML=h;
-    got.forEach(([id])=>document.getElementById(id).classList.toggle('rsoff',id!==rsub));}
+  let cur=null;try{cur=localStorage.getItem('lol-stab');if(cur==='ev')cur='room';if(cur==='ar'||cur==='evg')cur='rel';}catch(e){}
   const grp=e=>{const g=G.find(x=>x[2](e));return g?g[0]:null;};
   function draw(){
     if(nav.hidden&&document.body.classList.contains('snap'))nav.hidden=false;
@@ -4821,7 +4818,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
     if(!cur||!has[cur]){const done=n.querySelector('.hx-room .hx-teams');cur=done?'room':ks[0][0];}
     nav.innerHTML=ks.map(([k,l])=>'<button type="button" role="tab" data-st="'+k+'" aria-selected="'+(k===cur)+'" tabindex="'+(k===cur?0:-1)+'">'+l+(k==='room'&&cnt.room>1?'<small>'+cnt.room+'</small>':'')+'</button>').join('');
     kids.forEach(e=>{const k=grp(e);e.classList.toggle('soff',!!k&&k!==cur);});
-    n.classList.add('tabbed');subDraw();
+    n.classList.add('tabbed');
   }
   function go(k,focus){cur=k;try{localStorage.setItem('lol-stab',k);}catch(e){}draw();const b=nav.querySelector('[data-st="'+k+'"]');if(focus&&b)b.focus();
     const top=nav.getBoundingClientRect().top+window.scrollY;if(window.scrollY>top)window.scrollTo({top});}
