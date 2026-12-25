@@ -934,7 +934,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 </div>
 <div data-rv="perf" hidden>
 <h2>활약 점수 미리보기</h2>
-<p class="sub">리플로 기록한 협곡 경기의 세부 기록으로 계산한 <b>미리보기</b>예요. <b>팀 짜기에는 아직 쓰지 않아요.</b> 같은 라인끼리 비교해 최근 10판 평균을 냈어요. 라인별 비중 — 탑: KDA 30·딜 35·골드 25·포탑 파괴 10 / 정글: KDA 30·딜 20·골드 20·시야 10·오브젝트(용·바론·전령·유충) 20 / 미드: KDA 30·딜 35·골드 25·킬 관여율 10 / 원딜: KDA 30·딜 40·골드 30 / 서폿: KDA 35·딜 10·골드 10·시야 45 (%). 보정은 활약 지수 × 0.5, 최대 ±0.5점이고 리플 5판 미만은 적용하지 않아요. 머리글을 누르면 정렬돼요.</p>
+<p class="sub">리플로 기록한 협곡 경기의 세부 기록으로 계산한 <b>미리보기</b>예요. <b>팀 짜기에는 아직 쓰지 않아요.</b> 같은 라인끼리 비교해 최근 10판 평균을 냈어요. 라인별 비중 — 탑: KDA 30·딜 35·골드 25·포탑 파괴 10 / 정글: KDA 30·딜 20·골드 20·시야 10·오브젝트(용·바론·전령·유충) 20 / 미드: KDA 30·딜 35·골드 25·킬 관여율 10 / 원딜: KDA 30·딜 40·골드 30 / 서폿: KDA 35·딜 10·골드 10·시야 45 (%). <b>사람·라인별로 따로</b> 계산해요(한 사람이 여러 라인을 가면 라인마다 한 줄). 보정은 활약 지수 × 0.5, 최대 ±0.5점이고 그 라인 리플이 3판 미만이면 적용하지 않아요. 머리글을 누르면 정렬돼요.</p>
 <div class="box" id="perftbl" style="padding:12px"></div>
 </div>
 <div data-rv="aram" hidden>
@@ -4779,25 +4779,26 @@ const EVCCSS='.evc{border:1px solid #e4e2dc;border-radius:10px;background:#fff;p
  '.evc-t>div{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}.evc-p{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 6px;border-radius:6px;background:#f6f5f1}.evc-p small{color:#8a909a;font-size:11px}.evc-p i{font-style:normal;color:#8a909a;font-size:11.5px}'+
  '.evc-p.on{background:#ffe3c4;outline:2px solid #e39a4f}.evc .chi{margin:0;display:inline-block;vertical-align:middle}.evfix{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#f6f5f1;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px}.evfix select{width:auto;font:inherit;padding:3px 6px}.evfix-r{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.evfix-r[hidden]{display:none}';
 /* 활약 점수 미리보기(팀 짜기에는 아직 안 씀): 리플 세부 기록(st)·라인(ln)이 있는 협곡 경기만.
-   같은 라인끼리 KDA·팀 내 딜 비중·분당 골드·분당 시야를 표준점수로 바꿔 라인별 가중 합 → 최근 10판 평균 → ×0.5, ±0.5 제한, 리플 5판 미만은 0 */
+   같은 라인끼리 KDA·팀 내 딜 비중·분당 골드·분당 시야를 표준점수로 바꿔 라인별 가중 합 → 최근 10판 평균 → ×0.5, ±0.5 제한, 사람·라인별로 따로, 그 라인 리플 3판 미만은 0 */
 /* 라인별 비중: 탑(시야 대신 포탑 파괴) · 정글(시야 일부를 오브젝트로) · 미드(시야 대신 킬 관여율) · 원딜(시야 없음, 딜·골드 +5%씩) */
-const PFW=[{kda:.3,dmg:.35,gold:.25,tur:.1},{kda:.3,dmg:.2,gold:.2,vis:.1,obj:.2},{kda:.3,dmg:.35,gold:.25,kp:.1},{kda:.3,dmg:.4,gold:.3},{kda:.35,dmg:.1,gold:.1,vis:.45}],PFK=['kda','dmg','gold','vis','tur','obj','kp'];
+const PFW=[{kda:.3,dmg:.35,gold:.25,tur:.1},{kda:.3,dmg:.2,gold:.2,vis:.1,obj:.2},{kda:.3,dmg:.35,gold:.25,kp:.1},{kda:.3,dmg:.4,gold:.3},{kda:.35,dmg:.1,gold:.1,vis:.45}],PFK=['kda','dmg','gold','vis','tur','obj','kp'],PFMIN=3;
 function perfCalc(){const G=(games||[]).filter(g=>g.st&&g.ln&&Array.isArray(g.ln.w)&&g.ln.w.length===5&&Array.isArray(g.ln.l)&&g.ln.l.length===5).slice().sort((a,b)=>(a.t||0)-(b.t||0)),S=[];
   G.forEach(g=>{const min=(+((g.meta||{}).gameLength)||0)/60000;['w','l'].forEach(sd=>{const T=g.ln[sd].map(n=>String(n||'').trim()),dm=n=>+((g.st[n]||{}).TOTAL_DAMAGE_DEALT_TO_CHAMPIONS)||0,td=T.reduce((a,n)=>a+dm(n),0),tk=T.reduce((a,n)=>a+(+((g.st[n]||{}).CHAMPIONS_KILLED)||0),0);
     T.forEach((n,L)=>{const x=g.st[n];if(!x||!n)return;const k=+x.CHAMPIONS_KILLED||0,d=+x.NUM_DEATHS||0,a=+x.ASSISTS||0;S.push({n,L,t:g.t||0,kda:Math.min(10,(k+a)/Math.max(1,d)),dmg:td?dm(n)/td:0,gold:min>5?(+x.GOLD_EARNED||0)/min:null,vis:min>5?(+x.VISION_SCORE||0)/min:null,tur:+x.TURRETS_KILLED||0,obj:(+x.DRAGON_KILLS||0)+(+x.BARON_KILLS||0)+(+x.RIFT_HERALD_KILLS||0)+(+x.HORDE_KILLS||0),kp:tk?Math.min(1,(k+a)/tk):null});});});});
   const B=[0,1,2,3,4].map(L=>{const o={};PFK.forEach(k=>{const v=S.filter(s=>s.L===L&&s[k]!=null).map(s=>s[k]),m=v.length?v.reduce((a,b)=>a+b,0)/v.length:0,sd=v.length>1?Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/v.length):0;o[k]=[m,sd||1];});return o;});
   S.forEach(s=>{const b=B[s.L],w=PFW[s.L];s.z=PFK.reduce((a,k)=>a+(s[k]==null||!w[k]?0:w[k]*(s[k]-b[k][0])/b[k][1]),0);});
-  const by={};S.forEach(s=>(by[s.n]||(by[s.n]=[])).push(s));
-  return Object.keys(by).filter(inPl).map(n=>{const A=by[n],R=A.slice(-10),av=k=>{const v=R.filter(s=>s[k]!=null).map(s=>s[k]);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;},z=R.reduce((a,s)=>a+s.z,0)/R.length,lc=[0,0,0,0,0];R.forEach(s=>lc[s.L]++);
-    return {n,cnt:A.length,used:R.length,kda:av('kda'),dmg:av('dmg'),gold:av('gold'),vis:av('vis'),tur:av('tur'),obj:av('obj'),kp:av('kp'),lane:lc.indexOf(Math.max(...lc)),z,b:A.length>=5?Math.max(-.5,Math.min(.5,Math.round(z*.5*100)/100)):0};}).sort((a,b)=>b.b-a.b||b.z-a.z);}
+  /* 사람·라인별로 따로: 같은 사람이라도 라인마다 다른 활약 점수 */
+  const by={};S.forEach(s=>{const k=s.n+'\u0001'+s.L;(by[k]||(by[k]=[])).push(s);});
+  return Object.keys(by).filter(k=>inPl(k.split('\u0001')[0])).map(k=>{const A=by[k],n=A[0].n,R=A.slice(-10),av=k=>{const v=R.filter(s=>s[k]!=null).map(s=>s[k]);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;},z=R.reduce((a,s)=>a+s.z,0)/R.length;
+    return {n,cnt:A.length,used:R.length,kda:av('kda'),dmg:av('dmg'),gold:av('gold'),vis:av('vis'),tur:av('tur'),obj:av('obj'),kp:av('kp'),lane:A[0].L,z,b:A.length>=PFMIN?Math.max(-.5,Math.min(.5,Math.round(z*.5*100)/100)):0};}).sort((a,b)=>b.b-a.b||b.z-a.z);}
 let PFS='b',PFD=1;
 function perfDraw(){const el=document.getElementById('perftbl');if(!el||SNAPMODE||!DB||!CAN)return;let R=[];try{R=perfCalc();}catch(e){el.innerHTML='<p class="sc">계산하지 못했어요.</p>';return;}
   if(!R.length){el.innerHTML='<p class="sc">리플 세부 기록이 있는 경기가 아직 없어요.</p>';return;}
   const key={n:x=>x.n,cnt:x=>x.cnt,lane:x=>x.lane,kda:x=>x.kda??-1,dmg:x=>x.dmg??-1,gold:x=>x.gold??-1,vis:x=>x.vis??-1,tur:x=>x.tur??-1,obj:x=>x.obj??-1,kp:x=>x.kp??-1,z:x=>x.z,b:x=>x.b}[PFS];R.sort((a,b)=>{const p=key(a),q=key(b);return (typeof p==='string'?p.localeCompare(q,'ko'):q-p)*PFD;});
   const th=(k,t)=>'<th><button type="button" class="sm" data-pfs="'+k+'">'+t+(PFS===k?(PFD>0?' ▼':' ▲'):'')+'</button></th>',f=(v,d)=>v==null?'-':v.toFixed(d),sg=v=>(v>0?'+':'')+v.toFixed(2);
-  const on=R.filter(x=>x.cnt>=5);
-  el.innerHTML='<p class="sc" style="margin:0 0 8px">대상 '+R.length+'명 · 보정 적용(리플 5판 이상) '+on.length+'명 · 플러스 '+on.filter(x=>x.b>0).length+'명 / 마이너스 '+on.filter(x=>x.b<0).length+'명</p><div class="scroll"><table class="hs"><thead><tr>'+th('n','이름')+th('lane','주 라인')+th('cnt','리플 판수')+th('kda','KDA')+th('dmg','딜 비중')+th('gold','분당 골드')+th('vis','분당 시야')+th('tur','포탑 파괴')+th('obj','오브젝트')+th('kp','킬 관여')+th('z','활약 지수')+th('b','보정(미리보기)')+'</tr></thead><tbody>'+
-    R.map(x=>'<tr'+(x.cnt<5?' style="color:var(--muted)"':'')+'><td>'+esc(x.n)+'</td><td>'+KO[x.lane]+'</td><td>'+x.cnt+(x.cnt>10?' <small class="sc">(최근 10)</small>':'')+'</td><td>'+f(x.kda,2)+'</td><td>'+(x.dmg==null?'-':Math.round(x.dmg*100)+'%')+'</td><td>'+f(x.gold,0)+'</td><td>'+f(x.vis,2)+'</td><td>'+f(x.tur,1)+'</td><td>'+f(x.obj,1)+'</td><td>'+(x.kp==null?'-':Math.round(x.kp*100)+'%')+'</td><td>'+sg(x.z)+'</td><td><b style="color:'+(x.b>0?'var(--ok)':x.b<0?'var(--bad)':'inherit')+'">'+(x.cnt<5?'미적용':sg(x.b))+'</b></td></tr>').join('')+'</tbody></table></div>';}
+  const on=R.filter(x=>x.cnt>=PFMIN),np=new Set(R.map(x=>x.n)).size;
+  el.innerHTML='<p class="sc" style="margin:0 0 8px">대상 '+np+'명 · '+R.length+'줄(사람·라인별) · 보정 적용(그 라인 리플 '+PFMIN+'판 이상) '+on.length+'줄 · 플러스 '+on.filter(x=>x.b>0).length+'줄 / 마이너스 '+on.filter(x=>x.b<0).length+'줄</p><div class="scroll"><table class="hs"><thead><tr>'+th('n','이름')+th('lane','라인')+th('cnt','그 라인 판수')+th('kda','KDA')+th('dmg','딜 비중')+th('gold','분당 골드')+th('vis','분당 시야')+th('tur','포탑 파괴')+th('obj','오브젝트')+th('kp','킬 관여')+th('z','활약 지수')+th('b','보정(미리보기)')+'</tr></thead><tbody>'+
+    R.map(x=>'<tr'+(x.cnt<PFMIN?' style="color:var(--muted)"':'')+'><td>'+esc(x.n)+'</td><td>'+KO[x.lane]+'</td><td>'+x.cnt+(x.cnt>10?' <small class="sc">(최근 10)</small>':'')+'</td><td>'+f(x.kda,2)+'</td><td>'+(x.dmg==null?'-':Math.round(x.dmg*100)+'%')+'</td><td>'+f(x.gold,0)+'</td><td>'+f(x.vis,2)+'</td><td>'+f(x.tur,1)+'</td><td>'+f(x.obj,1)+'</td><td>'+(x.kp==null?'-':Math.round(x.kp*100)+'%')+'</td><td>'+sg(x.z)+'</td><td><b style="color:'+(x.b>0?'var(--ok)':x.b<0?'var(--bad)':'inherit')+'">'+(x.cnt<PFMIN?'미적용':sg(x.b))+'</b></td></tr>').join('')+'</tbody></table></div>';}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pfs]');if(!b)return;const k=b.dataset.pfs;if(PFS===k)PFD=-PFD;else{PFS=k;PFD=1;}perfDraw();});
 /* 운영진 화면: 이벤트 전적 */
 function evStatDraw(){if(!document.getElementById('evccss')){const st=document.createElement('style');st.id='evccss';st.textContent=EVCCSS;document.head.appendChild(st);}const sec=document.getElementById('evsec');if(!sec)return;if(SNAPMODE||!DB||!CAN||!EVG.length){sec.hidden=true;return;}sec.hidden=false;
