@@ -35,6 +35,16 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
+    // 알림 받는 기기: 공개 화면이 "알림 켜기" 때 자기 기기 한 줄만 만들고 고침(누구나 읽기 불가). 알림 서버(서비스 계정)와 운영진만 읽고 지움
+    match /push/{id} {
+      allow create, update: if id.matches('p-[0-9a-z]{6,24}')
+        && request.resource.data.keys().hasOnly(['j', 't'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 1500
+        && request.resource.data.t == request.time;
+      allow read, delete: if isStaff();
+    }
+
     // 나머지 전부(games, pool, rooms, signup, meta, sgmeta, sglog, users …): 운영진만
     match /{col}/{id} {
       allow read, write: if isStaff() && !(col in ['cfg', 'pub', 'inbox']);
