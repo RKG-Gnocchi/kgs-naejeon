@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>기사단 내전 앱 설치 · 알림 켜기 안내</title>
+<meta name="theme-color" content="#23272e">
+<link rel="icon" href="ico/app-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#18202b;--muted:#5f6b7a;--line:#dde2e8;--ink:#23272e;--ac:#14796b;--warn:#b8323f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
+header{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+header img{width:52px;height:52px;border-radius:12px}
+h1{font-size:22px;margin:0;line-height:1.3}
+.lead{color:var(--muted);font-size:15px;margin:10px 0 18px}
+.tabs{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.tabs button{flex:1;font:inherit;font-size:14px;font-weight:700;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 6px;margin:14px 0}
+h2{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2 .no{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ac);color:#fff;font-size:14px;flex:none}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 14px 34px;font-size:15.5px}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-size:13px;font-weight:800}
+.k{display:inline-block;padding:1px 8px;border-radius:7px;border:1px solid var(--line);background:#f7f8fa;font-weight:700;font-size:14px;white-space:nowrap}
+.k.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.tip{background:#eef7f4;border-radius:10px;padding:10px 12px;font-size:14px;margin:4px 0 14px}
+.warn{background:#fdeff0;border-radius:10px;padding:10px 12px;font-size:14px;margin:4px 0 14px}
+.sub{color:var(--muted);font-size:13.5px}
+.go{display:block;text-align:center;background:var(--ink);color:#fff;text-decoration:none;font-weight:800;padding:14px;border-radius:12px;font-size:16px;margin:16px 0}
+.chk li{margin:0 0 8px;font-size:15px}
+.pane{display:none}.pane.on{display:block}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-bottom:12px}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{white-space:nowrap;font-weight:700;padding-right:10px}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="ico/app-192.png" alt=""><h1>기사단 내전 앱 설치<br>· 알림 켜기 안내</h1></header>
+<p class="lead">기사단 내전 사이트를 <b>폰 홈 화면에 앱처럼</b> 깔고, <b>내전 신청 열림 · 팀 확정 · 토토 마감 10분 전 · 운영진 공지</b> 알림을 받는 방법이에요. 따로 회원 가입이나 앱스토어 설치는 필요 없어요. 2분이면 끝나요.</p>
+
+<div class="tabs" role="tablist">
+<button type="button" data-p="sam" class="on">갤럭시<br><span class="sub" style="color:inherit;font-weight:500">삼성 인터넷</span></button>
+<button type="button" data-p="chr">안드로이드<br><span class="sub" style="color:inherit;font-weight:500">Chrome</span></button>
+<button type="button" data-p="ios">아이폰<br><span class="sub" style="color:inherit;font-weight:500">Safari</span></button>
+</div>
+<p class="sub" style="margin:2px 0 0">평소 쓰는 브라우저를 고르세요. 잘 모르겠으면 갤럭시는 <b>삼성 인터넷</b>(파란 행성 아이콘)이에요.</p>
+
+<!-- ===== 삼성 인터넷 ===== -->
+<section class="pane on" data-pane="sam">
+<div class="card"><h2><span class="no">1</span>앱 설치하기</h2>
+<ol class="steps">
+<li><b>삼성 인터넷</b>으로 아래 주소를 열어요.<br><span class="k">rkg-gnocchi.github.io/kgs-naejeon</span></li>
+<li>화면 아래쪽 <span class="k">≡</span>(메뉴)를 눌러요.</li>
+<li><span class="k">+ 현재 페이지 추가</span> → <span class="k">홈 화면</span>을 눌러요.</li>
+<li><span class="k">추가</span>를 누르면 홈 화면에 <b>기사단 내전</b> 아이콘이 생겨요.</li>
+</ol>
+<div class="tip">💡 주소창 오른쪽에 <span class="k">⬇</span>(설치) 아이콘이 보이면 그걸 눌러도 돼요.</div>
+</div>
+<div class="card"><h2><span class="no">2</span>알림 켜기</h2>
+<ol class="steps">
+<li>홈 화면의 <b>기사단 내전</b> 아이콘으로 앱을 열어요.</li>
+<li>오른쪽 위 <span class="k">🔔 알림</span> 버튼을 눌러요.</li>
+<li>받고 싶은 알림에 체크해요. (모두 체크 추천)</li>
+<li><b>내 이름</b>을 골라요. 고르면 팀 확정 때 <b>"블루팀 미드로 출전해요"</b>처럼 내 팀·라인을 알려 줘요.</li>
+<li><span class="k dark">알림 켜기</span> → 폰에서 묻는 창에서 <span class="k">허용</span>을 눌러요.</li>
+<li><b>"알림을 켰어요"</b>가 나오고 버튼이 <span class="k">🔔 알림 켜짐</span>으로 바뀌면 끝!</li>
+</ol>
+</div>
+<div class="card"><h2><span class="no">3</span>알림이 안 오면 (갤럭시)</h2>
+<ol class="steps">
+<li><b>삼성 인터넷</b> → <span class="k">≡</span> → <span class="k">설정</span> → <span class="k">사이트 및 다운로드</span> → <span class="k">알림</span><br>맨 위 <b>알림 허용</b>을 켜고, 목록의 <b>rkg-gnocchi.github.io</b>가 <b>허용</b>인지 확인해요.</li>
+<li>폰 <span class="k">설정</span> → <span class="k">애플리케이션</span> → <span class="k">삼성 인터넷</span> → <span class="k">알림</span><br><b>알림 허용</b>을 켜고, 아래 항목(사이트 알림)도 모두 켜요.</li>
+<li>같은 화면 <span class="k">배터리</span> → <span class="k">제한 없음</span>으로 바꿔요.</li>
+<li>삼성 인터넷을 최근 앱 목록에서 밀어서 완전히 닫았다가 다시 열어요.</li>
+</ol>
+<div class="tip">💡 갤럭시에서 앱 알림은 <b>"삼성 인터넷"</b> 이름으로 와요. 그래서 2번 설정이 제일 중요해요.</div>
+</div>
+</section>
+
+<!-- ===== Chrome ===== -->
+<section class="pane" data-pane="chr">
+<div class="card"><h2><span class="no">1</span>앱 설치하기</h2>
+<ol class="steps">
+<li><b>Chrome</b>으로 아래 주소를 열어요.<br><span class="k">rkg-gnocchi.github.io/kgs-naejeon</span></li>
+<li>오른쪽 위 <span class="k">📱 앱·알림</span> 버튼 → <span class="k dark">앱 설치</span>를 눌러요.</li>
+<li>설치 창에서 <span class="k">설치</span>를 누르면 홈 화면에 <b>기사단 내전</b> 아이콘이 생겨요.</li>
+</ol>
+<div class="tip">💡 <span class="k">앱 설치</span> 버튼이 안 보이면 오른쪽 위 <span class="k">⋮</span> → <span class="k">앱 설치</span> 또는 <span class="k">홈 화면에 추가</span>를 눌러요.</div>
+</div>
+<div class="card"><h2><span class="no">2</span>알림 켜기</h2>
+<ol class="steps">
+<li>홈 화면의 <b>기사단 내전</b> 아이콘으로 앱을 열어요.</li>
+<li>오른쪽 위 <span class="k">🔔 알림</span> 버튼을 눌러요.</li>
+<li>받고 싶은 알림에 체크하고 <b>내 이름</b>을 골라요.</li>
+<li><span class="k dark">알림 켜기</span> → <span class="k">허용</span>을 눌러요.</li>
+<li>버튼이 <span class="k">🔔 알림 켜짐</span>으로 바뀌면 끝!</li>
+</ol>
+</div>
+<div class="card"><h2><span class="no">3</span>알림이 안 오면 (Chrome)</h2>
+<ol class="steps">
+<li><b>Chrome</b> → <span class="k">⋮</span> → <span class="k">설정</span> → <span class="k">사이트 설정</span> → <span class="k">알림</span><br><b>rkg-gnocchi.github.io</b>가 <b>허용</b>인지 확인해요. (차단에 있으면 눌러서 허용)</li>
+<li>폰 <span class="k">설정</span> → <span class="k">애플리케이션</span> → <span class="k">기사단 내전</span>(없으면 <span class="k">Chrome</span>) → <span class="k">알림</span>을 모두 켜요.</li>
+<li>같은 화면 <span class="k">배터리</span> → <span class="k">제한 없음</span>으로 바꿔요.</li>
+</ol>
+</div>
+</section>
+
+<!-- ===== 아이폰 ===== -->
+<section class="pane" data-pane="ios">
+<div class="warn">⚠️ 아이폰은 <b>iOS 16.4 이상</b>이어야 하고, 꼭 <b>Safari</b>로 홈 화면에 추가한 앱에서만 알림을 켤 수 있어요. (카카오톡 안에서 열린 화면이나 Chrome 앱에서는 안 돼요)</div>
+<div class="card"><h2><span class="no">1</span>앱 설치하기</h2>
+<ol class="steps">
+<li><b>Safari</b>로 아래 주소를 열어요.<br><span class="k">rkg-gnocchi.github.io/kgs-naejeon</span><br><span class="sub">카톡에서 링크를 눌렀다면 오른쪽 아래 <b>⋯ → Safari로 열기</b></span></li>
+<li>화면 아래(또는 위) <span class="k">공유 □↑</span> 버튼을 눌러요.</li>
+<li>목록을 내려서 <span class="k">홈 화면에 추가</span> → 오른쪽 위 <span class="k">추가</span>를 눌러요.</li>
+</ol>
+</div>
+<div class="card"><h2><span class="no">2</span>알림 켜기</h2>
+<ol class="steps">
+<li><b>홈 화면의 기사단 내전 아이콘</b>으로 앱을 열어요. (Safari 말고 꼭 아이콘으로!)</li>
+<li>오른쪽 위 <span class="k">🔔 알림</span> 버튼을 눌러요.</li>
+<li>받고 싶은 알림에 체크하고 <b>내 이름</b>을 골라요.</li>
+<li><span class="k dark">알림 켜기</span> → <span class="k">허용</span>을 눌러요.</li>
+<li>버튼이 <span class="k">🔔 알림 켜짐</span>으로 바뀌면 끝!</li>
+</ol>
+</div>
+<div class="card"><h2><span class="no">3</span>알림이 안 오면 (아이폰)</h2>
+<ol class="steps">
+<li>아이폰 <span class="k">설정</span> → <span class="k">알림</span> → <span class="k">기사단 내전</span> → <b>알림 허용</b>을 켜요.</li>
+<li><b>집중 모드(방해 금지)</b>가 켜져 있으면 꺼요.</li>
+<li>그래도 안 되면 홈 화면 아이콘을 지우고 1단계부터 다시 해요.</li>
+</ol>
+</div>
+</section>
+
+<div class="card"><h2>🔔 어떤 알림이 오나요?</h2>
+<table>
+<tr><td>📢 내전 신청 열림</td><td>새 내전 모집이 열리면 바로</td></tr>
+<tr><td>⚔️ 팀 확정</td><td>팀이 짜지면. 이름을 골랐으면 내 팀·라인까지</td></tr>
+<tr><td>🎲 토토 마감 10분 전</td><td>내전에 안 나가는 사람에게만, 토토 걸 시간 알림</td></tr>
+<tr><td>📣 운영진 공지</td><td>"오늘 21시 2명 부족해요" 같은 급한 공지</td></tr>
+</table>
+<p class="sub" style="margin-top:-4px">알림을 누르면 앱의 해당 화면으로 바로 열려요.</p>
+</div>
+
+<div class="card"><h2>❓ 자주 묻는 질문</h2>
+<ul class="chk" style="padding-left:18px">
+<li><b>알림 종류나 이름을 바꾸고 싶어요</b><br>앱에서 <span class="k">🔔 알림 켜짐</span> → 바꾸고 <span class="k dark">저장</span>.</li>
+<li><b>알림을 그만 받고 싶어요</b><br>앱에서 <span class="k">🔔 알림 켜짐</span> → <span class="k">알림 끄기</span>.</li>
+<li><b>같은 알림이 2번 와요</b><br>같은 폰의 브라우저 두 곳(예: 삼성 인터넷 + Chrome)에서 알림을 켠 경우예요. 안 쓰는 쪽에서 <span class="k">알림 끄기</span>를 눌러요.</li>
+<li><b>앱을 지웠다가 다시 깔았어요</b><br>알림 설정도 지워지므로 <b>2단계 알림 켜기</b>를 다시 해 주세요.</li>
+<li><b>개인정보는요?</b><br>로그인·전화번호 없이 기기 알림 주소와 고른 이름만 저장돼요. 운영진만 볼 수 있어요.</li>
+</ul>
+</div>
+
+<a class="go" href="./?app=1">기사단 내전 열기 →</a>
+<footer>그래도 안 되면 운영진에게 <b>폰 기종 · 브라우저 · 화면 캡처</b>를 보내 주세요.</footer>
+</div>
+<script>
+(function(){var ua=navigator.userAgent,p=/iphone|ipad|ipod/i.test(ua)?'ios':/SamsungBrowser/i.test(ua)?'sam':/android/i.test(ua)?'chr':'sam';
+var q=new URLSearchParams(location.search).get('p');if(q&&/^(sam|chr|ios)$/.test(q))p=q;
+function go(k){document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.p===k);});document.querySelectorAll('.pane').forEach(function(s){s.classList.toggle('on',s.dataset.pane===k);});}
+document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)go(b.dataset.p);});go(p);})();
+</script>
+</body>
+</html>
