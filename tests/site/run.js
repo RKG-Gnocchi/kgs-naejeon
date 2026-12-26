@@ -6,7 +6,7 @@ const {chromium}=require('playwright');const path=require('path');const fs=requi
 const ROOT=path.resolve(__dirname,'../..'),FAKE=fs.readFileSync(__dirname+'/fakefb.js','utf8'),LIVE=process.argv.includes('--live');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext();
 await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/,r=>r.fulfill({contentType:'application/javascript',body:FAKE}));
-await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore)-compat\.js/,r=>r.fulfill({contentType:'application/javascript',body:''}));
+await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|app-check)-compat\.js/,r=>r.fulfill({contentType:'application/javascript',body:''}));
 await ctx.route(/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|script\.google\.com|communitydragon\.org/,r=>r.fulfill({body:''}));
 if(LIVE)await ctx.route(/firestore\.googleapis\.com/,r=>r.fulfill({status:404,body:''}));
 await ctx.route('http://kgs.test/**',r=>{const u=new URL(r.request().url());const f=u.pathname==='/'?(LIVE?path.join(__dirname,'out/index-live.html'):path.join(ROOT,'index.html')):path.join(ROOT,u.pathname);if(fs.existsSync(f))r.fulfill({path:f});else r.fulfill({status:404,body:''});});
