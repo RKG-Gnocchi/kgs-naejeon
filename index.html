@@ -814,7 +814,7 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 <main>
 <header class="top"><h1>기사단 운영실</h1><span class="topm">운영진</span></header>
 <p class="sub">내전 신청·팀 짜기(티어·라인별 점수 균형)·결과 기록, 리그전 팀 구성·일정·순위, 솔랭 챌린지 기간·참가자·정산까지 한곳에서 운영합니다.</p>
-<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button></nav>
+<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button><button role="tab" data-tabbtn="push" aria-selected="false">알림 기기<span class="cnt" data-tabcnt="push" hidden></span></button></nav>
 <div id="snapnote" class="box" hidden></div>
 <section class="tp" data-tab="today" role="tabpanel">
 <div class="rvtabs tvtabs" role="tablist" aria-label="오늘의 내전 보기"><button type="button" role="tab" data-tvb="signup" aria-selected="false">내전 신청<span class="cnt" id="tvcnt" hidden></span></button><button type="button" role="tab" data-tvb="room" aria-selected="true">내전 방</button><button type="button" role="tab" data-tvb="toto" aria-selected="false">내전 토토</button></div>
@@ -1116,16 +1116,20 @@ body.snap :is(.to-box,.my-box,.bd-box,.sgpf,.hx-su){box-shadow:0 1px 2px rgba(17
 </div>
 <div id="pushsec" hidden style="margin-top:32px">
 <h2>알림 보내기</h2>
-<p class="sub">공개 화면의 “앱·알림”에서 알림을 켠 기기로 보내요. <b>내전 신청 열림(제목 있는 새 모집) · 팀 확정 · 토토 마감 10분 전</b>은 알림 서버가 1분마다 확인해 자동으로 보내고, 여기서는 운영진 공지를 직접 보내요.</p>
+<p class="sub">공개 화면의 “앱·알림”에서 알림을 켠 기기로 보내요. 기기 목록은 <b>알림 기기</b> 탭에서 관리해요. <b>내전 신청 열림(제목 있는 새 모집) · 팀 확정 · 토토 마감 10분 전</b>은 알림 서버가 1분마다 확인해 자동으로 보내고, 여기서는 운영진 공지를 직접 보내요.</p>
 <div class="box" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><span id="pushcnt" class="sc">불러오는 중…</span><input id="pusht" maxlength="60" placeholder="제목 (예: 오늘 21시 내전 인원 2명 부족해요)"><input id="pushb" maxlength="200" placeholder="내용 (선택)"><div style="display:flex;gap:8px;align-items:center"><button type="button" class="go" id="pushgo">공지 보내기</button><span id="pushmsg" class="sc"></span></div></div>
-<h3 style="margin:18px 0 4px">등록 기기 <button type="button" class="thbtn" id="pushre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h3>
-<p class="sub">알림을 켠 기기 목록이에요. <b>시험</b>은 그 기기 한 대에만 시험 알림을 보내요. 같은 사람·같은 기기가 두 줄이면 <b>중복</b>으로 표시돼요(같은 폰의 브라우저 두 곳에서 켜면 알림이 2번 와요). 끊긴 기기는 알림을 보낼 때 자동으로 지워져요. 기기 칸이 비어 있으면 그 기기에서 알림 설정을 한 번 다시 저장하면 나와요.</p>
-<div class="box" id="pushdev" style="padding:8px 10px;overflow-x:auto"></div>
 </div>
 <div id="iconsec" hidden style="margin-top:32px">
 <h2>라인 아이콘</h2>
 <p class="sub">주인에게만 보입니다. 여기 올린 이미지가 로그인 없는 사람과 초대받지 않은 사람이 보는 확정 화면의 라인 아이콘으로 쓰입니다. 정사각형 PNG나 SVG를 권장하며, 올리지 않은 라인은 기본 아이콘으로 나옵니다.</p>
 <div class="box" id="ilist" style="padding:12px 14px"></div>
+</div>
+</section>
+<section class="tp" data-tab="push" role="tabpanel">
+<div id="pushdevsec" hidden>
+<h2>등록 기기 <button type="button" class="thbtn" id="pushre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2>
+<p class="sub">알림을 켠 기기 목록이에요. <b>시험</b>은 그 기기 한 대에만 시험 알림을 보내요. 같은 사람·같은 기기가 두 줄이면 <b>중복</b>으로 표시돼요(같은 폰의 브라우저 두 곳에서 켜면 알림이 2번 와요). 끊긴 기기는 알림을 보낼 때 자동으로 지워져요. 기기 칸이 비어 있으면 그 기기에서 알림 설정을 한 번 다시 저장하면 나와요.</p>
+<div class="box" id="pushdev" style="padding:8px 10px;overflow-x:auto"></div>
 </div>
 </section>
 <section class="tp" data-tab="bet" role="tabpanel">
@@ -5328,15 +5332,15 @@ function mount(){const h=document.querySelector('header.top');if(!h||h.querySele
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();setTimeout(mount,1500);setTimeout(refresh,2500);
 /* 운영진 화면: 알림 보내기 */
 window.PUSHAPI=PUSHAPI;
-(function w(n){try{if(typeof DB!=='undefined'&&DB&&typeof CAN!=='undefined'&&CAN&&!SNAPMODE){const box=document.getElementById('pushsec');if(!box)return;box.hidden=false;
+(function w(n){try{if(typeof DB!=='undefined'&&DB&&typeof CAN!=='undefined'&&CAN&&!SNAPMODE){const box=document.getElementById('pushsec');if(!box)return;box.hidden=false;const dsec=document.getElementById('pushdevsec');if(dsec){dsec.hidden=false;if(typeof tabSync==='function')tabSync();}
   const msg=(t,bad)=>{const p=document.getElementById('pushmsg');p.textContent=t;p.style.color=bad?'#b8323f':'';};
   const post=async o=>{if(!PUSHAPI)throw new Error('알림 서버 주소(PUSHAPI)가 아직 없어요');const u=firebase.auth().currentUser;if(!u)throw new Error('운영진 로그인이 필요해요');const tok=await u.getIdToken();const r=await fetch(PUSHAPI,{method:'POST',body:JSON.stringify(Object.assign({tok},o))});return r.json();};
   const KN={sg:'신청',pk:'팀',to:'토토',nt:'공지'},ago=t=>{if(!t)return '-';const m=Math.round((Date.now()-t)/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전';};
   const devs=async()=>{const bx=document.getElementById('pushdev');bx.innerHTML='<span class="sc">불러오는 중…</span>';try{const q=await firebase.firestore().collection('push').get();
     const L=q.docs.map(d=>{let v={};try{v=JSON.parse(d.data().j||'{}');}catch(_){}return {id:d.id,v};}).sort((a,b)=>(!!a.v.off-!!b.v.off)||(b.v.at||0)-(a.v.at||0));
-    if(!L.length){bx.innerHTML='<span class="sc">아직 알림을 켠 기기가 없어요.</span>';return;}
+    if(!L.length){if(typeof tabCnt==='function')tabCnt('push',0);bx.innerHTML='<span class="sc">아직 알림을 켠 기기가 없어요.</span>';return;}
     const dup={};L.forEach(x=>{if(x.v.n&&x.v.d){const k=x.v.n+'|'+x.v.d;dup[k]=(dup[k]||0)+1;}});const N=names().sort((a,b)=>a.localeCompare(b,'ko'));
-    bx.innerHTML='<table class="pdt"><thead><tr><th>이름</th><th>기기</th><th>받는 알림</th><th>상태</th><th>설정한 때</th><th></th></tr></thead><tbody>'+L.map(x=>{const v=x.v,dp=v.n&&v.d&&dup[v.n+'|'+v.d]>1;
+    if(typeof tabCnt==='function')tabCnt('push',L.filter(x=>!x.v.off).length);bx.innerHTML='<table class="pdt"><thead><tr><th>이름</th><th>기기</th><th>받는 알림</th><th>상태</th><th>설정한 때</th><th></th></tr></thead><tbody>'+L.map(x=>{const v=x.v,dp=v.n&&v.d&&dup[v.n+'|'+v.d]>1;
       return '<tr data-pid="'+x.id+'"'+(v.off?' class="off"':'')+'><td><select data-pdn><option value="">(이름 없음)</option>'+(v.n&&!N.includes(v.n)?'<option selected>'+esc2(v.n)+'</option>':'')+N.map(n=>'<option'+(v.n===n?' selected':'')+'>'+esc2(n)+'</option>').join('')+'</select></td>'+
       '<td>'+(v.d?esc2(v.d):'<span class="sc">-</span>')+(dp?' <b class="pdup">중복</b>':'')+'</td><td>'+((v.k||Object.keys(KN)).map(k=>KN[k]||k).join('·'))+'</td><td>'+(v.off?'꺼짐':'켜짐')+'</td><td>'+ago(v.at)+'</td>'+
       '<td class="pda">'+(v.off?'':'<button type="button" data-pdt>시험</button>')+'<button type="button" data-pdo>'+(v.off?'켜기':'끄기')+'</button><button type="button" data-pdx>삭제</button></td></tr>';}).join('')+'</tbody></table><div class="sc" id="pdmsg" style="margin-top:6px"></div>';
