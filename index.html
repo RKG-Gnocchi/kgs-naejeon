@@ -5285,7 +5285,7 @@ let n=0;(function wait(){try{if(typeof DB!=='undefined'&&DB&&CAN&&!SNAPMODE){box
    PUSHVAPID: Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서의 "키 쌍"(공개 키)
    PUSHAPI : apps-script/push.gs 를 웹 앱으로 배포한 주소. 둘 다 비어 있으면 알림 켜기는 숨김(앱 설치는 됨) */
 (function(){
-const PUSHVAPID='',PUSHAPI='https://script.google.com/macros/s/AKfycbzpZiP9TxkR11Vl38BOyvQK8GPv90kZaflPM0279epswBylIT6D83Ii7TWLBTaqgdWoew/exec';
+const PUSHVAPID='BHpLmhMt0ubtSk_cfh4w2i_EtgjDSJ1okgYszsviyGw90NWVVjM7dcwZ3nT_RcqNnWenzq2AUVUZNnSrhPd5f-M',PUSHAPI='https://script.google.com/macros/s/AKfycbzpZiP9TxkR11Vl38BOyvQK8GPv90kZaflPM0279epswBylIT6D83Ii7TWLBTaqgdWoew/exec';
 const PK='kgs-push',KINDS=[['sg','내전 신청 열림'],['pk','팀 확정'],['to','토토 마감 10분 전'],['nt','운영진 공지']];
 const ok=('serviceWorker' in navigator)&&(location.protocol==='https:'||location.hostname==='localhost');
 let REG=null,BIP=null;
