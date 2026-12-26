@@ -4467,13 +4467,14 @@ function apDraw(){const b=document.getElementById('apb');if(!b)return;['aprc','a
   if(!AP.g.length){b.innerHTML='<div class="ap-idle">시작을 누르면 사과가 깔려요 · 최고 기록 '+AP.best+'점</div>';}
   else b.innerHTML=AP.g.map(v=>'<span class="ap'+(v?'':' gone')+'">'+(v?'<i>'+v+'</i>':'')+'</span>').join('');
   b.classList.toggle('off',AP.st!=='play');const sc=document.getElementById('apsc');if(sc)sc.textContent=AP.sc;const m=document.getElementById('apsum');if(m&&!AP.sel){m.textContent=AP.st==='play'?'':'';m.className='ap-sum';}}
-function apEnd(){const e=document.getElementById('apend');if(!e)return;const nb=AP.sc>AP.best;if(nb){AP.best=AP.sc;apSave({best:AP.sc});}
+function apEnd(){const e=document.getElementById('apend');if(!e)return;const bad=apCheck({v:2,s:AP.sc,sd:AP.sd,mv:AP.mv});if(bad){AP.bad=bad;e.hidden=false;e.innerHTML='<div class="ap-res"><b>'+AP.sc+'점</b><span>진행 기록과 점수가 맞지 않아 랭킹에 올릴 수 없어요 ('+esc(bad)+')</span></div>';return;}AP.bad='';const nb=AP.sc>AP.best;if(nb){AP.best=AP.sc;apSave({best:AP.sc});}
   const L=apLoad(),P=(typeof bdP==='function'?bdP():[]).slice().sort((a,b)=>a.n.localeCompare(b.n,'ko'));
   e.hidden=false;e.innerHTML='<div class="ap-res"><b>'+AP.sc+'점</b>'+(nb?'<span>내 최고 기록!</span>':'<span>내 최고 '+AP.best+'점</span>')+'</div>'+
     '<div class="ap-send"><label>이름 <select id="apn"><option value="">— 기사단원 고르기 —</option>'+P.map(p=>'<option'+(p.n===L.n?' selected':'')+'>'+esc(p.n)+'</option>').join('')+'</select></label>'+
     '<label>라이엇 태그 <input id="apg" maxlength="10" placeholder="# 뒤 (예: KR1)" value="'+esc(L.g||'')+'" autocomplete="off"></label><button type="button" class="hx-go" data-apsend>랭킹에 올리기</button></div><div class="hx-rpm" id="apmsg"></div>';}
 function apSend(){const n=(document.getElementById('apn')||{}).value||'',g=String((document.getElementById('apg')||{}).value||'').replace(/#/g,'').trim(),m=document.getElementById('apmsg');
   if(!n||!g){m.className='hx-rpm bad';m.textContent='이름을 고르고 라이엇 태그(# 뒤)를 적어 주세요. 운영진이 본인인지 확인하는 데 써요.';return;}
+  {const bad=apCheck({v:2,s:AP.sc,sd:AP.sd,mv:AP.mv});if(bad){m.className='hx-rpm bad';m.textContent='진행 기록과 점수가 맞지 않아 올릴 수 없어요 ('+bad+')';return;}}
   const o={v:2,n,g,s:AP.sc,at:Date.now(),sd:AP.sd,mv:AP.mv},txt='[사과게임] '+n+' '+AP.sc+'점\n#F1:'+b64e(o);apSave({n,g,last:o});
   const a=document.createElement('a');a.href=gfUrl(txt);a.target='_blank';a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();
   /* 바로 반영: 누구나 읽는 pubsu 에 사람별 최고 기록 한 줄(전체·이번 달) */
