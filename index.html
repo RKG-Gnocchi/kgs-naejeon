@@ -895,6 +895,44 @@ html.st-lock,html.st-lock body{overflow:hidden}
   /* 고정 요소: 노치·홈 바 피하기 */
   body.snap main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 }
+/* ---------- 운영진 화면 모바일(≤640px): 넘침 막기·버튼 40~44px·입력 16px·표 줄이기. 데스크톱·공개 화면은 그대로 ---------- */
+@media (max-width:640px){
+  body:not(.snap) nav.tabs{--stl:#000;--str:#000;scroll-behavior:smooth;
+    -webkit-mask-image:linear-gradient(90deg,var(--stl) 0,#000 28px,#000 calc(100% - 28px),var(--str) 100%);
+    mask-image:linear-gradient(90deg,var(--stl) 0,#000 28px,#000 calc(100% - 28px),var(--str) 100%)}
+  body:not(.snap) nav.tabs.st-l{--stl:transparent}
+  body:not(.snap) nav.tabs.st-r{--str:transparent}
+  body:not(.snap) nav.tabs button{min-height:46px;font-size:15px}
+  body:not(.snap) main :is(.rvtabs,.pvtabs,.lg-sub) button{min-height:44px}
+  body:not(.snap) main button:not(td button):not(th button):not(.sm):not(.cnt){min-height:40px}
+  body:not(.snap) main button.sm{min-height:36px;padding-inline:10px}
+  body:not(.snap) main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){font-size:16px}
+  body:not(.snap) :is(#tb,#lgroot,#calin) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea),body:not(.snap) input#calin{font-size:16px}
+  /* 내전 방: 옵션 줄이 화면 밖으로 나가지 않게 */
+  body:not(.snap) .opts .opt{white-space:normal;flex-wrap:wrap;max-width:100%;row-gap:6px}
+  body:not(.snap) .opts .opt :is(#gsd,#gst){flex:1 1 130px;min-width:0}
+  body:not(.snap) #gsth{flex:1 1 100%}
+  /* 팀 구성 후보 표: 다섯 열이 화면 안에 */
+  body:not(.snap) table.tm{min-width:0}
+  body:not(.snap) .tm :is(th,td){padding:6px 4px;font-size:13px;white-space:nowrap}
+  body:not(.snap) .tm td .tag{display:inline-block;margin:0 2px 0 0}
+  body:not(.snap) .tm td .tag:first-of-type{margin-left:0}
+  body:not(.snap) .tm td:has(.tag){white-space:normal;word-break:keep-all;line-height:1.35}
+  body:not(.snap) #tb td.rl{min-width:0;width:88px}
+  body:not(.snap) #tb td.rl input{width:100%}
+  body:not(.snap) #tb td:nth-child(2) select{min-width:150px}
+  /* 내전 기록: 개인 누적 기록 이름이 세로로 쪼개지지 않게, 경기 카드 아래 버튼 줄 바꿈 */
+  body:not(.snap) #hist table.hs :is(td,th){white-space:nowrap;padding:7px 8px}
+  body:not(.snap) .gown{flex-wrap:wrap;row-gap:6px}
+  body:not(.snap) .gown button{white-space:nowrap}
+  /* 규칙 표: 설명 열이 잘리지 않게 줄바꿈 */
+  body:not(.snap) section[data-tab="rules"] table.rt{min-width:0;font-size:13.5px}
+  body:not(.snap) section[data-tab="rules"] table.rt :is(th,td){padding:8px 6px;word-break:keep-all;overflow-wrap:anywhere}
+  /* 리그전: 승점 줄·일정 표 */
+  body:not(.snap) #lgroot .lg-row>*{flex:0 1 auto;min-width:0}
+  body:not(.snap) #lgroot .lg-t td{white-space:nowrap}
+  body:not(.snap) .betf textarea{box-sizing:border-box}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -5164,6 +5202,16 @@ document.getElementById('rooms').addEventListener('click',e=>{
   new MutationObserver(draw).observe(document.body,{attributes:true,attributeFilter:['class']});
   draw();
 })();
+</script>
+<script>
+/* 운영진 화면 폰: 위 탭 줄에서 고른 탭을 가운데로, 넘길 탭이 있는 쪽만 흐리게 */
+(function(){const nav=document.querySelector('nav.tabs[aria-label="화면 선택"]');if(!nav)return;const mq=matchMedia('(max-width:640px)');
+  const edge=()=>{const m=nav.scrollWidth-nav.clientWidth;nav.classList.toggle('st-l',nav.scrollLeft>4);nav.classList.toggle('st-r',m>4&&nav.scrollLeft<m-4);};
+  const center=()=>{if(!mq.matches||document.body.classList.contains('snap'))return;const b=nav.querySelector('[aria-selected="true"]');if(!b||nav.scrollWidth<=nav.clientWidth+1)return;
+    const x=Math.max(0,b.offsetLeft-nav.offsetLeft-(nav.clientWidth-b.offsetWidth)/2);if(Math.abs(nav.scrollLeft-x)>2)nav.scrollTo({left:x});};
+  nav.addEventListener('scroll',edge,{passive:true});addEventListener('resize',()=>{edge();center();});
+  new MutationObserver(()=>{center();setTimeout(edge,350);}).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-selected']});
+  setTimeout(()=>{center();edge();},300);})();
 </script>
 <script>
 /* 대회 전력 분석 양식으로 보낼 데이터: 참가자 풀 + 내전 점수 + 경기 요약 */
