@@ -11,17 +11,32 @@ const INBOX_URL='https://script.google.com/macros/s/INBOX/exec';
 const GRANGE="'설문지 응답 시트1'!A2:B",SGLOGR="'건의 답변'!A2:B",SGLOGA="'건의 답변'!A:B";
 if(!window.firebase){console.warn('firebase SDK 없음');return;}
 firebase.initializeApp(CFG);
+/* ---------- 보안 1: App Check(reCAPTCHA v3) — 우리 사이트에서 온 요청만 DB 가 받게. 사이트 키를 넣으면 켜짐(비어 있으면 꺼짐) ---------- */
+const RECAPTCHA_KEY='';
+try{if(RECAPTCHA_KEY&&firebase.appCheck)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(RECAPTCHA_KEY),true);}catch(e){console.warn('appcheck',e);}
 const auth=firebase.auth(),fs=firebase.firestore(),TS=firebase.firestore.Timestamp,SV=()=>firebase.firestore.FieldValue.serverTimestamp();
 const KST=9*36e5,low=s=>String(s||'').trim().toLowerCase();
 
 /* ---------- 로그인 · 권한 ---------- */
+/* 앱(홈 화면 설치)에서 새로고침 때 로그인이 풀리지 않게: 로그인 저장 방식을 '이 기기에 계속 저장'으로 고정하고, 브라우저가 저장 공간을 지우지 않게 요청 */
+const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(_){return false;}})();
+const persistP=(()=>{try{return Promise.resolve(auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)).catch(()=>{});}catch(_){return Promise.resolve();}})();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(_){}
 let ROLE=null;
-const authReady=new Promise(res=>{const un=auth.onAuthStateChanged(async u=>{un();
+/* ---------- 보안 2: 익명 로그인 — 공개 화면 방문자에게 보이지 않는 익명 계정을 붙여, 실시간 신청 줄·사과게임 기록·알림 기기는
+   만든 사람(같은 브라우저)만 고칠 수 있게(o = 익명 uid). 익명 계정은 운영진 권한이 없고 화면에도 안 보임 ---------- */
+let ANON=null;
+window.kgsAuth=()=>{const c=auth.currentUser;if(c)return Promise.resolve(c);if(!auth.signInAnonymously)return Promise.resolve(null);
+  return ANON||(ANON=auth.signInAnonymously().then(r=>r&&r.user).catch(e=>{ANON=null;console.warn('anon',e&&e.code);return null;}));};
+window.kgsUid=()=>{const c=auth.currentUser;return c?c.uid:'';};
+const authReady=new Promise(res=>{persistP.then(()=>{const un=auth.onAuthStateChanged(async u=>{un();
+  if(u&&u.isAnonymous)u=null;
   if(u){let r={};try{const s=await fs.doc('cfg/roles').get();r=s.exists?s.data():{};}catch(_){}
     const e=low(u.email),own=(r.owner||[]).map(low).includes(e),ed=own||(r.editors||[]).map(low).includes(e);
     ROLE={u,email:u.email||'',owner:own,edit:ed};
     if(ed)fs.doc('users/'+u.uid).set(enc({name:u.displayName||u.email||'',email:u.email||''})).catch(()=>{});}
-  res(ROLE);});});
+  try{if(ROLE&&ROLE.edit)localStorage.setItem('kgs-staff',ROLE.email);}catch(_){}
+  res(ROLE);if(!ROLE)setTimeout(()=>window.kgsAuth(),300);});});});
 
 /* ---------- DB 래퍼(claude.use('db') 와 같은 모양) ---------- */
 function enc(d){return {j:JSON.stringify(d===undefined?{}:d),u:Date.now()};}
@@ -55,7 +70,9 @@ const tms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
 const LIVE={};
 function live(col,fmt){if(LIVE[col])return LIVE[col].ready;const o=LIVE[col]={rows:[]};
   o.ready=new Promise(res=>{fs.collection(col).orderBy('t').onSnapshot(q=>{
-    o.rows=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return [x.ts||fmt(tms(x.t)),String(x.c||'')];});res();},err=>{console.warn(col,err);res();});});
+    o.rows=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return [x.ts||fmt(tms(x.t)),String(x.c||'')];});res();
+      /* 새 줄이 들어오면 화면에 알림 → 운영진 화면이 백그라운드여도 바로 처리 */
+      try{window.dispatchEvent(new CustomEvent('fb-live',{detail:col}));}catch(_){}},err=>{console.warn(col,err);res();});});
   return o.ready;}
 const MCP={callTool:async(server,tool,a)=>{a=a||{};
   if(server==='Google Sheets'&&tool==='get_values'){
@@ -80,7 +97,7 @@ window.addEventListener('click',e=>{if(e.defaultPrevented)return;
   const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a||a.href.indexOf(INBOX_URL)!==0)return;
   e.preventDefault();let txt='';try{txt=new URL(a.href).searchParams.get('d')||'';}catch(_){}
   if(!txt){toast('보낼 내용이 없어요.',1);return;}
-  fs.collection('inbox').add({c:txt,t:SV()}).then(()=>{toast(/#C1:/.test(txt)?'신청을 취소했어요. 신청자 목록에서 바로 빠져요.':/#S1:/.test(txt)?'신청됐어요! 신청자 목록에 바로 나와요.':'접수됐어요! 잠시 뒤 화면에 반영됩니다.');
+  window.kgsAuth().then(()=>fs.collection('inbox').add({c:txt,t:SV()})).then(()=>{toast(/#C1:/.test(txt)?'신청을 취소했어요. 신청자 목록에서 바로 빠져요.':/#S1:/.test(txt)?'신청됐어요! 신청자 목록에 바로 나와요.':'접수됐어요! 잠시 뒤 화면에 반영됩니다.');
       try{window.dispatchEvent(new CustomEvent('fb-inbox',{detail:txt}));}catch(_){}})
     .catch(err=>toast('접수하지 못했어요. 잠시 뒤 다시 눌러 주세요. ('+((err&&err.code)||'오류')+')',1));},false);
 
@@ -92,15 +109,16 @@ const CSS='#fb-bar{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset
 function bar(){const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   const b=document.createElement('div');b.id='fb-bar';document.body.appendChild(b);
   authReady.then(()=>{
-    if(!ROLE){b.innerHTML='<button type="button" data-fb="in">운영진 로그인</button>';}
+    if(!ROLE){let was='';try{was=localStorage.getItem('kgs-staff')||'';}catch(_){}
+      b.innerHTML='<button type="button" data-fb="in">'+(was?'운영진 다시 로그인':'운영진 로그인')+'</button>';}
     else{b.innerHTML='<span>'+esc(ROLE.email)+(ROLE.owner?' · 주인':ROLE.edit?' · 편집자':' · 권한 없음')+'</span>'+
       (ROLE.owner?'<label>가져오기(파일)<input type="file" accept=".json,application/json" data-fb="imp" hidden></label><button type="button" data-fb="clip">가져오기(클립보드)</button>':'')+
       '<button type="button" data-fb="out">로그아웃</button>';}});
   b.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.fb;
     if(k==='in'){const pv=new firebase.auth.GoogleAuthProvider();
-      try{await auth.signInWithPopup(pv);location.reload();}
-      catch(err){if(err&&/popup/.test(err.code||''))auth.signInWithRedirect(pv);else toast('로그인하지 못했어요 ('+((err&&err.code)||'오류')+')',1);}}
-    if(k==='out'){await auth.signOut();location.reload();}
+      try{await persistP;await auth.signInWithPopup(pv);location.reload();}
+      catch(err){if(err&&/popup/.test(err.code||'')&&!STANDALONE)auth.signInWithRedirect(pv);else toast('로그인하지 못했어요 ('+((err&&err.code)||'오류')+')'+(STANDALONE?' · 앱에서 안 되면 브라우저에서 로그인해 보세요':''),1);}}
+    if(k==='out'){try{localStorage.removeItem('kgs-staff');}catch(_){}await auth.signOut();location.reload();}
     if(k==='clip'){let s='';try{s=await navigator.clipboard.readText();}catch(_){toast('클립보드를 읽지 못했어요. 파일로 가져와 주세요.',1);return;}importText(s);}});
   b.addEventListener('change',e=>{const i=e.target;if(i.dataset.fb==='imp'&&i.files&&i.files[0])i.files[0].text().then(importText).finally(()=>{i.value='';});});}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

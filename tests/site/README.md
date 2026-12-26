@@ -1,0 +1,19 @@
+# 사이트 테스트 도구
+
+| 파일 | 하는 일 |
+|---|---|
+| `run.js` | 테스트 실행기. 가짜 Firebase로 `index.html`을 띄우고 끝나면 콘솔 오류를 출력해요. |
+| `check.js` | 기본 확인. 공개 화면과 주인 로그인 화면에 콘솔 오류가 없는지 봐요. **고친 뒤 매번 실행하세요.** |
+| `live.py` | 실제 공개 저장본(pub/snap)을 받아 `out/index-live.html`을 만들어요. |
+| `example-live.js` | 실제 데이터로 내 점수 카드를 여는 예시예요. 새 테스트를 만들 때 복사해서 쓰세요. |
+| `fakefb.js` | 가짜 Firebase. 데이터는 `localStorage 'fakefs'`(문서 경로 → 객체)에 넣어요. 로그인은 `window.__FAKEUSER`로 해요. |
+| `ddmock.js` | 가짜 Data Dragon. 챔피언 그림은 주황 네모로 나와요. |
+
+```bash
+node tests/site/run.js tests/site/check.js          # 기본 확인
+python3 tests/site/live.py                           # 실제 공개 데이터 받기
+node tests/site/run.js tests/site/example-live.js --live
+```
+
+- 테스트 파일은 `module.exports=async({page,errs,out})=>{…}` 모양이에요. 결과물은 `out/`에 저장되고 커밋되지 않아요.
+- 운영진 화면을 띄우려면 `fakefs`에 `'cfg/roles':{owner:['o@x.com'],editors:[]}`를 넣고, `page.addInitScript`로 `window.__FAKEUSER={uid:'u1',email:'o@x.com'}`를 먼저 넣어요.
