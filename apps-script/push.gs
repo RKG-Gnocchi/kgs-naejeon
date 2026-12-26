@@ -39,9 +39,9 @@ function fsDel_(path) { UrlFetchApp.fetch(FS + path, { method: 'delete', headers
 function subs_() { return fsList_('push').filter(function (d) { return d.v && d.v.tk && !d.v.off; }); }
 
 /* ---------- FCM 보내기: msgFor(sub) → {title, body, url} 또는 null(이 기기는 건너뜀). 끊긴 기기는 지움 ---------- */
-function send_(msgFor, kind) {
+function send_(msgFor, kind, only) {
   var S = subs_(), reqs = [], ids = [], h = { Authorization: 'Bearer ' + oauth_() };
-  S.forEach(function (s) { if (kind && s.v.k && s.v.k.indexOf(kind) < 0) return; var m = msgFor(s.v); if (!m) return;
+  S.forEach(function (s) { if (only && s.id !== only) return; if (kind && s.v.k && s.v.k.indexOf(kind) < 0) return; var m = msgFor(s.v); if (!m) return;
     reqs.push({ url: 'https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', method: 'post', contentType: 'application/json', headers: h, muteHttpExceptions: true,
       payload: JSON.stringify({ message: { token: s.v.tk, webpush: { notification: { title: m.title, body: m.body || '', icon: SITE + 'ico/app-192.png', tag: m.tag || undefined },
         fcm_options: { link: m.url || SITE } } } }) });
@@ -97,6 +97,9 @@ function doPost(e) {
     if (b.a === 'send') { var t = String(b.title || '').trim().slice(0, 60), body = String(b.body || '').trim().slice(0, 200); if (!t) return json_({ ok: false, msg: '제목을 적어 주세요.' });
       var r = send_(function () { return { title: '📣 ' + t, body: body, url: SITE, tag: 'nt' + Date.now() }; }, 'nt');
       return json_({ ok: true, msg: r.ok + '대에 보냈어요' + (r.gone ? ' (끊긴 기기 ' + r.gone + '대 정리)' : '') + '.', r: r }); }
+    if (b.a === 'test') { var id = String(b.id || ''); if (!/^p-[0-9a-z]{6,24}$/.test(id)) return json_({ ok: false, msg: '기기를 찾지 못했어요' });
+      var q = send_(function () { return { title: '🔔 알림 시험', body: '운영진이 보낸 시험 알림이에요', url: SITE, tag: 'test' }; }, null, id);
+      return json_(q.ok ? { ok: true, r: q } : { ok: false, gone: q.gone, msg: q.all ? (q.gone ? '끊긴 기기라서 목록에서 지웠어요.' : '보내지 못했어요.') : '꺼져 있거나 없는 기기예요.' }); }
     return json_({ ok: false, msg: '알 수 없는 요청' });
   } catch (x) { return json_({ ok: false, msg: '보내지 못했어요: ' + x.message }); }
 }
