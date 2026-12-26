@@ -50,6 +50,17 @@ service cloud.firestore {
       allow read, delete: if isStaff();
     }
 
+    // 디스코드 이름 연결: 디스코드로 로그인한 본인(uid = dc_<디스코드ID>)만 자기 신청(j)을 만들고 지움. 승인 이름 a 는 운영진만
+    match /dclink/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == id;
+      allow create: if request.auth != null && request.auth.uid == id && id.matches('dc_[0-9]{5,25}')
+        && request.resource.data.keys().hasOnly(['j', 't', 'o'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 500
+        && request.resource.data.t == request.time
+        && request.resource.data.o == request.auth.uid;
+    }
+
     // 나머지 전부(games, pool, rooms, signup, meta, sgmeta, sglog, users …): 운영진만
     match /{col}/{id} {
       allow read, write: if isStaff() && !(col in ['cfg', 'pub', 'inbox']);

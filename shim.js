@@ -29,8 +29,20 @@ let ANON=null;
 window.kgsAuth=()=>{const c=auth.currentUser;if(c)return Promise.resolve(c);if(!auth.signInAnonymously)return Promise.resolve(null);
   return ANON||(ANON=auth.signInAnonymously().then(r=>r&&r.user).catch(e=>{ANON=null;console.warn('anon',e&&e.code);return null;}));};
 window.kgsUid=()=>{const c=auth.currentUser;return c?c.uid:'';};
-const authReady=new Promise(res=>{persistP.then(()=>{const un=auth.onAuthStateChanged(async u=>{un();
-  if(u&&u.isAnonymous)u=null;
+/* ---------- 디스코드 로그인(선택): 알림 서버(Apps Script)가 디스코드 확인 뒤 Firebase 토큰을 #dctok= 로 넘겨줌. uid = dc_<디스코드ID>, 운영진 권한 없음 ---------- */
+const DC_APP='1583853604119519372',DC_REDIRECT='https://script.google.com/macros/s/AKfycbzpZiP9TxkR11Vl38BOyvQK8GPv90kZaflPM0279epswBylIT6D83Ii7TWLBTaqgdWoew/exec';
+const DCH=(()=>{try{const m=location.hash.match(/dctok=([^&]+)&st=([^&]*)/);if(!m)return null;history.replaceState(null,'',location.pathname+location.search);return {t:decodeURIComponent(m[1]),s:decodeURIComponent(m[2])};}catch(_){return null;}})();
+window.kgsDC={
+  user:()=>{const c=auth.currentUser;return c&&/^dc_/.test(c.uid)?c:null;},
+  info:async()=>{const c=window.kgsDC.user();if(!c)return null;let cl={};try{cl=(await c.getIdTokenResult()).claims||{};}catch(_){}return {uid:c.uid,id:cl.dc||c.uid.slice(3),dn:cl.dn||''};},
+  login:()=>{const st=Math.random().toString(36).slice(2,12);try{localStorage.setItem('kgs-dcst',st);}catch(_){}
+    location.href='https://discord.com/oauth2/authorize?'+new URLSearchParams({client_id:DC_APP,redirect_uri:DC_REDIRECT,response_type:'code',scope:'identify guilds.members.read',state:st,prompt:'none'});},
+  logout:async()=>{try{await auth.signOut();}catch(_){}location.reload();}};
+const dcIn=DCH?(async()=>{let st='';try{st=localStorage.getItem('kgs-dcst')||'';localStorage.removeItem('kgs-dcst');}catch(_){}
+  if(!st||st!==DCH.s){setTimeout(()=>toast('디스코드 로그인을 확인하지 못했어요. 다시 시도해 주세요.',1),800);return;}
+  try{await auth.signInWithCustomToken(DCH.t);setTimeout(()=>toast('디스코드로 로그인했어요.'),800);}catch(e){setTimeout(()=>toast('디스코드 로그인 실패 ('+((e&&e.code)||'오류')+')',1),800);}})():Promise.resolve();
+const authReady=new Promise(res=>{Promise.all([persistP,dcIn]).then(()=>{const un=auth.onAuthStateChanged(async u=>{un();
+  if(u&&(u.isAnonymous||/^dc_/.test(u.uid)))u=null;
   if(u){let r={};try{const s=await fs.doc('cfg/roles').get();r=s.exists?s.data():{};}catch(_){}
     const e=low(u.email),own=(r.owner||[]).map(low).includes(e),ed=own||(r.editors||[]).map(low).includes(e);
     ROLE={u,email:u.email||'',owner:own,edit:ed};

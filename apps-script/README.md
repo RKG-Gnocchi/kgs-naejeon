@@ -39,3 +39,12 @@
 - 코드를 고친 뒤에는 **배포 → 배포 관리 → 수정(연필) → 버전: 새 버전**으로 다시 배포(주소 그대로).
 - 아이폰은 사파리에서 **공유 → 홈 화면에 추가**한 앱에서만 알림을 켤 수 있어요(iOS 16.4 이상).
 - 끊긴 기기(앱 삭제·권한 해제)는 보낼 때 자동으로 `push` 에서 지워져요.
+
+# 디스코드 봇 (push.gs + worker/kgs-bot.js)
+- 스크립트 속성: `DC_SECRET`(디스코드 OAuth2 Client Secret), `DC_BOT`(Bot Token), `DC_GUILD`(서버 ID). 없으면 디스코드 기능은 꺼져 있어요.
+- 코드 안 상수(공개 값): `DC_APP`(APPLICATION ID), `DC_CHANNEL`(봇이 글 올리는 채널), `DC_REDIRECT`(이 웹 앱 주소 = 디스코드 OAuth2 Redirects 에 넣은 주소).
+- `doGet` 이 디스코드 로그인(`?code=`)을 받아 Firebase 사용자 지정 토큰을 만들어 사이트로 보냄(`#dctok=`).
+- `tick`(1분마다): 인원 부족 알림(`checkShort_`, 시작 1시간 전 10명 미만이면 채널 @here 한 번) · 칭호 역할(`syncRoles_`, 10분마다 바뀐 게 있을 때) · 팀 확정 때 채널에 [내 팀 보기] 버튼 글.
+- 한 번만 실행: `dcRegister`(/내팀 명령어 등록). 시험: `dcTestPost`(채널에 버튼 글), `dcSyncRoles`(칭호 역할 바로 맞추기).
+- 버튼·/내팀 답장은 Cloudflare Worker(`worker/kgs-bot.js`)가 함. Worker 변수: `DC_PUBLIC_KEY`(텍스트), `FB_SA`(비밀, 서비스 계정 JSON). 디스코드 개발자 포털 → General Information → INTERACTIONS ENDPOINT URL = Worker 주소.
+- 봇 역할은 서버 설정 → 역할에서 칭호 역할보다 위에 있어야 역할을 줄 수 있어요.

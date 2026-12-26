@@ -9,6 +9,15 @@ var SITE = 'https://rkg-gnocchi.github.io/kgs-naejeon/';
 var TOTO_WIN = 20 * 60000;   // 토토 마감: 팀 확정 + 20분 (예약 게임이면 게임 날 0시 기준은 사이트와 같게 gs 사용)
 var TOTO_WARN = 10 * 60000;  // 마감 10분 전 알림
 
+/* ---------- 디스코드 (봇 토큰·앱 비밀은 스크립트 속성 DC_BOT · DC_SECRET, 서버 ID 는 DC_GUILD) ---------- */
+var DC_APP = '1583853604119519372';
+var DC_CHANNEL = '1542043401988608050';   // 봇이 글을 올리는 채널
+var DC_GUILD0 = '993447947733835776';
+var DC_REDIRECT = 'https://script.google.com/macros/s/AKfycbzpZiP9TxkR11Vl38BOyvQK8GPv90kZaflPM0279epswBylIT6D83Ii7TWLBTaqgdWoew/exec';
+var DC_API = 'https://discord.com/api/v10';
+var SHORT_NEED = 10;                      // 한 방 인원
+var GRADE_COLOR = [0x9aa1aa, 0x34b876, 0x4a90e2, 0xe3ad1c, 0xe8336d];  // 칭호 등급 색(일반·희귀·영웅·전설·전용)
+
 function prop_(k, v) { var p = PropertiesService.getScriptProperties(); if (v === undefined) return p.getProperty(k); if (v === null) p.deleteProperty(k); else p.setProperty(k, v); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -33,6 +42,14 @@ function fsList_(col) {
   return out;
 }
 function fsGet_(path) { var r = UrlFetchApp.fetch(FS + path, { headers: { Authorization: 'Bearer ' + oauth_() }, muteHttpExceptions: true }); return r.getResponseCode() === 200 ? dec_(JSON.parse(r.getContentText())) : null; }
+/* 문서 필드 그대로(j 는 풀어서 v, 나머지 문자열 필드는 f) */
+function fsListRaw_(col) {
+  var out = [], tok = '', h = { Authorization: 'Bearer ' + oauth_() };
+  do { var r = JSON.parse(UrlFetchApp.fetch(FS + col + '?pageSize=300' + (tok ? '&pageToken=' + tok : ''), { headers: h, muteHttpExceptions: true }).getContentText() || '{}');
+    (r.documents || []).forEach(function (d) { var f = {}; Object.keys(d.fields || {}).forEach(function (k) { if (d.fields[k].stringValue != null) f[k] = d.fields[k].stringValue; });
+      out.push({ id: d.name.split('/').pop(), v: dec_(d), f: f }); }); tok = r.nextPageToken || ''; } while (tok);
+  return out;
+}
 function fsDel_(path) { UrlFetchApp.fetch(FS + path, { method: 'delete', headers: { Authorization: 'Bearer ' + oauth_() }, muteHttpExceptions: true }); }
 
 /* ---------- 받는 기기 ---------- */
@@ -57,7 +74,9 @@ function send_(msgFor, kind, only) {
 /* ---------- 자동 알림 (1분마다) ---------- */
 function tick() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
-  try { checkSignup_(); checkRooms_(); } finally { lock.releaseLock(); }
+  try { checkSignup_(); checkRooms_();
+    if (prop_('DC_BOT')) { try { checkShort_(); } catch (x) { Logger.log('short ' + x); } try { syncRoles_(); } catch (x) { Logger.log('roles ' + x); } }
+  } finally { lock.releaseLock(); }
 }
 /* 내전 신청 열림: 새 모집(ev)이 열려 있고 제목이 있을 때 한 번 (자정 자동 초기화처럼 제목 없는 모집은 알리지 않음) */
 function checkSignup_() {
@@ -73,7 +92,9 @@ function checkRooms_() {
     var name = String(r.n || '내전'), k1 = d.id + '@' + pa + ':pick', k2 = d.id + '@' + pa + ':toto';
     if (!done[k1] && now - pa < 30 * 60000) { done[k1] = now;
       send_(function (s) { var me = String(s.n || '').trim(), ia = A.indexOf(me), ib = B.indexOf(me);
-        return { title: '⚔️ 팀이 확정됐어요 · ' + name, body: ia >= 0 ? '블루팀 ' + LN[ia] + '로 출전해요' : ib >= 0 ? '레드팀 ' + LN[ib] + '로 출전해요' : '팀 구성을 확인하고 토토도 걸어 보세요', url: SITE + '?tab=room', tag: 'pk' + d.id }; }, 'pk'); }
+        return { title: '⚔️ 팀이 확정됐어요 · ' + name, body: ia >= 0 ? '블루팀 ' + LN[ia] + '로 출전해요' : ib >= 0 ? '레드팀 ' + LN[ib] + '로 출전해요' : '팀 구성을 확인하고 토토도 걸어 보세요', url: SITE + '?tab=room', tag: 'pk' + d.id }; }, 'pk');
+      if (prop_('DC_BOT')) try { dcPost_({ content: '⚔️ **팀이 확정됐어요 · ' + name + '**\n버튼을 누르면 내 팀·라인이 **나에게만** 보여요.',
+        components: [{ type: 1, components: [{ type: 2, style: 1, label: '내 팀 보기', custom_id: 'myteam', emoji: { name: '⚔️' } }, { type: 2, style: 5, label: '사이트에서 보기', url: SITE + '?tab=room' }] }] }); } catch (x) { Logger.log('dc pick ' + x); } }
     var gs = +r.gs || 0, dl = gs ? Math.max(gs, pa) : pa + TOTO_WIN, open = gs ? Math.max(pa, gs) : pa;
     if (!done[k2] && now >= open && now >= dl - TOTO_WARN && now < dl) { done[k2] = now;
       send_(function (s) { var me = String(s.n || '').trim(); if (A.indexOf(me) >= 0 || B.indexOf(me) >= 0) return null;
@@ -103,7 +124,115 @@ function doPost(e) {
     return json_({ ok: false, msg: '알 수 없는 요청' });
   } catch (x) { return json_({ ok: false, msg: '보내지 못했어요: ' + x.message }); }
 }
-function doGet() { return json_({ ok: true, ver: 1 }); }
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.code || p.error) return dcLogin_(p);
+  return json_({ ok: true, ver: 2 });
+}
+
+/* ======================= 디스코드 ======================= */
+function dcH_() { return { Authorization: 'Bot ' + prop_('DC_BOT'), 'Content-Type': 'application/json' }; }
+function dcGuild_() { return prop_('DC_GUILD') || DC_GUILD0; }
+function dcCall_(method, path, body) {
+  var o = { method: method, headers: dcH_(), muteHttpExceptions: true }; if (body != null) o.payload = JSON.stringify(body);
+  var r = UrlFetchApp.fetch(DC_API + path, o), c = r.getResponseCode();
+  if (c === 429) { Utilities.sleep(1500); r = UrlFetchApp.fetch(DC_API + path, o); c = r.getResponseCode(); }
+  var t = r.getContentText(); if (c >= 300) throw new Error(method + ' ' + path + ' ' + c + ' ' + t.slice(0, 200));
+  return t ? JSON.parse(t) : {};
+}
+function dcPost_(msg) { return dcCall_('post', '/channels/' + DC_CHANNEL + '/messages', Object.assign({ allowed_mentions: { parse: ['everyone'] } }, msg)); }
+function kstNow_() { var d = new Date(Date.now() + 9 * 36e5); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() }; }
+
+/* ---- 디스코드 로그인(선택): 디스코드 → 여기(code) → Firebase 로그인 토큰 만들어 사이트로 ---- */
+function dcLogin_(p) {
+  var page = function (title, body, link) {
+    var h = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><div style="font-family:sans-serif;max-width:420px;margin:60px auto;padding:0 20px;text-align:center">' +
+      '<h2 style="margin:0 0 10px">' + title + '</h2><p style="color:#555;line-height:1.6">' + body + '</p>' +
+      (link ? '<p><a id="go" href="' + link + '" target="_top" style="display:inline-block;background:#5865f2;color:#fff;font-weight:700;padding:12px 22px;border-radius:10px;text-decoration:none">사이트로 돌아가기</a></p>' +
+        '<script>try{window.top.location.href=' + JSON.stringify(link) + ';}catch(e){}</script>' : '') + '</div>';
+    return HtmlService.createHtmlOutput(h).setTitle('기사단 내전 · 디스코드 로그인').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  };
+  if (p.error || !p.code) return page('로그인을 취소했어요', '사이트로 돌아가서 다시 시도해 주세요.', SITE);
+  try {
+    var r = UrlFetchApp.fetch(DC_API + '/oauth2/token', { method: 'post', muteHttpExceptions: true,
+      payload: { client_id: DC_APP, client_secret: prop_('DC_SECRET'), grant_type: 'authorization_code', code: p.code, redirect_uri: DC_REDIRECT } });
+    if (r.getResponseCode() !== 200) return page('로그인하지 못했어요', '디스코드 응답 오류 (' + r.getResponseCode() + '). 잠시 뒤 다시 시도해 주세요.', SITE);
+    var at = JSON.parse(r.getContentText()).access_token, H = { headers: { Authorization: 'Bearer ' + at }, muteHttpExceptions: true };
+    var me = JSON.parse(UrlFetchApp.fetch(DC_API + '/users/@me', H).getContentText());
+    var mem = UrlFetchApp.fetch(DC_API + '/users/@me/guilds/' + dcGuild_() + '/member', H);
+    if (mem.getResponseCode() !== 200) return page('기사단 서버 멤버만 로그인할 수 있어요', '기사단 디스코드 서버에 들어와 있는 계정인지 확인해 주세요.', SITE);
+    var mj = {}; try { mj = JSON.parse(mem.getContentText()); } catch (x) {}
+    var dn = String(mj.nick || me.global_name || me.username || '').slice(0, 40);
+    var tok = fbCustomToken_('dc_' + me.id, { dc: me.id, dn: dn });
+    return page('디스코드 로그인 완료', dn + ' 님, 사이트로 돌아가는 중이에요.', SITE + '#dctok=' + encodeURIComponent(tok) + '&st=' + encodeURIComponent(p.state || ''));
+  } catch (x) { return page('로그인하지 못했어요', String(x.message || x).slice(0, 200), SITE); }
+}
+/* Firebase 사용자 지정 토큰(서비스 계정으로 서명, 1시간) */
+function fbCustomToken_(uid, claims) {
+  var sa = JSON.parse(prop_('SA_JSON') || '{}'), now = Math.floor(Date.now() / 1000), b64 = function (o) { return Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, ''); };
+  var head = b64({ alg: 'RS256', typ: 'JWT' }), body = b64({ iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
+    iat: now, exp: now + 3600, uid: uid, claims: claims });
+  var sig = Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(head + '.' + body, sa.private_key)).replace(/=+$/, '');
+  return head + '.' + body + '.' + sig;
+}
+
+/* ---- 인원 부족 알림: 열린 모집(제목 있음)에서 시간대별 가능 인원이 10명 미만이면 그 시간 1시간 전에 채널에 한 번 ---- */
+function checkShort_() {
+  var k = kstNow_(); if (k.mi > 50) return;
+  var snapDoc = fsGet_('pub/snap'), S = snapDoc || {}, su = S.su || {};
+  if (!su.ev || su.open === false || !String(su.title || '').trim()) return;
+  var slot = String(k.h + 1); if (['20', '21', '22', '23'].indexOf(slot) < 0) return;
+  var key = su.ev + '|' + k.y + k.mo + k.d + '|' + slot, done = JSON.parse(prop_('SHORT_DONE') || '{}'); if (done[key]) return;
+  var nid = function (s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); };
+  var P0 = fsList_('pubsu').map(function (d) { return d.v; }).filter(function (x) { return x && x.ev === su.ev && x.n && x.ev !== 'apple'; });
+  var X = {}; P0.forEach(function (x) { if (x.x) X[nid(x.n)] = 1; });
+  var L = (S.sl || []).filter(function (x) { return !X[nid(x.n)]; }), byN = {};
+  L.forEach(function (x) { byN[nid(x.n)] = x; }); P0.forEach(function (x) { if (!x.x) byN[nid(x.n)] = Object.assign({}, byN[nid(x.n)] || {}, x); });
+  var all = Object.keys(byN).map(function (k2) { return byN[k2]; }).filter(function (x) { return x.map !== 'aram' && x.map !== 'ext'; });
+  var at = function (x, h) { var a = String(x.h || 'any').split('|'); return a.indexOf('any') >= 0 || a.indexOf(h) >= 0; };
+  /* 더 이른 시간대에 이미 10명이 찼으면(방이 생김) 알리지 않음 */
+  for (var hh = 20; hh < +slot; hh++) if (all.filter(function (x) { return at(x, String(hh)); }).length >= SHORT_NEED) return;
+  var A = all.filter(function (x) { return at(x, slot); }), n = A.length; if (!n || n >= SHORT_NEED) return;
+  var LN = ['탑', '정글', '미드', '원딜', '서폿'], cnt = {}; LN.forEach(function (l) { cnt[l] = 0; });
+  A.forEach(function (x) { var l = String(x.l || '').split('|')[0]; if (cnt[l] != null) cnt[l]++; });
+  var need = LN.filter(function (l) { return cnt[l] < 2; });
+  done[key] = Date.now(); Object.keys(done).forEach(function (q) { if (Date.now() - done[q] > 864e5 * 3) delete done[q]; }); prop_('SHORT_DONE', JSON.stringify(done));
+  dcPost_({ content: '@here ⏰ **오늘 ' + (+slot - 12) + '시 내전 ' + (SHORT_NEED - n) + '명 부족해요!** (지금 ' + n + '명 가능 · ' + String(su.title).trim() + ')' +
+    (need.length ? '\n부족한 라인: ' + need.join('·') : '') + '\n👉 ' + SITE + '?tab=su' });
+}
+
+/* ---- 칭호 역할: 디스코드와 연결된 사람의 '대표 칭호'를 같은 이름의 역할(등급 색)로. 10분마다, 바뀐 게 있을 때만 ---- */
+function syncRoles_(force) {
+  var last = +(prop_('ROLE_AT') || 0); if (!force && Date.now() - last < 10 * 60000) return; prop_('ROLE_AT', String(Date.now()));
+  var S = fsGet_('pub/snap') || {}, RN = (S.tt && S.tt.rn) || {};
+  var links = fsListRaw_('dclink').filter(function (d) { return d.f.a && /^dc_\d+$/.test(d.id); });
+  var want = {}; links.forEach(function (d) { var r = RN[d.f.a]; want[d.id.slice(3)] = r ? { nm: String(r[0]).slice(0, 90), g: +r[1] || 0 } : null; });
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(want)));
+  if (!force && prop_('ROLE_SIG') === sig) return;
+  var G = dcGuild_(), R = JSON.parse(prop_('DC_ROLES') || '{}'), roles = dcCall_('get', '/guilds/' + G + '/roles'), have = {};
+  roles.forEach(function (r) { have[r.id] = r; }); Object.keys(R).forEach(function (nm) { if (!have[R[nm]]) delete R[nm]; });
+  var used = {};
+  Object.keys(want).forEach(function (uid) { var w = want[uid]; if (!w) return; used[w.nm] = 1;
+    if (!R[w.nm]) { var nr = dcCall_('post', '/guilds/' + G + '/roles', { name: w.nm, color: GRADE_COLOR[w.g] || GRADE_COLOR[0], mentionable: false, hoist: false }); R[w.nm] = nr.id; }
+    else if (have[R[w.nm]] && have[R[w.nm]].color !== (GRADE_COLOR[w.g] || GRADE_COLOR[0])) dcCall_('patch', '/guilds/' + G + '/roles/' + R[w.nm], { color: GRADE_COLOR[w.g] || GRADE_COLOR[0] }); });
+  var mine = {}; Object.keys(R).forEach(function (nm) { mine[R[nm]] = nm; });
+  Object.keys(want).forEach(function (uid) { var m; try { m = dcCall_('get', '/guilds/' + G + '/members/' + uid); } catch (x) { return; }
+    var w = want[uid], target = w ? R[w.nm] : null;
+    (m.roles || []).forEach(function (rid) { if (mine[rid] && rid !== target) dcCall_('delete', '/guilds/' + G + '/members/' + uid + '/roles/' + rid); });
+    if (target && (m.roles || []).indexOf(target) < 0) dcCall_('put', '/guilds/' + G + '/members/' + uid + '/roles/' + target); });
+  /* 아무도 안 쓰는 칭호 역할은 지움 */
+  Object.keys(R).forEach(function (nm) { if (!used[nm]) { try { dcCall_('delete', '/guilds/' + G + '/roles/' + R[nm]); } catch (x) {} delete R[nm]; } });
+  prop_('DC_ROLES', JSON.stringify(R)); prop_('ROLE_SIG', sig);
+}
+
+/* 처음 한 번 실행: 디스코드 슬래시 명령어(/내팀) 등록 */
+function dcRegister() {
+  var r = dcCall_('put', '/applications/' + DC_APP + '/guilds/' + dcGuild_() + '/commands', [{ name: '내팀', description: '오늘 내 팀·라인 보기 (나에게만 보여요)', type: 1 }]);
+  Logger.log('등록 완료: ' + r.map(function (c) { return '/' + c.name; }).join(', '));
+}
+/* 시험: 채널에 [내 팀 보기] 버튼 글 / 칭호 역할 바로 맞추기 */
+function dcTestPost() { dcPost_({ content: '🔧 기사단 내전 봇 시험이에요. 버튼을 눌러 보세요.', components: [{ type: 1, components: [{ type: 2, style: 1, label: '내 팀 보기', custom_id: 'myteam', emoji: { name: '⚔️' } }] }] }); Logger.log('보냈어요'); }
+function dcSyncRoles() { syncRoles_(true); Logger.log('칭호 역할: ' + prop_('DC_ROLES')); }
 
 /* 처음 한 번 실행: 1분마다 tick 이 돌게 트리거 만들기 */
 function setup() {
