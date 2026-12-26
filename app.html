@@ -43,37 +43,68 @@ body[data-pg="1"] .pages a[data-pg="1"],body[data-pg="2"] .pages a[data-pg="2"]{
 .back{display:block;text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 10px}
 .ph{display:none}
 .pchint{display:none}
+.side,.main{display:contents}
+.pctitle,.pclead,.pcopen{display:none}
 @media (min-width:900px){
-  .wrap{max-width:980px;padding:32px 28px 70px}
-  h1{font-size:26px}h1 br{display:none}
-  .lead{font-size:16px}
-  .hint{display:none}
-  .pchint{display:block;color:var(--muted);font-size:14px;margin:6px 0 4px}
-  .tabs{max-width:560px;position:static}
-  .card{padding:20px 22px 8px}
-  ol.steps>li{font-size:16px}
-  body[data-pg="2"] .pane.on{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-  body[data-pg="2"] .pane.on .card{margin:14px 0 0}
-  .common{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;margin-top:4px}
-  .pnav{max-width:420px;margin:18px auto 0}
-  .pages{max-width:560px}
+  body{background:#fff}
+  .wrap{max-width:1180px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:56px;padding:40px 32px 80px}
+  .side{display:block;position:sticky;top:32px;align-self:start}
+  .main{display:block;max-width:760px}
+  header{flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:12px}
+  header img{width:56px;height:56px}
+  h1{font-size:21px;line-height:1.4}
+  .side .lead,.hint{display:none}
+  .pages{flex-direction:column;gap:0;margin:22px 0 18px}
+  .pages a{text-align:left;padding:11px 14px;border-bottom:0;border-left:3px solid var(--line);font-size:15px}
+  .tabs{flex-direction:column;position:static;padding:0;background:none;gap:6px}
+  .tabs button{display:flex;align-items:baseline;gap:8px;text-align:left;padding:11px 14px;font-size:15px}
+  .tabs button br{display:none}
+  .pchint{display:block;color:var(--muted);font-size:13.5px;margin:14px 0 0;line-height:1.6}
+  .pcopen{display:block;margin-top:20px;font-weight:700;color:var(--ac);text-decoration:none;font-size:15px}
+  .pctitle{display:block;color:var(--ac);font-weight:800;font-size:15px;letter-spacing:.02em}
+  .pclead{display:block;font-size:18px;color:var(--muted);margin:8px 0 8px;line-height:1.7}
+  .ph{display:block;font-size:30px;font-weight:800;color:var(--text);margin:6px 0 4px;letter-spacing:-.01em}.ph b{font-weight:800}
+  body[data-pg="2"] .ph{margin-bottom:10px}
+  .card{background:none;border:0;border-radius:0;padding:0;margin:0 0 44px}
+  .card+.card,.pane .card{border-top:1px solid var(--line);padding-top:32px;margin-top:32px}
+  h2{font-size:24px;margin:0 0 18px;gap:12px}
+  h2 .no{width:32px;height:32px;font-size:16px}
+  ol.steps>li{font-size:17.5px;line-height:1.75;padding:0 0 20px 50px}
+  ol.steps>li::before{width:30px;height:30px;font-size:15px;top:0}
+  .k{font-size:15.5px;padding:2px 10px}
+  .tip,.warn{font-size:16px;padding:14px 18px;border-radius:12px;line-height:1.7}
+  .warn{margin:10px 0 0}
+  table{font-size:17px}td{padding:12px 6px}
+  .chk li{font-size:17px;line-height:1.75;margin-bottom:16px}
+  .sub{font-size:15px}
+  .pnav{max-width:360px;margin:8px 0 0}
+  .go{font-size:17px}
+  .main footer{text-align:left;font-size:14px}
+  .main .back{text-align:left;max-width:360px;text-align:center}
+  .common .card{border-top:1px solid var(--line);padding-top:32px;margin-top:32px}
 }
 footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
 </style>
 </head>
 <body data-pg="1">
 <div class="wrap">
+<aside class="side">
 <header><img src="ico/app-192.png" alt=""><h1>기사단 내전 앱 설치 <br>· 알림 켜기 안내</h1></header>
 <p class="lead p1">기사단 내전 사이트를 <b>폰 홈 화면에 앱처럼</b> 깔고, <b>내전 신청 열림 · 팀 확정 · 토토 마감 10분 전 · 운영진 공지</b> 알림을 받는 방법이에요. 따로 회원 가입이나 앱스토어 설치는 필요 없어요. 2분이면 끝나요.</p>
 
 <div class="pages"><a href="#1" data-pg="1"><b>1쪽</b> 앱 설치</a><a href="#2" data-pg="2"><b>2쪽</b> 알림 켜기</a></div>
-<p class="pchint">💻 PC에서 보고 있어요. 아래에서 <b>내 폰 종류</b>를 고르고, 설명을 보면서 폰으로 따라 하세요.</p>
 <div class="tabs" role="tablist">
 <button type="button" data-p="sam" class="on">갤럭시<br><span class="sub" style="color:inherit;font-weight:500">삼성 인터넷</span></button>
 <button type="button" data-p="chr">안드로이드<br><span class="sub" style="color:inherit;font-weight:500">Chrome</span></button>
 <button type="button" data-p="ios">아이폰<br><span class="sub" style="color:inherit;font-weight:500">Safari</span></button>
 </div>
 <p class="sub hint" style="margin:2px 0 0">평소 쓰는 브라우저를 고르세요. 잘 모르겠으면 갤럭시는 <b>삼성 인터넷</b>(파란 행성 아이콘)이에요.</p>
+<p class="pchint">💻 PC로 보면서 <b>폰으로 따라 하세요.</b> 위에서 내 폰 종류를 고르면 그 설명만 나와요.</p>
+<a class="pcopen" href="./?app=1">기사단 내전 열기 →</a>
+</aside>
+<main class="main">
+<div class="pctitle"><span class="pcstep p1">1쪽 · 앱 설치</span><span class="pcstep p2">2쪽 · 알림 켜기</span></div>
+<p class="pclead p1">기사단 내전 사이트를 <b>폰 홈 화면에 앱처럼</b> 깔고 알림을 받는 방법이에요. 회원 가입이나 앱스토어 설치는 필요 없고, 2분이면 끝나요.</p>
 
 <div class="panes">
 <!-- ===== 삼성 인터넷 ===== -->
@@ -193,6 +224,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
 <div class="pnav p1"><a class="go" href="#2" data-pg="2">다음: 2쪽 알림 켜기 →</a></div>
 <div class="pnav p2"><a class="go" href="./?app=1">기사단 내전 열기 →</a><a class="back" href="#1" data-pg="1">← 1쪽 앱 설치로 돌아가기</a></div>
 <footer>그래도 안 되면 운영진에게 <b>폰 기종 · 브라우저 · 화면 캡처</b>를 보내 주세요.</footer>
+</main>
 </div>
 <script>
 (function(){var ua=navigator.userAgent,p=/iphone|ipad|ipod/i.test(ua)?'ios':/SamsungBrowser/i.test(ua)?'sam':/android/i.test(ua)?'chr':'sam';
