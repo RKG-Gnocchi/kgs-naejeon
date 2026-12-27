@@ -19,7 +19,7 @@ const DC_APP = '1583853604119519372', DC_GUILD = '993447947733835776', DC_API = 
 const UA = 'DiscordBot (https://rkg-gnocchi.github.io/kgs-naejeon, 1)';
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/login') return login(url, env);
     if (req.method === 'POST' && url.pathname === '/api') return api(req, env);
@@ -31,8 +31,14 @@ export default {
     const isMine = (it.type === 2 && it.data && it.data.name === '내팀') || (it.type === 3 && it.data && it.data.custom_id === 'myteam');
     if (!isMine) return reply('아직 모르는 명령이에요.');
     const uid = (it.member && it.member.user && it.member.user.id) || (it.user && it.user.id);
-    try { return reply(await myTeam(env, uid)); }
-    catch (e) { return reply('지금은 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.\n(' + String(e.message || e).slice(0, 120) + ')'); }
+    /* 디스코드는 3초 안에 답을 받아야 해서, 먼저 '생각 중…'(나에게만)으로 답하고 다 찾으면 그 메시지를 고침 */
+    const work = (async () => {
+      let content; try { content = await myTeam(env, uid); } catch (e) { content = '지금은 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.\n(' + String(e.message || e).slice(0, 120) + ')'; }
+      await fetch(`${DC_API}/webhooks/${it.application_id}/${it.token}/messages/@original`, { method: 'PATCH', headers: { 'content-type': 'application/json', 'User-Agent': UA },
+        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) });
+    })();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(work);
+    return json({ type: 5, data: { flags: 64 } });
   }
 };
 
