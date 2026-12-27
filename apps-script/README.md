@@ -49,3 +49,5 @@
 - 한 번만 실행: `dcRegister`(/내팀 명령어 등록). 시험: `dcTestPost`(채널에 버튼 글), `dcSyncRoles`(칭호 역할 바로 맞추기).
 - 버튼·/내팀 답장은 Cloudflare Worker(`worker/kgs-bot.js`)가 함. Worker 변수: `DC_PUBLIC_KEY`(텍스트), `FB_SA`(비밀, 서비스 계정 JSON). 디스코드 개발자 포털 → General Information → INTERACTIONS ENDPOINT URL = Worker 주소.
 - 봇 역할은 서버 설정 → 역할에서 칭호 역할보다 위에 있어야 역할을 줄 수 있어요.
+
+- 음성 이동: 스크립트 속성 `DC_VOICE` = `블루채널ID,레드채널ID` (동시 내전이 여럿이면 `;` 로 이어서), `DC_LOBBY` = 대기실 음성 채널 ID(선택). 봇에 **멤버 이동(Move Members)** 권한이 있어야 하고, 봇이 그 음성방에 **연결(Connect)** 할 수 있어야 해요.

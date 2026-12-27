@@ -94,7 +94,11 @@ function checkRooms_() {
       send_(function (s) { var me = String(s.n || '').trim(), ia = A.indexOf(me), ib = B.indexOf(me);
         return { title: '⚔️ 팀이 확정됐어요 · ' + name, body: ia >= 0 ? '블루팀 ' + LN[ia] + '로 출전해요' : ib >= 0 ? '레드팀 ' + LN[ib] + '로 출전해요' : '팀 구성을 확인하고 토토도 걸어 보세요', url: SITE + '?tab=room', tag: 'pk' + d.id }; }, 'pk');
       if (prop_('DC_BOT')) try { dcPost_({ content: '⚔️ **팀이 확정됐어요 · ' + name + '**\n버튼을 누르면 내 팀·라인이 **나에게만** 보여요.',
-        components: [{ type: 1, components: [{ type: 2, style: 1, label: '내 팀 보기', custom_id: 'myteam', emoji: { name: '⚔️' } }, { type: 2, style: 5, label: '사이트에서 보기', url: SITE + '?tab=room' }] }] }); } catch (x) { Logger.log('dc pick ' + x); } }
+        components: [{ type: 1, components: [{ type: 2, style: 1, label: '내 팀 보기', custom_id: 'myteam', emoji: { name: '⚔️' } }, { type: 2, style: 5, label: '사이트에서 보기', url: SITE + '?tab=room' }] }] }); } catch (x) { Logger.log('dc pick ' + x); }
+      if (prop_('DC_BOT') && prop_('DC_VOICE')) try { voiceMove_(d.id, r, 'teams', R); } catch (x) { Logger.log('voice ' + x); } }
+    /* 결과를 다 기록해 방이 끝나면(end.pa = 확정 시각) 대기실 음성방으로 */
+    var k3 = d.id + '@' + pa + ':lobby';
+    if (!done[k3] && r.end && +r.end.pa === pa && now - pa < 864e5) { done[k3] = now; if (prop_('DC_BOT') && prop_('DC_LOBBY')) try { voiceMove_(d.id, r, 'lobby', R); } catch (x) { Logger.log('lobby ' + x); } }
     var gs = +r.gs || 0, dl = gs ? Math.max(gs, pa) : pa + TOTO_WIN, open = gs ? Math.max(pa, gs) : pa;
     if (!done[k2] && now >= open && now >= dl - TOTO_WARN && now < dl) { done[k2] = now;
       send_(function (s) { var me = String(s.n || '').trim(); if (A.indexOf(me) >= 0 || B.indexOf(me) >= 0) return null;
@@ -118,6 +122,10 @@ function doPost(e) {
     if (b.a === 'send') { var t = String(b.title || '').trim().slice(0, 60), body = String(b.body || '').trim().slice(0, 200); if (!t) return json_({ ok: false, msg: '제목을 적어 주세요.' });
       var r = send_(function () { return { title: '📣 ' + t, body: body, url: SITE, tag: 'nt' + Date.now() }; }, 'nt');
       return json_({ ok: true, msg: r.ok + '대에 보냈어요' + (r.gone ? ' (끊긴 기기 ' + r.gone + '대 정리)' : '') + '.', r: r }); }
+    if (b.a === 'voice') { var rid = String(b.room || ''); if (!/^[A-Za-z0-9_-]{4,40}$/.test(rid)) return json_({ ok: false, msg: '방을 찾지 못했어요' });
+      var rv = fsGet_('rooms/' + rid); if (!rv) return json_({ ok: false, msg: '방을 찾지 못했어요' });
+      if (!prop_('DC_BOT')) return json_({ ok: false, msg: '디스코드 봇이 설정되지 않았어요' });
+      return json_(voiceMove_(rid, rv, b.to === 'lobby' ? 'lobby' : 'teams')); }
     if (b.a === 'test') { var id = String(b.id || ''); if (!/^p-[0-9a-z]{6,24}$/.test(id)) return json_({ ok: false, msg: '기기를 찾지 못했어요' });
       var q = send_(function () { return { title: '🔔 알림 시험', body: '운영진이 보낸 시험 알림이에요', url: SITE, tag: 'test' }; }, null, id);
       return json_(q.ok ? { ok: true, r: q } : { ok: false, gone: q.gone, msg: q.all ? (q.gone ? '끊긴 기기라서 목록에서 지웠어요.' : '보내지 못했어요.') : '꺼져 있거나 없는 기기예요.' }); }
@@ -228,6 +236,35 @@ function syncRoles_(force) {
   /* 아무도 안 쓰는 칭호 역할은 지움 */
   Object.keys(R).forEach(function (nm) { if (!used[nm]) { try { dcCall_('delete', '/guilds/' + G + '/roles/' + R[nm]); } catch (x) {} delete R[nm]; } });
   prop_('DC_ROLES', JSON.stringify(R)); prop_('ROLE_SIG', sig);
+}
+
+/* ---- 음성 이동: 연결(/등록)된 사람 중 음성 채널에 있는 사람을 블루/레드(또는 대기실) 고정 방으로 ----
+   스크립트 속성 DC_VOICE = "블루ID,레드ID" (동시 내전이 여럿이면 "블루1,레드1;블루2,레드2"), DC_LOBBY = 대기실 음성 채널 ID(선택) */
+function voicePairs_() { return String(prop_('DC_VOICE') || '').split(';').map(function (x) { return x.split(',').map(function (y) { return y.trim(); }); }).filter(function (p) { return p.length === 2 && p[0] && p[1]; }); }
+function voiceMove_(rid, r, mode, R) {
+  var pk = r.pick; if (!pk || !pk.L) return { ok: false, msg: '팀이 확정되지 않은 방이에요' };
+  var pairs = voicePairs_(), lobby = String(prop_('DC_LOBBY') || '').trim();
+  if (mode === 'lobby' ? !lobby : !pairs.length) return { ok: false, msg: mode === 'lobby' ? '대기실 음성방(DC_LOBBY)이 설정되지 않았어요' : '블루/레드 음성방(DC_VOICE)이 설정되지 않았어요' };
+  /* 방마다 같은 음성방 짝을 쓰게: 지금 진행 중인 방들을 확정 순서로 줄 세워 번호대로 */
+  var VP = JSON.parse(prop_('VOICE_PAIR') || '{}'), idx = VP[rid];
+  if (idx == null) { var now = Date.now(), act = (R || fsList_('rooms')).filter(function (d) { var x = d.v; return x.pick && x.pickAt && now - x.pickAt < 8 * 36e5 && !(x.end && +x.end.pa === +x.pickAt); })
+      .sort(function (a, b) { return a.v.pickAt - b.v.pickAt; }).map(function (d) { return d.id; });
+    var used = {}; Object.keys(VP).forEach(function (k) { if (act.indexOf(k) >= 0) used[VP[k]] = 1; else delete VP[k]; });
+    idx = 0; while (used[idx] && idx < pairs.length - 1) idx++; VP[rid] = idx; prop_('VOICE_PAIR', JSON.stringify(VP)); }
+  var pair = pairs[idx % pairs.length] || pairs[0], G = dcGuild_();
+  var ids = {}; fsListRaw_('dclink').forEach(function (d) { if (d.f.a && /^dc_\d+$/.test(d.id)) ids[d.f.a] = d.id.slice(3); });
+  var teams = [{ nm: '🔵 블루', ch: mode === 'lobby' ? lobby : pair[0], L: pk.L.map(function (x) { return String(x[0] || '').trim(); }) },
+               { nm: '🔴 레드', ch: mode === 'lobby' ? lobby : pair[1], L: pk.L.map(function (x) { return String(x[4] || '').trim(); }) }];
+  var moved = 0, lines = [], mention = [];
+  teams.forEach(function (t) { var out = [];
+    t.L.filter(Boolean).forEach(function (n) { var u = ids[n]; if (!u) { out.push(n + '(연결 안 됨)'); return; }
+      var inVoice = true; try { dcCall_('get', '/guilds/' + G + '/voice-states/' + u); } catch (x) { inVoice = false; }
+      if (!inVoice) { out.push('<@' + u + '>(음성 없음)'); mention.push(u); return; }
+      try { dcCall_('patch', '/guilds/' + G + '/members/' + u, { channel_id: t.ch }); out.push(n + ' ✓'); moved++; } catch (x) { out.push(n + '(이동 실패)'); } });
+    lines.push(t.nm + (mode === 'lobby' ? '' : ' → <#' + t.ch + '>') + ': ' + out.join(', ')); });
+  var title = mode === 'lobby' ? '🏁 **' + (r.n || '내전') + '** 끝! 대기실 <#' + lobby + '> 로 모였어요' : '🔊 **' + (r.n || '내전') + '** 음성방으로 이동했어요';
+  dcCall_('post', '/channels/' + DC_CHANNEL + '/messages', { content: title + '\n' + lines.join('\n') + (mention.length && mode !== 'lobby' ? '\n음성 채널에 없는 분은 위 방으로 들어와 주세요!' : ''), allowed_mentions: { users: mention.slice(0, 100) } });
+  return { ok: true, moved: moved, msg: moved + '명 옮겼어요' + (mention.length ? ' (음성 없음 ' + mention.length + '명)' : '') };
 }
 
 /* 처음 한 번 실행: 디스코드 슬래시 명령어(/내팀) 등록 */
