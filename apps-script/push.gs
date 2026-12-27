@@ -285,7 +285,14 @@ function dcRegister() {
       { type: 3, name: '게임', description: '협곡(기본) / 칼바람', required: false, choices: [{ name: '협곡', value: 'sr' }, { name: '칼바람', value: 'aram' }] },
       { type: 5, name: '라인고정', description: '주 라인만 (선택)', required: false },
       { type: 3, name: '메모', description: '운영진에게 한마디 (선택)', required: false, max_length: 80 }] },
-    { name: '신청취소', description: '디스코드로 한 이번 내전 신청 취소', type: 1 }]);
+    { name: '신청취소', description: '디스코드로 한 이번 내전 신청 취소', type: 1 },
+    { name: '결과', description: '내전 승패 입력 (운영진만)', type: 1, default_member_permissions: '32', options: [
+      { type: 3, name: '승리팀', description: '이긴 팀', required: true, choices: [{ name: '🔵 블루', value: 'b' }, { name: '🔴 레드', value: 'r' }] },
+      { type: 3, name: '방', description: '내전 방 (비우면 가장 최근 방)', required: false, autocomplete: true }] },
+    { name: '칭호', description: '받은 칭호 목록 (나에게만 보여요)', type: 1, options: [
+      { type: 3, name: '이름', description: '다른 사람 이름 (비우면 나)', required: false, autocomplete: true }] },
+    { name: '칭호달기', description: '대표 칭호 바꾸기 (디스코드 역할도 바뀜)', type: 1, options: [
+      { type: 3, name: '칭호', description: '내 칭호 중에서 고르기', required: true, autocomplete: true }] }]);
   Logger.log('등록 완료: ' + r.map(function (c) { return '/' + c.name; }).join(', '));
 }
 /* 시험: 채널에 [내 팀 보기] 버튼 글 / 칭호 역할 바로 맞추기 */

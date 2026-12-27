@@ -2,6 +2,8 @@
  * - 디스코드 [내 팀 보기] 버튼 · /내팀 명령어 → 누른 사람에게만 보이는 답장(ephemeral)
  * - /등록 이름 태그 → 사이트 이름 연결 신청(운영진 승인), /등록해제, /내정보. 이름은 기사단원 명단에서 자동완성
  * - /신청 라인 시간 방식 … → 사이트 신청과 같은 #S1 코드로 접수함(inbox) + 실시간 목록(pubsu), /신청취소 → #C1 (연결된 사람만)
+ * - /결과 승리팀 [방] (운영진만: 서버 관리 권한) → #R1 결과 코드(챔피언 없이 승패만) → 운영진 화면이 기록
+ * - /칭호 [이름] → 받은 칭호 목록, /칭호달기 칭호 → #T1 대표 칭호 신청(운영진 화면이 처리 → 디스코드 역할도 바뀜)
  * - 디스코드 계정 ↔ 사이트 이름 연결은 Firestore dclink/dc_<디스코드ID> 의 a(운영진이 승인한 이름)
  * - 팀은 Firestore rooms 의 pick(L: [블루 이름, …, 레드 이름] 줄) 에서 찾음 (알림 서버 push.gs 와 같은 방식)
  * - GET /login : 디스코드 로그인 돌아오는 곳(Redirect). 서버 멤버인지 확인 → Firebase 로그인 토큰을 만들어 사이트로(#dctok=)
@@ -32,9 +34,10 @@ export default {
     const it = JSON.parse(body);
     if (it.type === 1) return json({ type: 1 });                                   // PING
     const user = (it.member && it.member.user) || it.user || {}, uid = user.id;
-    if (it.type === 4) return autocomplete(env, it);                               // 이름 자동완성
+    if (it.type === 4) return autocomplete(env, it, uid);                          // 자동완성(이름·방·칭호)
     const cmd = it.type === 3 ? (it.data && it.data.custom_id === 'myteam' ? '내팀' : '') : (it.data && it.data.name) || '';
-    const run = { '내팀': () => myTeam(env, uid), '등록': () => register(env, it, user), '등록해제': () => unregister(env, uid), '내정보': () => myInfo(env, uid), '신청': () => signup(env, it, uid), '신청취소': () => cancel(env, uid) }[cmd];
+    const run = { '내팀': () => myTeam(env, uid), '등록': () => register(env, it, user), '등록해제': () => unregister(env, uid), '내정보': () => myInfo(env, uid), '신청': () => signup(env, it, uid), '신청취소': () => cancel(env, uid),
+      '결과': () => result(env, it), '칭호': () => titles(env, it, uid), '칭호달기': () => setRep(env, it, uid) }[cmd];
     if (!run) return reply('아직 모르는 명령이에요.');
     /* 디스코드는 3초 안에 답을 받아야 해서, 먼저 '생각 중…'(나에게만)으로 답하고 다 찾으면 그 메시지를 고침 */
     const work = (async () => {
@@ -81,7 +84,14 @@ async function pool(env) {
 const opt = (it, k) => { const o = ((it.data && it.data.options) || []).find(x => x.name === k); return o ? String(o.value || '').trim() : ''; };
 const tagOf = g => String(g || '').split('#')[1] || '';
 const nid = s => String(s || '').replace(/\s+/g, '').toLowerCase();
-async function autocomplete(env, it) {
+async function autocomplete(env, it, uid) {
+  const cmd = it.data && it.data.name, foc = ((it.data && it.data.options) || []).find(o => o.focused) || {};
+  const ch = c => json({ type: 8, data: { choices: c.slice(0, 25).map(x => ({ name: String(x[0]).slice(0, 100), value: String(x[1]).slice(0, 100) })) } });
+  try {
+    if (cmd === '결과' && foc.name === '방') return ch((await recentRooms(env)).map(r => [r.n + ' · ' + hm(r.pickAt), r.id]));
+    if (cmd === '칭호달기' && foc.name === '칭호') { const L = await linkedPlayer(env, uid); if (L.err) return ch([]); const T = await snapTitles(env, L.p.n), q = nid(foc.value);
+      return ch([['(대표 칭호 내리기)', '-']].concat(T.list.filter(e => !q || nid(e.nm).includes(q)).map(e => [(e.rep ? '★ ' : '') + e.nm + ' · ' + GR[e.g], e.k]))); }
+  } catch (_) { return ch([]); }
   let L = []; try { L = await pool(env); } catch (_) {}
   const q = nid(opt(it, '이름')), hit = L.filter(p => !q || nid(p.n).includes(q)).sort((a, b) => a.n.localeCompare(b.n, 'ko')).slice(0, 25);
   return json({ type: 8, data: { choices: hit.map(p => ({ name: p.n.slice(0, 100), value: p.n.slice(0, 100) })) } });
@@ -141,6 +151,53 @@ async function cancel(env, uid) {
   const nid2 = s => String(s || '').replace(/\s+/g, '').toLowerCase();
   try { await fsSet(env, 'pubsu/c-' + sgHash(nid2(P.g) || nid2(P.n)), { j: { stringValue: JSON.stringify({ ev: S.ev, n: P.n, x: 1, at: o.at }) }, t: { timestampValue: new Date().toISOString() }, o: { stringValue: 'dc_' + uid } }); } catch (_) {}
   return `**${P.n}** 님 신청을 취소했어요. (디스코드로 한 신청만 여기서 취소돼요. 사이트에서 한 신청은 사이트에서 취소해 주세요)`;
+}
+
+/* ---------- /결과 (운영진) ---------- */
+const hm = t => { const d = new Date(+t + 9 * 36e5); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+async function recentRooms(env) {
+  const now = Date.now(); return (await fsList(env, 'rooms')).map(d => Object.assign({ id: d.name.split('/').pop() }, dec(d)))
+    .filter(r => r.pick && r.pick.L && +r.pickAt && now - r.pickAt < 24 * 36e5).sort((a, b) => b.pickAt - a.pickAt);
+}
+const isStaffMember = it => { try { const p = BigInt((it.member && it.member.permissions) || '0'); return (p & 0x8n) !== 0n || (p & 0x20n) !== 0n; } catch (_) { return false; } };
+async function result(env, it) {
+  if (!isStaffMember(it)) return '결과 입력은 운영진(서버 관리 권한)만 할 수 있어요.';
+  const R = await recentRooms(env), rid = opt(it, '방'), r = rid ? R.find(x => x.id === rid) : R[0];
+  if (!r) return '최근 24시간 안에 팀이 확정된 방이 없어요.';
+  const win = opt(it, '승리팀') === 'r' ? 'r' : 'b', P = await pool(env), ps = [];
+  ['b', 'r'].forEach(t => r.pick.L.forEach((row, i) => { const nm = String((t === 'b' ? row[0] : row[4]) || '').trim(); if (!nm) return;
+    const p = P.find(x => x.n === nm), g = String((p && p.g) || ''), j = g.indexOf('#');
+    ps.push({ gn: j > 0 ? g.slice(0, j) : (g || nm), tag: j > 0 ? g.slice(j + 1) : '', ch: '', team: t, win: t === win, pos: i }); }));
+  if (ps.length !== 10) return `**${r.n || '내전'}** 방은 10명이 아니라서(지금 ${ps.length}명) 디스코드로 기록할 수 없어요. 사이트에서 기록해 주세요.`;
+  const o = { rid: 'dc' + Date.now().toString(36), t: Date.now(), room: r.id, file: '', len: 0, end: 0, ps, bans: { b: ['', '', '', '', ''], r: ['', '', '', '', ''] } };
+  await fsAdd(env, 'inbox', { c: { stringValue: '[내전 결과] ' + (r.n || '내전') + ' · ' + (win === 'b' ? '블루' : '레드') + ' 승\n(디스코드 /결과 · 챔피언 없음)\n#R1:' + b64e(o) }, t: { timestampValue: new Date().toISOString() } });
+  return `🏆 **${r.n || '내전'}** · **${win === 'b' ? '🔵 블루' : '🔴 레드'} 승** 으로 보냈어요.\n운영진 화면이 곧 기록해요. 챔피언·KDA 는 비어 있으니 필요하면 사이트에서 채워 주세요.`;
+}
+
+/* ---------- /칭호 · /칭호달기 ---------- */
+const GR = ['일반', '희귀', '영웅', '전설', '전용'], GE = ['⚪', '🟢', '🔵', '🟡', '🌸'];
+async function snapTitles(env, n) {
+  const s = dec(await fsGet(env, 'pub/snap') || {}), tt = s.tt || {}, C = tt.c || [], rep = (tt.r || {})[n] || '';
+  const list = ((tt.t || {})[n] || []).map(e => { const k = e[2] != null ? e[0] + ':' + e[2] : String(e[0]);
+    const nm = e[0] === 19 ? e[2] + ' 장인' : e[0] === 99 ? String(e[2]) : (C[e[0]] ? C[e[0]][0] : '칭호 #' + e[0]), g = e[0] === 99 ? (+e[3] || 0) : (C[e[0]] ? +C[e[0]][1] : 0);
+    return { k, nm, g, note: e[1] || '', rep: k === rep }; }).sort((a, b) => b.g - a.g || a.nm.localeCompare(b.nm, 'ko'));
+  return { list, rep };
+}
+async function titles(env, it, uid) {
+  let n = opt(it, '이름');
+  if (!n) { const L = await linkedPlayer(env, uid); if (L.err) return '이름을 적거나, **/등록** 으로 내 이름을 먼저 연결해 주세요.'; n = L.p.n; }
+  const T = await snapTitles(env, n); if (!T.list.length) return `**${n}** 님은 아직 받은 칭호가 없어요.`;
+  const lines = T.list.map(e => GE[e.g] + ' ' + (e.rep ? '**★ ' + e.nm + '** (대표)' : e.nm) + (e.note ? ' · ' + e.note : ''));
+  let out = `🏅 **${n}** 님의 칭호 ${T.list.length}개\n` + lines.join('\n'); if (out.length > 1900) out = out.slice(0, 1880) + '\n…';
+  return out + '\n대표 칭호 바꾸기: **/칭호달기**';
+}
+async function setRep(env, it, uid) {
+  const L = await linkedPlayer(env, uid); if (L.err) return L.err;
+  const P = L.p, k0 = opt(it, '칭호'), k = k0 === '-' ? '' : k0, T = await snapTitles(env, P.n), e = T.list.find(x => x.k === k);
+  if (k && !e) return '그 칭호는 받은 칭호 목록에 없어요. 칭호 칸에서 자동완성으로 골라 주세요.';
+  const tag = String(P.g || '').split('#')[1] || ''; if (!tag) return '명단에 라이엇 태그가 없어서 바꿀 수 없어요. 운영진에게 알려 주세요.';
+  await fsAdd(env, 'inbox', { c: { stringValue: '[대표 칭호] ' + P.n + ' → ' + (e ? e.nm : '내리기') + '\n(디스코드 /칭호달기)\n#T1:' + b64e({ v: 1, n: P.n, k, tag, at: Date.now() }) }, t: { timestampValue: new Date().toISOString() } });
+  return e ? `🏅 대표 칭호를 **${e.nm}** 으로 바꿔 달라고 보냈어요.\n운영진 화면이 처리하면 사이트와 디스코드 역할에 반영돼요(보통 몇 분).` : '대표 칭호를 내려 달라고 보냈어요. 운영진 화면이 처리하면 반영돼요.';
 }
 
 /* ---------- 디스코드 로그인(선택): code → 서버 멤버 확인 → Firebase 사용자 지정 토큰 → 사이트 ---------- */
