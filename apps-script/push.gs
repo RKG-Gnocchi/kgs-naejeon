@@ -11,7 +11,7 @@ var TOTO_WARN = 10 * 60000;  // 마감 10분 전 알림
 
 /* ---------- 디스코드 (봇 토큰·앱 비밀은 스크립트 속성 DC_BOT · DC_SECRET, 서버 ID 는 DC_GUILD) ---------- */
 var DC_APP = '1583853604119519372';
-var DC_CHANNEL = '1542043401988608050';   // 봇이 글을 올리는 채널
+var DC_CHANNEL = '1542043401988608050';   // 봇이 글을 올리는 채널(기본값. 운영진 화면 '디스코드' 탭에서 바꾸면 그 값)
 var DC_GUILD0 = '993447947733835776';
 var DC_REDIRECT = 'https://script.google.com/macros/s/AKfycbzpZiP9TxkR11Vl38BOyvQK8GPv90kZaflPM0279epswBylIT6D83Ii7TWLBTaqgdWoew/exec';  // (예전 방식, 지금 로그인은 Worker /login)
 var DC_API = 'https://discord.com/api/v10';
@@ -76,7 +76,7 @@ function tick() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
   try { checkSignup_(); checkRooms_();
     /* 인원 부족 알림(@here)은 꺼 둠. 다시 켜려면 스크립트 속성 DC_SHORT = on */
-    if (prop_('DC_BOT')) { if (prop_('DC_SHORT') === 'on') try { checkShort_(); } catch (x) { Logger.log('short ' + x); } try { syncRoles_(); } catch (x) { Logger.log('roles ' + x); } }
+    if (prop_('DC_BOT')) { if (dcCfg_().short) try { checkShort_(); } catch (x) { Logger.log('short ' + x); } if (dcCfg_().nick) try { syncRoles_(); } catch (x) { Logger.log('roles ' + x); } }
   } finally { lock.releaseLock(); }
 }
 /* 내전 신청 열림: 새 모집(ev)이 열려 있고 제목이 있을 때 한 번 (자정 자동 초기화처럼 제목 없는 모집은 알리지 않음) */
@@ -94,12 +94,12 @@ function checkRooms_() {
     if (!done[k1] && now - pa < 30 * 60000) { done[k1] = now;
       send_(function (s) { var me = String(s.n || '').trim(), ia = A.indexOf(me), ib = B.indexOf(me);
         return { title: '⚔️ 팀이 확정됐어요 · ' + name, body: ia >= 0 ? '블루팀 ' + LN[ia] + '로 출전해요' : ib >= 0 ? '레드팀 ' + LN[ib] + '로 출전해요' : '팀 구성을 확인하고 토토도 걸어 보세요', url: SITE + '?tab=room', tag: 'pk' + d.id }; }, 'pk');
-      if (prop_('DC_BOT')) try { dcPost_({ content: '⚔️ **팀이 확정됐어요 · ' + name + '**\n버튼을 누르면 내 팀·라인이 **나에게만** 보여요.',
+      if (prop_('DC_BOT') && dcCfg_().pickPost) try { dcPost_({ content: '⚔️ **팀이 확정됐어요 · ' + name + '**\n버튼을 누르면 내 팀·라인이 **나에게만** 보여요.',
         components: [{ type: 1, components: [{ type: 2, style: 1, label: '내 팀 보기', custom_id: 'myteam', emoji: { name: '⚔️' } }, { type: 2, style: 5, label: '사이트에서 보기', url: SITE + '?tab=room' }] }] }); } catch (x) { Logger.log('dc pick ' + x); }
-      if (prop_('DC_BOT') && prop_('DC_VOICE')) try { voiceMove_(d.id, r, 'teams', R); } catch (x) { Logger.log('voice ' + x); } }
+      if (prop_('DC_BOT') && dcCfg_().voiceAuto && dcCfg_().voice) try { voiceMove_(d.id, r, 'teams', R); } catch (x) { Logger.log('voice ' + x); } }
     /* 결과를 다 기록해 방이 끝나면(end.pa = 확정 시각) 대기실 음성방으로 */
     var k3 = d.id + '@' + pa + ':lobby';
-    if (!done[k3] && r.end && +r.end.pa === pa && now - pa < 864e5) { done[k3] = now; if (prop_('DC_BOT') && prop_('DC_LOBBY')) try { voiceMove_(d.id, r, 'lobby', R); } catch (x) { Logger.log('lobby ' + x); } }
+    if (!done[k3] && r.end && +r.end.pa === pa && now - pa < 864e5) { done[k3] = now; if (prop_('DC_BOT') && dcCfg_().voiceAuto && dcCfg_().lobby) try { voiceMove_(d.id, r, 'lobby', R); } catch (x) { Logger.log('lobby ' + x); } }
     var gs = +r.gs || 0, dl = gs ? Math.max(gs, pa) : pa + TOTO_WIN, open = gs ? Math.max(pa, gs) : pa;
     if (!done[k2] && now >= open && now >= dl - TOTO_WARN && now < dl) { done[k2] = now;
       send_(function (s) { var me = String(s.n || '').trim(); if (A.indexOf(me) >= 0 || B.indexOf(me) >= 0) return null;
@@ -123,6 +123,15 @@ function doPost(e) {
     if (b.a === 'send') { var t = String(b.title || '').trim().slice(0, 60), body = String(b.body || '').trim().slice(0, 200); if (!t) return json_({ ok: false, msg: '제목을 적어 주세요.' });
       var r = send_(function () { return { title: '📣 ' + t, body: body, url: SITE, tag: 'nt' + Date.now() }; }, 'nt');
       return json_({ ok: true, msg: r.ok + '대에 보냈어요' + (r.gone ? ' (끊긴 기기 ' + r.gone + '대 정리)' : '') + '.', r: r }); }
+    /* 운영진 화면 '디스코드' 탭 */
+    if (b.a === 'dcinfo') return json_({ ok: true, bot: !!prop_('DC_BOT'), worker: !!prop_('DC_WORKER'), cfg: dcCfg_(), props: { voice: prop_('DC_VOICE') || '', lobby: prop_('DC_LOBBY') || '', short: prop_('DC_SHORT') === 'on' } });
+    if (/^dc(reg|sync|test|post)$/.test(b.a || '') && !prop_('DC_BOT')) return json_({ ok: false, msg: '디스코드 봇 토큰(DC_BOT)이 알림 서버에 없어요' });
+    if (b.a === 'dcreg') { dcRegister(); return json_({ ok: true, msg: '명령어를 등록했어요. 디스코드를 다시 열면(Ctrl+R) 보여요.' }); }
+    if (b.a === 'dcsync') { var sr = syncRoles_(true) || {}; return json_({ ok: true, msg: '칭호 닉네임: 바꿈 ' + (sr.ok || 0) + '명, 못 바꿈 ' + (sr.skip || 0) + '명(서버 주인·높은 역할)' }); }
+    if (b.a === 'dctest') { dcTestPost(); return json_({ ok: true, msg: '채널에 시험 글을 보냈어요.' }); }
+    if (b.a === 'dcpost') { var tt = String(b.title || '').trim().slice(0, 100), bd = String(b.body || '').trim().slice(0, 1800); if (!tt && !bd) return json_({ ok: false, msg: '제목이나 내용을 적어 주세요.' });
+      dcPost_({ content: (b.everyone ? '@everyone\n' : '') + (tt ? '📣 **' + tt + '**\n' : '') + bd, allowed_mentions: { parse: b.everyone ? ['everyone'] : [] } });
+      return json_({ ok: true, msg: '디스코드 채널에 올렸어요.' }); }
     if (b.a === 'voice') { var rid = String(b.room || ''); if (!/^[A-Za-z0-9_-]{4,40}$/.test(rid)) return json_({ ok: false, msg: '방을 찾지 못했어요' });
       var rv = fsGet_('rooms/' + rid); if (!rv) return json_({ ok: false, msg: '방을 찾지 못했어요' });
       if (!prop_('DC_BOT')) return json_({ ok: false, msg: '디스코드 봇이 설정되지 않았어요' });
@@ -153,7 +162,15 @@ function dcCall_(method, path, body) {
   var t = r.getContentText(); if (c >= 300) throw new Error(method + ' ' + path + ' ' + c + ' ' + t.slice(0, 200));
   return t ? JSON.parse(t) : {};
 }
-function dcPost_(msg) { return dcCall_('post', '/channels/' + DC_CHANNEL + '/messages', Object.assign({ allowed_mentions: { parse: ['everyone'] } }, msg)); }
+function dcPost_(msg) { return dcCall_('post', '/channels/' + dcCfg_().channel + '/messages', Object.assign({ allowed_mentions: { parse: ['everyone'] } }, msg)); }
+/* 디스코드 봇 설정: 운영진 화면 '디스코드' 탭 → Firestore meta/dcbot. 없으면 스크립트 속성(예전 방식) */
+var DCCFG = null;
+function dcCfg_() {
+  if (DCCFG) return DCCFG; var c = fsGet_('meta/dcbot') || {}, on = function (k, d) { return c[k] == null ? d : !!+c[k]; };
+  DCCFG = { channel: String(c.channel || DC_CHANNEL).trim(), short: on('short', prop_('DC_SHORT') === 'on'), pickPost: on('pickPost', true), voiceAuto: on('voiceAuto', true), nick: on('nick', true),
+    voice: String(c.voice != null ? c.voice : (prop_('DC_VOICE') || '')).trim(), lobby: String(c.lobby != null ? c.lobby : (prop_('DC_LOBBY') || '')).trim() };
+  return DCCFG;
+}
 function kstNow_() { var d = new Date(Date.now() + 9 * 36e5); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() }; }
 
 /* ---- 디스코드 로그인(선택): 디스코드 → 여기(code) → Firebase 로그인 토큰 만들어 사이트로 ---- */
@@ -249,10 +266,10 @@ function syncRoles_(force) {
 
 /* ---- 음성 이동: 연결(/등록)된 사람 중 음성 채널에 있는 사람을 블루/레드(또는 대기실) 고정 방으로 ----
    스크립트 속성 DC_VOICE = "블루ID,레드ID" (동시 내전이 여럿이면 "블루1,레드1;블루2,레드2"), DC_LOBBY = 대기실 음성 채널 ID(선택) */
-function voicePairs_() { return String(prop_('DC_VOICE') || '').split(';').map(function (x) { return x.split(',').map(function (y) { return y.trim(); }); }).filter(function (p) { return p.length === 2 && p[0] && p[1]; }); }
+function voicePairs_() { return String(dcCfg_().voice || '').split(';').map(function (x) { return x.split(',').map(function (y) { return y.trim(); }); }).filter(function (p) { return p.length === 2 && p[0] && p[1]; }); }
 function voiceMove_(rid, r, mode, R) {
   var pk = r.pick; if (!pk || !pk.L) return { ok: false, msg: '팀이 확정되지 않은 방이에요' };
-  var pairs = voicePairs_(), lobby = String(prop_('DC_LOBBY') || '').trim();
+  var pairs = voicePairs_(), lobby = dcCfg_().lobby;
   if (mode === 'lobby' ? !lobby : !pairs.length) return { ok: false, msg: mode === 'lobby' ? '대기실 음성방(DC_LOBBY)이 설정되지 않았어요' : '블루/레드 음성방(DC_VOICE)이 설정되지 않았어요' };
   /* 방마다 같은 음성방 짝을 쓰게: 지금 진행 중인 방들을 확정 순서로 줄 세워 번호대로 */
   var VP = JSON.parse(prop_('VOICE_PAIR') || '{}'), idx = VP[rid];
@@ -272,7 +289,7 @@ function voiceMove_(rid, r, mode, R) {
       try { dcCall_('patch', '/guilds/' + G + '/members/' + u, { channel_id: t.ch }); out.push(n + ' ✓'); moved++; } catch (x) { out.push(n + '(이동 실패)'); } });
     lines.push(t.nm + (mode === 'lobby' ? '' : ' → <#' + t.ch + '>') + ': ' + out.join(', ')); });
   var title = mode === 'lobby' ? '🏁 **' + (r.n || '내전') + '** 끝! 대기실 <#' + lobby + '> 로 모였어요' : '🔊 **' + (r.n || '내전') + '** 음성방으로 이동했어요';
-  dcCall_('post', '/channels/' + DC_CHANNEL + '/messages', { content: title + '\n' + lines.join('\n') + (mention.length && mode !== 'lobby' ? '\n음성 채널에 없는 분은 위 방으로 들어와 주세요!' : ''), allowed_mentions: { users: mention.slice(0, 100) } });
+  dcCall_('post', '/channels/' + dcCfg_().channel + '/messages', { content: title + '\n' + lines.join('\n') + (mention.length && mode !== 'lobby' ? '\n음성 채널에 없는 분은 위 방으로 들어와 주세요!' : ''), allowed_mentions: { users: mention.slice(0, 100) } });
   return { ok: true, moved: moved, msg: moved + '명 옮겼어요' + (mention.length ? ' (음성 없음 ' + mention.length + '명)' : '') };
 }
 

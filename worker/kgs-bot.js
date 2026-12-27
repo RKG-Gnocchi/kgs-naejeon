@@ -161,11 +161,14 @@ async function recentRooms(env) {
     .filter(r => r.pick && r.pick.L && +r.pickAt && now - r.pickAt < 24 * 36e5).sort((a, b) => b.pickAt - a.pickAt);
 }
 /* 결과 입력 허용: Worker 변수 DC_STAFF_ROLE(디스코드 역할 ID, 여러 개면 쉼표) 역할이 있는 사람 + 관리자·서버 관리 권한 */
-const isStaffMember = (it, env) => { const m = it.member || {}, R = String((env && env.DC_STAFF_ROLE) || '').split(',').map(s => s.trim()).filter(Boolean);
+/* 역할 ID 는 운영진 화면 '디스코드' 탭(meta/dcbot.staffRole)이 먼저, 없으면 Worker 변수 DC_STAFF_ROLE */
+let DCB = null, DCB_AT = 0;
+async function dcbot(env) { if (DCB && Date.now() - DCB_AT < 60000) return DCB; try { DCB = dec(await fsGet(env, 'meta/dcbot') || {}); } catch (_) { DCB = {}; } DCB_AT = Date.now(); return DCB; }
+const isStaffMember = (it, env, cfg) => { const m = it.member || {}, R = String((cfg && cfg.staffRole) || (env && env.DC_STAFF_ROLE) || '').split(',').map(s => s.trim()).filter(Boolean);
   if (R.length && (m.roles || []).some(r => R.includes(r))) return true;
   try { const p = BigInt(m.permissions || '0'); return (p & 0x8n) !== 0n || (p & 0x20n) !== 0n; } catch (_) { return false; } };
 async function result(env, it) {
-  if (!isStaffMember(it, env)) return '결과 입력은 **내전 관리자** 역할이 있는 사람만 할 수 있어요.';
+  if (!isStaffMember(it, env, await dcbot(env))) return '결과 입력은 **내전 관리자** 역할이 있는 사람만 할 수 있어요.';
   const R = await recentRooms(env), rid = opt(it, '방'), r = rid ? R.find(x => x.id === rid) : R[0];
   if (!r) return '최근 24시간 안에 팀이 확정된 방이 없어요.';
   const win = opt(it, '승리팀') === 'r' ? 'r' : 'b', P = await pool(env), ps = [];
