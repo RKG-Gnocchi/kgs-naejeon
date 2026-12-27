@@ -101,8 +101,14 @@ async function autocomplete(env, it, uid) {
   return json({ type: 8, data: { choices: hit.map(p => ({ name: p.n.slice(0, 100), value: p.n.slice(0, 100) })) } });
 }
 async function register(env, it, user) {
-  const n = opt(it, '이름'), tag = opt(it, '태그').replace(/^#/, ''), p = (await pool(env)).find(x => x.n === n);
-  if (!p) return `**${n}** 은(는) 기사단원 명단에 없어요. 이름을 자동완성 목록에서 골라 주세요.`;
+  /* 띄어쓰기·대소문자가 달라도 같은 사람으로 찾음(정확히 같은 이름이 먼저). 라이엇 이름(# 앞)으로 적어도 찾음 */
+  const n0 = opt(it, '이름'), tag = opt(it, '태그').replace(/^#/, '').trim(), P = await pool(env), k = nid(n0);
+  let p = P.find(x => x.n === n0) || P.find(x => nid(x.n) === k);
+  if (!p) { const byG = P.filter(x => nid(String(x.g || '').split('#')[0]) === k); if (byG.length === 1) p = byG[0];
+    else if (byG.length > 1 && tag) p = byG.find(x => nid(tagOf(x.g)) === nid(tag)); }
+  if (!p) { const near = P.filter(x => k && (nid(x.n).includes(k) || k.includes(nid(x.n)))).slice(0, 5).map(x => x.n);
+    return `**${n0}** 은(는) 기사단원 명단에 없어요.` + (near.length ? `\n혹시 이 중에 있나요? ${near.join(', ')} — 이름 칸에서 자동완성으로 골라 주세요.` : '\n처음이면 사이트에서 **참가자 등록 신청**을 먼저 해 주세요. 👉 ' + SITE + '?tab=su'); }
+  const n = p.n;
   const id = 'dc_' + user.id, cur = await fsGet(env, 'dclink/' + id), curA = cur && cur.fields && cur.fields.a && cur.fields.a.stringValue;
   if (curA === n) return `이미 **${n}** 이름과 연결돼 있어요. ✔`;
   const ok = !!tagOf(p.g) && tagOf(p.g).toLowerCase() === tag.toLowerCase();
