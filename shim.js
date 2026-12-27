@@ -38,7 +38,9 @@ window.kgsDC={
   login:()=>{const st=Math.random().toString(36).slice(2,12);try{localStorage.setItem('kgs-dcst',st);}catch(_){}
     location.href='https://discord.com/oauth2/authorize?'+new URLSearchParams({client_id:DC_APP,redirect_uri:DC_REDIRECT,response_type:'code',scope:'identify guilds.members.read',state:st,prompt:'none'});},
   logout:async()=>{try{await auth.signOut();}catch(_){}location.reload();}};
-const dcIn=DCH?(async()=>{let st='';try{st=localStorage.getItem('kgs-dcst')||'';localStorage.removeItem('kgs-dcst');}catch(_){}
+/* App Check(reCAPTCHA)는 화면(body)이 생긴 뒤에야 확인표를 만들 수 있어서, 화면이 준비된 다음 로그인 */
+const domReady=()=>document.body?Promise.resolve():new Promise(r=>document.addEventListener('DOMContentLoaded',()=>r(),{once:true}));
+const dcIn=DCH?(async()=>{await domReady();let st='';try{st=localStorage.getItem('kgs-dcst')||'';localStorage.removeItem('kgs-dcst');}catch(_){}
   const say=t=>setTimeout(()=>{try{alert(t);}catch(_){toast(t,1);}},300);
   if(!st||st!==DCH.s){say('디스코드 로그인을 확인하지 못했어요(시작한 창과 돌아온 창이 달라요). 같은 창에서 다시 시도해 주세요.');return;}
   /* 네트워크 오류면 잠깐 기다렸다 최대 3번 다시 시도(페이지가 막 열릴 때 요청이 끊기는 경우가 있음) */
