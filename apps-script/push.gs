@@ -75,7 +75,8 @@ function send_(msgFor, kind, only) {
 function tick() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
   try { checkSignup_(); checkRooms_();
-    if (prop_('DC_BOT')) { try { checkShort_(); } catch (x) { Logger.log('short ' + x); } try { syncRoles_(); } catch (x) { Logger.log('roles ' + x); } }
+    /* 인원 부족 알림(@here)은 꺼 둠. 다시 켜려면 스크립트 속성 DC_SHORT = on */
+    if (prop_('DC_BOT')) { if (prop_('DC_SHORT') === 'on') try { checkShort_(); } catch (x) { Logger.log('short ' + x); } try { syncRoles_(); } catch (x) { Logger.log('roles ' + x); } }
   } finally { lock.releaseLock(); }
 }
 /* 내전 신청 열림: 새 모집(ev)이 열려 있고 제목이 있을 때 한 번 (자정 자동 초기화처럼 제목 없는 모집은 알리지 않음) */
