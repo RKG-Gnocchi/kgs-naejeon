@@ -41,9 +41,11 @@ window.kgsDC={
 const dcIn=DCH?(async()=>{let st='';try{st=localStorage.getItem('kgs-dcst')||'';localStorage.removeItem('kgs-dcst');}catch(_){}
   const say=t=>setTimeout(()=>{try{alert(t);}catch(_){toast(t,1);}},300);
   if(!st||st!==DCH.s){say('디스코드 로그인을 확인하지 못했어요(시작한 창과 돌아온 창이 달라요). 같은 창에서 다시 시도해 주세요.');return;}
-  try{const prev=auth.currentUser;await auth.signInWithCustomToken(DCH.t);console.log('[디스코드] 로그인',auth.currentUser&&auth.currentUser.uid,'이전',prev&&(prev.email||prev.uid));
+  /* 네트워크 오류면 잠깐 기다렸다 최대 3번 다시 시도(페이지가 막 열릴 때 요청이 끊기는 경우가 있음) */
+  const tryIn=async n=>{try{return await auth.signInWithCustomToken(DCH.t);}catch(e){if(n<3&&e&&e.code==='auth/network-request-failed'){await new Promise(r=>setTimeout(r,1500*n));return tryIn(n+1);}throw e;}};
+  try{const prev=auth.currentUser;await tryIn(1);console.log('[디스코드] 로그인',auth.currentUser&&auth.currentUser.uid,'이전',prev&&(prev.email||prev.uid));
     setTimeout(()=>toast('디스코드로 로그인했어요.'),800);}
-  catch(e){console.warn('[디스코드] 로그인 실패',e);say('디스코드 로그인 실패: '+((e&&(e.code||e.message))||'오류'));}})():Promise.resolve();
+  catch(e){console.warn('[디스코드] 로그인 실패',e);say('디스코드 로그인 실패: '+((e&&(e.code||e.message))||'오류')+(e&&e.code==='auth/network-request-failed'?'\n\n광고 차단·보안 확장 프로그램을 끄거나 다른 브라우저(폰)에서 다시 시도해 주세요.':''));}})():Promise.resolve();
 const authReady=new Promise(res=>{Promise.all([persistP,dcIn]).then(()=>{const un=auth.onAuthStateChanged(async u=>{un();
   if(u&&(u.isAnonymous||/^dc_/.test(u.uid)))u=null;
   if(u){let r={};try{const s=await fs.doc('cfg/roles').get();r=s.exists?s.data():{};}catch(_){}
