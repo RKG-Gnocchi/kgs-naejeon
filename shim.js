@@ -30,7 +30,7 @@ window.kgsAuth=()=>{const c=auth.currentUser;if(c)return Promise.resolve(c);if(!
   return ANON||(ANON=auth.signInAnonymously().then(r=>r&&r.user).catch(e=>{ANON=null;console.warn('anon',e&&e.code);return null;}));};
 window.kgsUid=()=>{const c=auth.currentUser;return c?c.uid:'';};
 /* ---------- 디스코드 로그인(선택): 알림 서버(Apps Script)가 디스코드 확인 뒤 Firebase 토큰을 #dctok= 로 넘겨줌. uid = dc_<디스코드ID>, 운영진 권한 없음 ---------- */
-const DC_APP='1583853604119519372',DC_REDIRECT='https://script.google.com/macros/s/AKfycbzpZiP9TxkR11Vl38BOyvQK8GPv90kZaflPM0279epswBylIT6D83Ii7TWLBTaqgdWoew/exec';
+const DC_APP='1583853604119519372',DC_REDIRECT='https://kgs-bot.naejeon.workers.dev/login';/* Cloudflare Worker 가 디스코드 로그인을 받음 */
 const DCH=(()=>{try{const m=location.hash.match(/dctok=([^&]+)&st=([^&]*)/);if(!m)return null;history.replaceState(null,'',location.pathname+location.search);return {t:decodeURIComponent(m[1]),s:decodeURIComponent(m[2])};}catch(_){return null;}})();
 window.kgsDC={
   user:()=>{const c=auth.currentUser;return c&&/^dc_/.test(c.uid)?c:null;},
