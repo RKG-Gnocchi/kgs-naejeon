@@ -1,5 +1,6 @@
 /* 기사단 내전 디스코드 봇 서버 (Cloudflare Worker)
  * - 디스코드 [내 팀 보기] 버튼 · /내팀 명령어 → 누른 사람에게만 보이는 답장(ephemeral)
+ * - /등록 이름 태그 → 사이트 이름 연결 신청(운영진 승인), /등록해제, /내정보. 이름은 기사단원 명단에서 자동완성
  * - 디스코드 계정 ↔ 사이트 이름 연결은 Firestore dclink/dc_<디스코드ID> 의 a(운영진이 승인한 이름)
  * - 팀은 Firestore rooms 의 pick(L: [블루 이름, …, 레드 이름] 줄) 에서 찾음 (알림 서버 push.gs 와 같은 방식)
  * - GET /login : 디스코드 로그인 돌아오는 곳(Redirect). 서버 멤버인지 확인 → Firebase 로그인 토큰을 만들어 사이트로(#dctok=)
@@ -29,12 +30,14 @@ export default {
     if (!sig || !ts || !(await verify(String(env.DC_PUBLIC_KEY).trim(), sig, ts + body))) { console.log('서명 확인 실패'); return new Response('bad signature', { status: 401 }); }
     const it = JSON.parse(body);
     if (it.type === 1) return json({ type: 1 });                                   // PING
-    const isMine = (it.type === 2 && it.data && it.data.name === '내팀') || (it.type === 3 && it.data && it.data.custom_id === 'myteam');
-    if (!isMine) return reply('아직 모르는 명령이에요.');
-    const uid = (it.member && it.member.user && it.member.user.id) || (it.user && it.user.id);
+    const user = (it.member && it.member.user) || it.user || {}, uid = user.id;
+    if (it.type === 4) return autocomplete(env, it);                               // 이름 자동완성
+    const cmd = it.type === 3 ? (it.data && it.data.custom_id === 'myteam' ? '내팀' : '') : (it.data && it.data.name) || '';
+    const run = { '내팀': () => myTeam(env, uid), '등록': () => register(env, it, user), '등록해제': () => unregister(env, uid), '내정보': () => myInfo(env, uid) }[cmd];
+    if (!run) return reply('아직 모르는 명령이에요.');
     /* 디스코드는 3초 안에 답을 받아야 해서, 먼저 '생각 중…'(나에게만)으로 답하고 다 찾으면 그 메시지를 고침 */
     const work = (async () => {
-      let content; try { content = await myTeam(env, uid); } catch (e) { content = '지금은 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.\n(' + String(e.message || e).slice(0, 120) + ')'; }
+      let content; try { content = await run(); } catch (e) { content = '지금은 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.\n(' + String(e.message || e).slice(0, 120) + ')'; }
       await fetch(`${DC_API}/webhooks/${it.application_id}/${it.token}/messages/@original`, { method: 'PATCH', headers: { 'content-type': 'application/json', 'User-Agent': UA },
         body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) });
     })();
@@ -65,6 +68,42 @@ async function myTeam(env, uid) {
   }
   return out.length ? `**${me}** 님의 팀이에요\n\n` + out.join('\n\n') + '\n\n👉 ' + SITE + '?tab=room'
     : `**${me}** 님은 최근 확정된 팀이 없어요.\n👉 ${SITE}?tab=room`;
+}
+
+/* ---------- /등록 · /등록해제 · /내정보 (사이트 이름 연결: dclink/dc_<디스코드ID>, a = 운영진이 승인한 이름) ---------- */
+let POOL = null, POOL_AT = 0;
+async function pool(env) {
+  if (POOL && Date.now() - POOL_AT < 5 * 60000) return POOL;
+  POOL = (await fsList(env, 'pool')).map(dec).filter(p => p && p.n).map(p => ({ n: String(p.n).trim(), g: String(p.g || '') }));
+  POOL_AT = Date.now(); return POOL;
+}
+const opt = (it, k) => { const o = ((it.data && it.data.options) || []).find(x => x.name === k); return o ? String(o.value || '').trim() : ''; };
+const tagOf = g => String(g || '').split('#')[1] || '';
+const nid = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+async function autocomplete(env, it) {
+  let L = []; try { L = await pool(env); } catch (_) {}
+  const q = nid(opt(it, '이름')), hit = L.filter(p => !q || nid(p.n).includes(q)).sort((a, b) => a.n.localeCompare(b.n, 'ko')).slice(0, 25);
+  return json({ type: 8, data: { choices: hit.map(p => ({ name: p.n.slice(0, 100), value: p.n.slice(0, 100) })) } });
+}
+async function register(env, it, user) {
+  const n = opt(it, '이름'), tag = opt(it, '태그').replace(/^#/, ''), p = (await pool(env)).find(x => x.n === n);
+  if (!p) return `**${n}** 은(는) 기사단원 명단에 없어요. 이름을 자동완성 목록에서 골라 주세요.`;
+  const id = 'dc_' + user.id, cur = await fsGet(env, 'dclink/' + id), curA = cur && cur.fields && cur.fields.a && cur.fields.a.stringValue;
+  if (curA === n) return `이미 **${n}** 이름과 연결돼 있어요. ✔`;
+  const ok = !!tagOf(p.g) && tagOf(p.g).toLowerCase() === tag.toLowerCase();
+  const j = { n, g: tag, ok: ok ? 1 : 0, dn: String((it.member && it.member.nick) || user.global_name || user.username || '').slice(0, 40), via: 'bot', at: Date.now() };
+  await fsSet(env, 'dclink/' + id, { j: { stringValue: JSON.stringify(j) }, t: { timestampValue: new Date().toISOString() }, o: { stringValue: id } });
+  return `✅ **${n}** (태그 ${tag || '-'}) 이름으로 연결 신청을 보냈어요.\n운영진이 확인하면 연결되고, 그 뒤로 **[내 팀 보기]·/내팀** 과 **대표 칭호 역할**이 동작해요.` +
+    (ok ? '' : '\n⚠️ 입력한 태그가 명단의 태그와 달라요. 운영진이 확인할 거예요.');
+}
+async function unregister(env, uid) {
+  const r = await fetch(FS + 'dclink/dc_' + uid, { method: 'DELETE', headers: { Authorization: 'Bearer ' + await gtoken(env) } });
+  return r.ok ? '연결을 해제했어요. 다시 연결하려면 **/등록** 을 해 주세요.' : '해제하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+}
+async function myInfo(env, uid) {
+  const d = await fsGet(env, 'dclink/dc_' + uid); if (!d) return '아직 연결 신청이 없어요. **/등록** 으로 내 이름을 연결해 주세요.';
+  const a = d.fields && d.fields.a && d.fields.a.stringValue; let j = {}; try { j = JSON.parse(d.fields.j.stringValue); } catch (_) {}
+  return a ? `✔ **${a}** 이름과 연결돼 있어요.` : `⏳ **${j.n || '-'}** 이름으로 연결 신청을 보냈어요. 운영진 승인을 기다리는 중이에요.`;
 }
 
 /* ---------- 디스코드 로그인(선택): code → 서버 멤버 확인 → Firebase 사용자 지정 토큰 → 사이트 ---------- */
@@ -123,6 +162,10 @@ async function signJwt(sa, payload) {
 async function fsGet(env, path) {
   const r = await fetch(FS + path, { headers: { Authorization: 'Bearer ' + await gtoken(env) } });
   return r.status === 200 ? r.json() : null;
+}
+async function fsSet(env, path, fields) {
+  const r = await fetch(FS + path, { method: 'PATCH', headers: { Authorization: 'Bearer ' + await gtoken(env), 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
+  if (!r.ok) throw new Error('저장 실패 ' + r.status);
 }
 async function fsList(env, col) {
   const out = []; let tok = '';

@@ -207,6 +207,7 @@ function checkShort_() {
 
 /* ---- 칭호 역할: 디스코드와 연결된 사람의 '대표 칭호'를 같은 이름의 역할(등급 색)로. 10분마다, 바뀐 게 있을 때만 ---- */
 function syncRoles_(force) {
+  /* (연결은 디스코드 /등록 → 운영진 승인) */
   var last = +(prop_('ROLE_AT') || 0); if (!force && Date.now() - last < 10 * 60000) return; prop_('ROLE_AT', String(Date.now()));
   var S = fsGet_('pub/snap') || {}, RN = (S.tt && S.tt.rn) || {};
   var links = fsListRaw_('dclink').filter(function (d) { return d.f.a && /^dc_\d+$/.test(d.id); });
@@ -231,7 +232,13 @@ function syncRoles_(force) {
 
 /* 처음 한 번 실행: 디스코드 슬래시 명령어(/내팀) 등록 */
 function dcRegister() {
-  var r = dcCall_('put', '/applications/' + DC_APP + '/guilds/' + dcGuild_() + '/commands', [{ name: '내팀', description: '오늘 내 팀·라인 보기 (나에게만 보여요)', type: 1 }]);
+  var r = dcCall_('put', '/applications/' + DC_APP + '/guilds/' + dcGuild_() + '/commands', [
+    { name: '내팀', description: '오늘 내 팀·라인 보기 (나에게만 보여요)', type: 1 },
+    { name: '등록', description: '사이트 이름과 디스코드 연결 신청 (운영진 승인)', type: 1, options: [
+      { type: 3, name: '이름', description: '기사단원 명단의 내 이름', required: true, autocomplete: true },
+      { type: 3, name: '태그', description: '라이엇 태그 (# 뒤, 예: KR1)', required: true, max_length: 10 }] },
+    { name: '등록해제', description: '사이트 이름 연결 끊기', type: 1 },
+    { name: '내정보', description: '내 연결 상태 보기 (나에게만 보여요)', type: 1 }]);
   Logger.log('등록 완료: ' + r.map(function (c) { return '/' + c.name; }).join(', '));
 }
 /* 시험: 채널에 [내 팀 보기] 버튼 글 / 칭호 역할 바로 맞추기 */
