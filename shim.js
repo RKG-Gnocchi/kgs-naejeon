@@ -27,7 +27,9 @@ let ROLE=null;
    만든 사람(같은 브라우저)만 고칠 수 있게(o = 익명 uid). 익명 계정은 운영진 권한이 없고 화면에도 안 보임 ---------- */
 let ANON=null;
 window.kgsAuth=()=>{const c=auth.currentUser;if(c)return Promise.resolve(c);if(!auth.signInAnonymously)return Promise.resolve(null);
-  return ANON||(ANON=auth.signInAnonymously().then(r=>r&&r.user).catch(e=>{ANON=null;console.warn('anon',e&&e.code);return null;}));};
+  /* 익명 로그인이 4초 안에 안 끝나면 기다리지 않고 진행(접수함은 로그인 없이도 받음 → 신청이 멈추지 않게) */
+  const p=ANON||(ANON=auth.signInAnonymously().then(r=>r&&r.user).catch(e=>{ANON=null;console.warn('anon',e&&e.code,e&&e.message);return null;}));
+  return Promise.race([p,new Promise(r=>setTimeout(()=>{console.warn('anon: 4초 넘음, 로그인 없이 진행');r(null);},4000))]);};
 window.kgsUid=()=>{const c=auth.currentUser;return c?c.uid:'';};
 /* ---------- 디스코드 로그인(선택): 알림 서버(Apps Script)가 디스코드 확인 뒤 Firebase 토큰을 #dctok= 로 넘겨줌. uid = dc_<디스코드ID>, 운영진 권한 없음 ---------- */
 const DC_APP='1583853604119519372',DC_REDIRECT='https://kgs-bot.naejeon.workers.dev/login';/* Cloudflare Worker 가 디스코드 로그인을 받음 */
