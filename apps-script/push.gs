@@ -286,7 +286,7 @@ function dcRegister() {
       { type: 5, name: '라인고정', description: '주 라인만 (선택)', required: false },
       { type: 3, name: '메모', description: '운영진에게 한마디 (선택)', required: false, max_length: 80 }] },
     { name: '신청취소', description: '디스코드로 한 이번 내전 신청 취소', type: 1 },
-    { name: '결과', description: '내전 승패 입력 (내전 운영진 역할만)', type: 1, options: [
+    { name: '결과', description: '내전 승패 입력 (내전 관리자 역할만)', type: 1, options: [
       { type: 3, name: '승리팀', description: '이긴 팀', required: true, choices: [{ name: '🔵 블루', value: 'b' }, { name: '🔴 레드', value: 'r' }] },
       { type: 3, name: '방', description: '내전 방 (비우면 가장 최근 방)', required: false, autocomplete: true }] },
     { name: '칭호', description: '받은 칭호 목록 (나에게만 보여요)', type: 1, options: [

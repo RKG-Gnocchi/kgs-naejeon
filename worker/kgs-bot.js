@@ -2,7 +2,7 @@
  * - 디스코드 [내 팀 보기] 버튼 · /내팀 명령어 → 누른 사람에게만 보이는 답장(ephemeral)
  * - /등록 이름 태그 → 사이트 이름 연결 신청(운영진 승인), /등록해제, /내정보. 이름은 기사단원 명단에서 자동완성
  * - /신청 라인 시간 방식 … → 사이트 신청과 같은 #S1 코드로 접수함(inbox) + 실시간 목록(pubsu), /신청취소 → #C1 (연결된 사람만)
- * - /결과 승리팀 [방] (내전 운영진 역할 DC_STAFF_ROLE 또는 서버 관리 권한) → #R1 결과 코드(챔피언 없이 승패만) → 운영진 화면이 기록
+ * - /결과 승리팀 [방] (내전 관리자 역할 DC_STAFF_ROLE 또는 서버 관리 권한) → #R1 결과 코드(챔피언 없이 승패만) → 운영진 화면이 기록
  * - /칭호 [이름] → 받은 칭호 목록, /칭호달기 칭호 → #T1 대표 칭호 신청(운영진 화면이 처리 → 디스코드 역할도 바뀜)
  * - 디스코드 계정 ↔ 사이트 이름 연결은 Firestore dclink/dc_<디스코드ID> 의 a(운영진이 승인한 이름)
  * - 팀은 Firestore rooms 의 pick(L: [블루 이름, …, 레드 이름] 줄) 에서 찾음 (알림 서버 push.gs 와 같은 방식)
@@ -14,7 +14,7 @@
  *   DC_BOT       (비밀)   = 디스코드 Bot Token
  *   DC_SECRET    (비밀)   = 디스코드 OAuth2 Client Secret
  *   DC_KEY       (비밀)   = 알림 서버와 같이 쓰는 아무 긴 문자열(Apps Script 속성 DC_KEY 와 같게)
- *   DC_STAFF_ROLE (텍스트) = /결과 를 쓸 수 있는 디스코드 역할 ID(예: 내전 운영진). 여러 개면 쉼표
+ *   DC_STAFF_ROLE (텍스트) = /결과 를 쓸 수 있는 디스코드 역할 ID(예: 내전 관리자). 여러 개면 쉼표
  * 디스코드 개발자 포털 → General Information → INTERACTIONS ENDPOINT URL 에 이 Worker 주소를 넣음 */
 const SITE = 'https://rkg-gnocchi.github.io/kgs-naejeon/';
 const PROJECT = 'rkg-lol';
@@ -165,7 +165,7 @@ const isStaffMember = (it, env) => { const m = it.member || {}, R = String((env 
   if (R.length && (m.roles || []).some(r => R.includes(r))) return true;
   try { const p = BigInt(m.permissions || '0'); return (p & 0x8n) !== 0n || (p & 0x20n) !== 0n; } catch (_) { return false; } };
 async function result(env, it) {
-  if (!isStaffMember(it, env)) return '결과 입력은 **내전 운영진** 역할이 있는 사람만 할 수 있어요.';
+  if (!isStaffMember(it, env)) return '결과 입력은 **내전 관리자** 역할이 있는 사람만 할 수 있어요.';
   const R = await recentRooms(env), rid = opt(it, '방'), r = rid ? R.find(x => x.id === rid) : R[0];
   if (!r) return '최근 24시간 안에 팀이 확정된 방이 없어요.';
   const win = opt(it, '승리팀') === 'r' ? 'r' : 'b', P = await pool(env), ps = [];
