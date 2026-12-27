@@ -238,7 +238,17 @@ function dcRegister() {
       { type: 3, name: '이름', description: '기사단원 명단의 내 이름', required: true, autocomplete: true },
       { type: 3, name: '태그', description: '라이엇 태그 (# 뒤, 예: KR1)', required: true, max_length: 10 }] },
     { name: '등록해제', description: '사이트 이름 연결 끊기', type: 1 },
-    { name: '내정보', description: '내 연결 상태 보기 (나에게만 보여요)', type: 1 }]);
+    { name: '내정보', description: '내 연결 상태 보기 (나에게만 보여요)', type: 1 },
+    { name: '신청', description: '이번 내전 신청 (연결된 사람만)', type: 1, options: [
+      { type: 3, name: '라인', description: '주 라인', required: true, choices: ['탑', '정글', '미드', '원딜', '서폿', '전라인'].map(function (x) { return { name: x, value: x }; }) },
+      { type: 3, name: '시간', description: '시작 시간', required: true, choices: [['오후 8시', '20'], ['오후 9시', '21'], ['오후 10시', '22'], ['오후 11시', '23'], ['상관없음', 'any']].map(function (x) { return { name: x[0], value: x[1] }; }) },
+      { type: 3, name: '방식', description: '희망 경기 방식', required: true, choices: [['단판', '1'], ['3판 2선승', '3'], ['5판 3선승', '5'], ['상관없음', 'any']].map(function (x) { return { name: x[0], value: x[1] }; }) },
+      { type: 3, name: '부라인', description: '부 라인 (선택)', required: false, choices: ['탑', '정글', '미드', '원딜', '서폿', '전라인'].map(function (x) { return { name: x, value: x }; }) },
+      { type: 3, name: '피어리스', description: '3·5판일 때 피어리스 (선택)', required: false, choices: [['피어리스', 'y'], ['일반', 'n'], ['상관없음', 'any']].map(function (x) { return { name: x[0], value: x[1] }; }) },
+      { type: 3, name: '게임', description: '협곡(기본) / 칼바람', required: false, choices: [{ name: '협곡', value: 'sr' }, { name: '칼바람', value: 'aram' }] },
+      { type: 5, name: '라인고정', description: '주 라인만 (선택)', required: false },
+      { type: 3, name: '메모', description: '운영진에게 한마디 (선택)', required: false, max_length: 80 }] },
+    { name: '신청취소', description: '디스코드로 한 이번 내전 신청 취소', type: 1 }]);
   Logger.log('등록 완료: ' + r.map(function (c) { return '/' + c.name; }).join(', '));
 }
 /* 시험: 채널에 [내 팀 보기] 버튼 글 / 칭호 역할 바로 맞추기 */

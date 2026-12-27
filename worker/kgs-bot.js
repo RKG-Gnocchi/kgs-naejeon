@@ -1,6 +1,7 @@
 /* 기사단 내전 디스코드 봇 서버 (Cloudflare Worker)
  * - 디스코드 [내 팀 보기] 버튼 · /내팀 명령어 → 누른 사람에게만 보이는 답장(ephemeral)
  * - /등록 이름 태그 → 사이트 이름 연결 신청(운영진 승인), /등록해제, /내정보. 이름은 기사단원 명단에서 자동완성
+ * - /신청 라인 시간 방식 … → 사이트 신청과 같은 #S1 코드로 접수함(inbox) + 실시간 목록(pubsu), /신청취소 → #C1 (연결된 사람만)
  * - 디스코드 계정 ↔ 사이트 이름 연결은 Firestore dclink/dc_<디스코드ID> 의 a(운영진이 승인한 이름)
  * - 팀은 Firestore rooms 의 pick(L: [블루 이름, …, 레드 이름] 줄) 에서 찾음 (알림 서버 push.gs 와 같은 방식)
  * - GET /login : 디스코드 로그인 돌아오는 곳(Redirect). 서버 멤버인지 확인 → Firebase 로그인 토큰을 만들어 사이트로(#dctok=)
@@ -33,7 +34,7 @@ export default {
     const user = (it.member && it.member.user) || it.user || {}, uid = user.id;
     if (it.type === 4) return autocomplete(env, it);                               // 이름 자동완성
     const cmd = it.type === 3 ? (it.data && it.data.custom_id === 'myteam' ? '내팀' : '') : (it.data && it.data.name) || '';
-    const run = { '내팀': () => myTeam(env, uid), '등록': () => register(env, it, user), '등록해제': () => unregister(env, uid), '내정보': () => myInfo(env, uid) }[cmd];
+    const run = { '내팀': () => myTeam(env, uid), '등록': () => register(env, it, user), '등록해제': () => unregister(env, uid), '내정보': () => myInfo(env, uid), '신청': () => signup(env, it, uid), '신청취소': () => cancel(env, uid) }[cmd];
     if (!run) return reply('아직 모르는 명령이에요.');
     /* 디스코드는 3초 안에 답을 받아야 해서, 먼저 '생각 중…'(나에게만)으로 답하고 다 찾으면 그 메시지를 고침 */
     const work = (async () => {
@@ -74,7 +75,7 @@ async function myTeam(env, uid) {
 let POOL = null, POOL_AT = 0;
 async function pool(env) {
   if (POOL && Date.now() - POOL_AT < 5 * 60000) return POOL;
-  POOL = (await fsList(env, 'pool')).map(dec).filter(p => p && p.n).map(p => ({ n: String(p.n).trim(), g: String(p.g || '') }));
+  POOL = (await fsList(env, 'pool')).map(dec).filter(p => p && p.n).map(p => ({ n: String(p.n).trim(), g: String(p.g || ''), t: String(p.t || '') }));
   POOL_AT = Date.now(); return POOL;
 }
 const opt = (it, k) => { const o = ((it.data && it.data.options) || []).find(x => x.name === k); return o ? String(o.value || '').trim() : ''; };
@@ -104,6 +105,42 @@ async function myInfo(env, uid) {
   const d = await fsGet(env, 'dclink/dc_' + uid); if (!d) return '아직 연결 신청이 없어요. **/등록** 으로 내 이름을 연결해 주세요.';
   const a = d.fields && d.fields.a && d.fields.a.stringValue; let j = {}; try { j = JSON.parse(d.fields.j.stringValue); } catch (_) {}
   return a ? `✔ **${a}** 이름과 연결돼 있어요.` : `⏳ **${j.n || '-'}** 이름으로 연결 신청을 보냈어요. 운영진 승인을 기다리는 중이에요.`;
+}
+
+/* ---------- /신청 · /신청취소 : 사이트 신청 화면과 같은 코드로 접수 ---------- */
+const sgHash = s => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)) >>> 0; return h.toString(36); };
+const b64e = o => { const u = new TextEncoder().encode(JSON.stringify(o)); let s = ''; u.forEach(c => s += String.fromCharCode(c)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const HN = { '20': '8시', '21': '9시', '22': '10시', '23': '11시' }, MN = { '1': '단판', '3': '3판 2선승', '5': '5판 3선승', any: '상관없음' }, PN = { y: '피어리스', n: '일반', any: '상관없음' };
+async function linkedPlayer(env, uid) {
+  const d = await fsGet(env, 'dclink/dc_' + uid), a = d && d.fields && d.fields.a && d.fields.a.stringValue;
+  if (!a) return { err: '먼저 **/등록** 으로 내 이름을 연결하고 운영진 승인을 받아 주세요. (/내정보 로 확인)' };
+  const p = (await pool(env)).find(x => x.n === a); return p ? { p, a } : { err: `**${a}** 이(가) 기사단원 명단에 없어요. 운영진에게 알려 주세요.` };
+}
+async function suNow(env) { const s = dec(await fsGet(env, 'pub/snap') || {}); return Object.assign({ ev: 'base', title: '', open: true }, s.su || {}); }
+async function signup(env, it, uid) {
+  const L = await linkedPlayer(env, uid); if (L.err) return L.err;
+  const S = await suNow(env); if (!S.open) return '지금은 내전 신청을 받지 않아요(모집 마감).';
+  const map = opt(it, '게임') === 'aram' ? 'aram' : '', r1 = map ? '' : opt(it, '라인'), r2x = map ? '' : opt(it, '부라인');
+  const r2 = r1 === '전라인' || r2x === r1 ? '' : r2x, h = opt(it, '시간') || 'any', m = opt(it, '방식') || 'any';
+  const p = !map && m !== '1' ? (opt(it, '피어리스') || 'any') : '', f = !map && opt(it, '라인고정') === 'true' ? 1 : 0, memo = opt(it, '메모').slice(0, 80);
+  if (!map && !r1) return '주 라인을 골라 주세요.';
+  const P = L.p, o = { v: 1, ev: S.ev, n: P.n, g: P.g, t: P.t || '', pl: P.n, ...(map ? { map } : {}), r1, r2, h, m, p, f, memo, k: 'dc_' + uid, at: Date.now() };
+  const lines = [r1, r2].filter(Boolean).join('|'), hName = h === 'any' ? '상관없음' : '오후 ' + h.split('|').map(x => HN[x] || x).join('·');
+  const txt = '[내전 신청] ' + (S.title || '다음 내전') + '\n이름: ' + P.n + (P.g ? ' (' + P.g + ')' : '') + (map ? ' · 게임: 칼바람' : ' · 라인: ' + lines) + (P.t ? ' · 티어: ' + P.t : '') +
+    ' · 시간: ' + hName + ' · 방식: ' + (MN[m] || '상관없음') + (p && m !== '1' ? ' (' + (PN[p] || '상관없음') + ')' : '') + (f ? ' · 라인 고정' : '') + (memo ? '\n메모: ' + memo : '') + '\n(디스코드 /신청)\n#S1:' + b64e(o);
+  await fsAdd(env, 'inbox', { c: { stringValue: txt }, t: { timestampValue: new Date().toISOString() } });
+  const e = { ev: S.ev, ...(map ? { map } : {}), n: P.n.slice(0, 20), l: lines, t: String(P.t || '').slice(0, 20), h, m, p: p || 'any', f, at: o.at };
+  const nid2 = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+  try { await fsSet(env, 'pubsu/c-' + sgHash(nid2(P.g) || nid2(P.n)), { j: { stringValue: JSON.stringify(e) }, t: { timestampValue: new Date().toISOString() }, o: { stringValue: 'dc_' + uid } }); } catch (_) {}
+  return `✅ **${P.n}** 님 신청했어요 · ${S.title || '다음 내전'}\n${map ? '칼바람' : '라인 ' + lines.replace('|', '·')} · 시간 ${hName} · ${MN[m] || '상관없음'}${f ? ' · 라인 고정' : ''}\n👉 ${SITE}?tab=su (신청자 목록에 바로 나와요)`;
+}
+async function cancel(env, uid) {
+  const L = await linkedPlayer(env, uid); if (L.err) return L.err;
+  const S = await suNow(env), P = L.p, o = { v: 1, ev: S.ev, n: P.n, g: P.g || '', k: 'dc_' + uid, at: Date.now() };
+  await fsAdd(env, 'inbox', { c: { stringValue: '[내전 신청 취소] ' + (S.title || '다음 내전') + '\n이름: ' + P.n + (P.g ? ' (' + P.g + ')' : '') + '\n(디스코드 /신청취소)\n#C1:' + b64e(o) }, t: { timestampValue: new Date().toISOString() } });
+  const nid2 = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+  try { await fsSet(env, 'pubsu/c-' + sgHash(nid2(P.g) || nid2(P.n)), { j: { stringValue: JSON.stringify({ ev: S.ev, n: P.n, x: 1, at: o.at }) }, t: { timestampValue: new Date().toISOString() }, o: { stringValue: 'dc_' + uid } }); } catch (_) {}
+  return `**${P.n}** 님 신청을 취소했어요. (디스코드로 한 신청만 여기서 취소돼요. 사이트에서 한 신청은 사이트에서 취소해 주세요)`;
 }
 
 /* ---------- 디스코드 로그인(선택): code → 서버 멤버 확인 → Firebase 사용자 지정 토큰 → 사이트 ---------- */
@@ -166,6 +203,10 @@ async function fsGet(env, path) {
 async function fsSet(env, path, fields) {
   const r = await fetch(FS + path, { method: 'PATCH', headers: { Authorization: 'Bearer ' + await gtoken(env), 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
   if (!r.ok) throw new Error('저장 실패 ' + r.status);
+}
+async function fsAdd(env, col, fields) {
+  const r = await fetch(FS + col, { method: 'POST', headers: { Authorization: 'Bearer ' + await gtoken(env), 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
+  if (!r.ok) throw new Error('접수 실패 ' + r.status);
 }
 async function fsList(env, col) {
   const out = []; let tok = '';
