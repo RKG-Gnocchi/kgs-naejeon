@@ -39,8 +39,11 @@ window.kgsDC={
     location.href='https://discord.com/oauth2/authorize?'+new URLSearchParams({client_id:DC_APP,redirect_uri:DC_REDIRECT,response_type:'code',scope:'identify guilds.members.read',state:st,prompt:'none'});},
   logout:async()=>{try{await auth.signOut();}catch(_){}location.reload();}};
 const dcIn=DCH?(async()=>{let st='';try{st=localStorage.getItem('kgs-dcst')||'';localStorage.removeItem('kgs-dcst');}catch(_){}
-  if(!st||st!==DCH.s){setTimeout(()=>toast('디스코드 로그인을 확인하지 못했어요. 다시 시도해 주세요.',1),800);return;}
-  try{await auth.signInWithCustomToken(DCH.t);setTimeout(()=>toast('디스코드로 로그인했어요.'),800);}catch(e){setTimeout(()=>toast('디스코드 로그인 실패 ('+((e&&e.code)||'오류')+')',1),800);}})():Promise.resolve();
+  const say=t=>setTimeout(()=>{try{alert(t);}catch(_){toast(t,1);}},300);
+  if(!st||st!==DCH.s){say('디스코드 로그인을 확인하지 못했어요(시작한 창과 돌아온 창이 달라요). 같은 창에서 다시 시도해 주세요.');return;}
+  try{const prev=auth.currentUser;await auth.signInWithCustomToken(DCH.t);console.log('[디스코드] 로그인',auth.currentUser&&auth.currentUser.uid,'이전',prev&&(prev.email||prev.uid));
+    setTimeout(()=>toast('디스코드로 로그인했어요.'),800);}
+  catch(e){console.warn('[디스코드] 로그인 실패',e);say('디스코드 로그인 실패: '+((e&&(e.code||e.message))||'오류'));}})():Promise.resolve();
 const authReady=new Promise(res=>{Promise.all([persistP,dcIn]).then(()=>{const un=auth.onAuthStateChanged(async u=>{un();
   if(u&&(u.isAnonymous||/^dc_/.test(u.uid)))u=null;
   if(u){let r={};try{const s=await fs.doc('cfg/roles').get();r=s.exists?s.data():{};}catch(_){}
