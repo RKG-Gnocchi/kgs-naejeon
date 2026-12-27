@@ -214,29 +214,37 @@ function checkShort_() {
     (need.length ? '\n부족한 라인: ' + need.join('·') : '') + '\n👉 ' + SITE + '?tab=su' });
 }
 
-/* ---- 칭호 역할: 디스코드와 연결된 사람의 '대표 칭호'를 같은 이름의 역할(등급 색)로. 10분마다, 바뀐 게 있을 때만 ---- */
+/* ---- 칭호 닉네임: 디스코드와 연결(/등록)된 사람의 서버 닉네임을 "사이트이름 [대표 칭호]" 로. (예전 칭호 역할은 지움)
+   바뀐 게 있으면 10분마다, 아니어도 1시간마다 다시 맞춤(본인이 닉네임을 바꿔도 다시 붙음). 서버 주인·봇보다 높은 역할은 디스코드 규칙상 못 바꿈 ---- */
+function nickFor_(base, title) {
+  base = String(base || '').trim(); if (!title) return base.slice(0, 32);
+  var room = 32 - base.length - 3; if (room < 2) return base.slice(0, 32);
+  var t = String(title); if (t.length > room) t = t.slice(0, room - 1) + '…';
+  return base + ' [' + t + ']';
+}
 function syncRoles_(force) {
-  /* (연결은 디스코드 /등록 → 운영진 승인) */
-  var last = +(prop_('ROLE_AT') || 0); if (!force && Date.now() - last < 10 * 60000) return; prop_('ROLE_AT', String(Date.now()));
+  var last = +(prop_('ROLE_AT') || 0), lastFull = +(prop_('NICK_FULL') || 0), now = Date.now();
+  if (!force && now - last < 10 * 60000) return; prop_('ROLE_AT', String(now));
   var S = fsGet_('pub/snap') || {}, RN = (S.tt && S.tt.rn) || {};
   var links = fsListRaw_('dclink').filter(function (d) { return d.f.a && /^dc_\d+$/.test(d.id); });
-  var want = {}; links.forEach(function (d) { var r = RN[d.f.a]; want[d.id.slice(3)] = r ? { nm: String(r[0]).slice(0, 90), g: +r[1] || 0 } : null; });
+  var want = {}; links.forEach(function (d) { var r = RN[d.f.a]; want[d.id.slice(3)] = { base: d.f.a, nick: nickFor_(d.f.a, r ? r[0] : '') }; });
   var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(want)));
-  if (!force && prop_('ROLE_SIG') === sig) return;
-  var G = dcGuild_(), R = JSON.parse(prop_('DC_ROLES') || '{}'), roles = dcCall_('get', '/guilds/' + G + '/roles'), have = {};
-  roles.forEach(function (r) { have[r.id] = r; }); Object.keys(R).forEach(function (nm) { if (!have[R[nm]]) delete R[nm]; });
-  var used = {};
-  Object.keys(want).forEach(function (uid) { var w = want[uid]; if (!w) return; used[w.nm] = 1;
-    if (!R[w.nm]) { var nr = dcCall_('post', '/guilds/' + G + '/roles', { name: w.nm, color: GRADE_COLOR[w.g] || GRADE_COLOR[0], mentionable: false, hoist: false }); R[w.nm] = nr.id; }
-    else if (have[R[w.nm]] && have[R[w.nm]].color !== (GRADE_COLOR[w.g] || GRADE_COLOR[0])) dcCall_('patch', '/guilds/' + G + '/roles/' + R[w.nm], { color: GRADE_COLOR[w.g] || GRADE_COLOR[0] }); });
-  var mine = {}; Object.keys(R).forEach(function (nm) { mine[R[nm]] = nm; });
-  Object.keys(want).forEach(function (uid) { var m; try { m = dcCall_('get', '/guilds/' + G + '/members/' + uid); } catch (x) { return; }
-    var w = want[uid], target = w ? R[w.nm] : null;
-    (m.roles || []).forEach(function (rid) { if (mine[rid] && rid !== target) dcCall_('delete', '/guilds/' + G + '/members/' + uid + '/roles/' + rid); });
-    if (target && (m.roles || []).indexOf(target) < 0) dcCall_('put', '/guilds/' + G + '/members/' + uid + '/roles/' + target); });
-  /* 아무도 안 쓰는 칭호 역할은 지움 */
-  Object.keys(R).forEach(function (nm) { if (!used[nm]) { try { dcCall_('delete', '/guilds/' + G + '/roles/' + R[nm]); } catch (x) {} delete R[nm]; } });
-  prop_('DC_ROLES', JSON.stringify(R)); prop_('ROLE_SIG', sig);
+  var full = force || now - lastFull > 60 * 60000;
+  if (!full && prop_('ROLE_SIG') === sig) return;
+  var G = dcGuild_();
+  /* 예전 칭호 역할 정리(한 번) */
+  var R = JSON.parse(prop_('DC_ROLES') || '{}');
+  Object.keys(R).forEach(function (nm) { try { dcCall_('delete', '/guilds/' + G + '/roles/' + R[nm]); } catch (x) {} }); if (Object.keys(R).length) prop_('DC_ROLES', '{}');
+  var ok = 0, skip = 0;
+  Object.keys(want).forEach(function (uid) { var w = want[uid], m;
+    try { m = dcCall_('get', '/guilds/' + G + '/members/' + uid); } catch (x) { return; }
+    var cur = m.nick || '';
+    /* 칭호가 없으면: 우리가 붙인 " [ … ]" 만 떼고, 원래 닉네임은 건드리지 않음 */
+    var target = w.nick === w.base ? (/ \[[^\]]*\]$/.test(cur) ? cur.replace(/ \[[^\]]*\]$/, '') : cur) : w.nick;
+    if (target === cur) return;
+    try { dcCall_('patch', '/guilds/' + G + '/members/' + uid, { nick: target || null }); ok++; } catch (x) { skip++; Logger.log('nick ' + uid + ' ' + x); } });
+  prop_('ROLE_SIG', sig); if (full) prop_('NICK_FULL', String(now));
+  return { ok: ok, skip: skip };
 }
 
 /* ---- 음성 이동: 연결(/등록)된 사람 중 음성 채널에 있는 사람을 블루/레드(또는 대기실) 고정 방으로 ----
@@ -292,13 +300,13 @@ function dcRegister() {
       { type: 3, name: '방', description: '내전 방 (비우면 가장 최근 방)', required: false, autocomplete: true }] },
     { name: '칭호', description: '받은 칭호 목록 (나에게만 보여요)', type: 1, options: [
       { type: 3, name: '이름', description: '다른 사람 이름 (비우면 나)', required: false, autocomplete: true }] },
-    { name: '칭호달기', description: '대표 칭호 바꾸기 (디스코드 역할도 바뀜)', type: 1, options: [
+    { name: '칭호달기', description: '대표 칭호 바꾸기 (디스코드 닉네임에도 붙어요)', type: 1, options: [
       { type: 3, name: '칭호', description: '내 칭호 중에서 고르기', required: true, autocomplete: true }] }]);
   Logger.log('등록 완료: ' + r.map(function (c) { return '/' + c.name; }).join(', '));
 }
-/* 시험: 채널에 [내 팀 보기] 버튼 글 / 칭호 역할 바로 맞추기 */
+/* 시험: 채널에 [내 팀 보기] 버튼 글 / 칭호 닉네임 바로 맞추기 */
 function dcTestPost() { dcPost_({ content: '🔧 기사단 내전 봇 시험이에요. 버튼을 눌러 보세요.', components: [{ type: 1, components: [{ type: 2, style: 1, label: '내 팀 보기', custom_id: 'myteam', emoji: { name: '⚔️' } }] }] }); Logger.log('보냈어요'); }
-function dcSyncRoles() { syncRoles_(true); Logger.log('칭호 역할: ' + prop_('DC_ROLES')); }
+function dcSyncRoles() { var r = syncRoles_(true); Logger.log('칭호 닉네임: 바꿈 ' + (r ? r.ok : 0) + '명, 못 바꿈 ' + (r ? r.skip : 0) + '명(서버 주인·높은 역할)'); }
 
 /* 처음 한 번 실행: 1분마다 tick 이 돌게 트리거 만들기 */
 function setup() {

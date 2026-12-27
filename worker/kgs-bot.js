@@ -3,7 +3,7 @@
  * - /등록 이름 태그 → 사이트 이름 연결 신청(운영진 승인), /등록해제, /내정보. 이름은 기사단원 명단에서 자동완성
  * - /신청 라인 시간 방식 … → 사이트 신청과 같은 #S1 코드로 접수함(inbox) + 실시간 목록(pubsu), /신청취소 → #C1 (연결된 사람만)
  * - /결과 승리팀 [방] (내전 관리자 역할 DC_STAFF_ROLE 또는 서버 관리 권한) → #R1 결과 코드(챔피언 없이 승패만) → 운영진 화면이 기록
- * - /칭호 [이름] → 받은 칭호 목록, /칭호달기 칭호 → #T1 대표 칭호 신청(운영진 화면이 처리 → 디스코드 역할도 바뀜)
+ * - /칭호 [이름] → 받은 칭호 목록, /칭호달기 칭호 → #T1 대표 칭호 신청(운영진 화면이 처리 → 디스코드 닉네임 "이름 [칭호]")
  * - 디스코드 계정 ↔ 사이트 이름 연결은 Firestore dclink/dc_<디스코드ID> 의 a(운영진이 승인한 이름)
  * - 팀은 Firestore rooms 의 pick(L: [블루 이름, …, 레드 이름] 줄) 에서 찾음 (알림 서버 push.gs 와 같은 방식)
  * - GET /login : 디스코드 로그인 돌아오는 곳(Redirect). 서버 멤버인지 확인 → Firebase 로그인 토큰을 만들어 사이트로(#dctok=)
@@ -105,7 +105,7 @@ async function register(env, it, user) {
   const ok = !!tagOf(p.g) && tagOf(p.g).toLowerCase() === tag.toLowerCase();
   const j = { n, g: tag, ok: ok ? 1 : 0, dn: String((it.member && it.member.nick) || user.global_name || user.username || '').slice(0, 40), via: 'bot', at: Date.now() };
   await fsSet(env, 'dclink/' + id, { j: { stringValue: JSON.stringify(j) }, t: { timestampValue: new Date().toISOString() }, o: { stringValue: id } });
-  return `✅ **${n}** (태그 ${tag || '-'}) 이름으로 연결 신청을 보냈어요.\n운영진이 확인하면 연결되고, 그 뒤로 **[내 팀 보기]·/내팀** 과 **대표 칭호 역할**이 동작해요.` +
+  return `✅ **${n}** (태그 ${tag || '-'}) 이름으로 연결 신청을 보냈어요.\n운영진이 확인하면 연결되고, 그 뒤로 **[내 팀 보기]·/내팀** 과 **닉네임 칭호**가 동작해요.` +
     (ok ? '' : '\n⚠️ 입력한 태그가 명단의 태그와 달라요. 운영진이 확인할 거예요.');
 }
 async function unregister(env, uid) {
@@ -201,7 +201,7 @@ async function setRep(env, it, uid) {
   if (k && !e) return '그 칭호는 받은 칭호 목록에 없어요. 칭호 칸에서 자동완성으로 골라 주세요.';
   const tag = String(P.g || '').split('#')[1] || ''; if (!tag) return '명단에 라이엇 태그가 없어서 바꿀 수 없어요. 운영진에게 알려 주세요.';
   await fsAdd(env, 'inbox', { c: { stringValue: '[대표 칭호] ' + P.n + ' → ' + (e ? e.nm : '내리기') + '\n(디스코드 /칭호달기)\n#T1:' + b64e({ v: 1, n: P.n, k, tag, at: Date.now() }) }, t: { timestampValue: new Date().toISOString() } });
-  return e ? `🏅 대표 칭호를 **${e.nm}** 으로 바꿔 달라고 보냈어요.\n운영진 화면이 처리하면 사이트와 디스코드 역할에 반영돼요(보통 몇 분).` : '대표 칭호를 내려 달라고 보냈어요. 운영진 화면이 처리하면 반영돼요.';
+  return e ? `🏅 대표 칭호를 **${e.nm}** 으로 바꿔 달라고 보냈어요.\n운영진 화면이 처리하면 사이트와 디스코드 닉네임(이름 [칭호])에 반영돼요(보통 10분 안).` : '대표 칭호를 내려 달라고 보냈어요. 운영진 화면이 처리하면 반영돼요.';
 }
 
 /* ---------- 디스코드 로그인(선택): code → 서버 멤버 확인 → Firebase 사용자 지정 토큰 → 사이트 ---------- */
