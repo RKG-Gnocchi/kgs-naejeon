@@ -42,6 +42,7 @@
 
 # 디스코드 봇 (push.gs + worker/kgs-bot.js)
 - 스크립트 속성: `DC_SECRET`(디스코드 OAuth2 Client Secret), `DC_BOT`(Bot Token), `DC_GUILD`(서버 ID). 없으면 디스코드 기능은 꺼져 있어요.
+- **구글 서버에서 디스코드 API 로 바로 보내면 403 `40333 internal network error` 로 막혀요.** 그래서 디스코드 호출은 Cloudflare Worker `/api` 를 거쳐요 → 스크립트 속성 `DC_WORKER`(Worker 주소), `DC_KEY`(Worker 비밀 `DC_KEY` 와 같은 긴 문자열). 디스코드 로그인도 Worker `/login` 이 받아요(디스코드 OAuth2 Redirects = Worker 주소 + `/login`).
 - 코드 안 상수(공개 값): `DC_APP`(APPLICATION ID), `DC_CHANNEL`(봇이 글 올리는 채널), `DC_REDIRECT`(이 웹 앱 주소 = 디스코드 OAuth2 Redirects 에 넣은 주소).
 - `doGet` 이 디스코드 로그인(`?code=`)을 받아 Firebase 사용자 지정 토큰을 만들어 사이트로 보냄(`#dctok=`).
 - `tick`(1분마다): 인원 부족 알림(`checkShort_`, 시작 1시간 전 10명 미만이면 채널 @here 한 번) · 칭호 역할(`syncRoles_`, 10분마다 바뀐 게 있을 때) · 팀 확정 때 채널에 [내 팀 보기] 버튼 글.

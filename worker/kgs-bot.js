@@ -2,17 +2,27 @@
  * - 디스코드 [내 팀 보기] 버튼 · /내팀 명령어 → 누른 사람에게만 보이는 답장(ephemeral)
  * - 디스코드 계정 ↔ 사이트 이름 연결은 Firestore dclink/dc_<디스코드ID> 의 a(운영진이 승인한 이름)
  * - 팀은 Firestore rooms 의 pick(L: [블루 이름, …, 레드 이름] 줄) 에서 찾음 (알림 서버 push.gs 와 같은 방식)
+ * - GET /login : 디스코드 로그인 돌아오는 곳(Redirect). 서버 멤버인지 확인 → Firebase 로그인 토큰을 만들어 사이트로(#dctok=)
+ * - POST /api  : 알림 서버(Apps Script)의 디스코드 API 대리 호출(구글 서버에서 디스코드로 직접 보내면 403 40333 으로 막혀서). 헤더 x-key = DC_KEY
  * 설정(Cloudflare → kgs-bot → 설정 → 변수 및 비밀):
  *   DC_PUBLIC_KEY (텍스트) = 디스코드 개발자 포털 General Information 의 PUBLIC KEY
  *   FB_SA        (비밀)   = Firebase 서비스 계정 JSON 전체
+ *   DC_BOT       (비밀)   = 디스코드 Bot Token
+ *   DC_SECRET    (비밀)   = 디스코드 OAuth2 Client Secret
+ *   DC_KEY       (비밀)   = 알림 서버와 같이 쓰는 아무 긴 문자열(Apps Script 속성 DC_KEY 와 같게)
  * 디스코드 개발자 포털 → General Information → INTERACTIONS ENDPOINT URL 에 이 Worker 주소를 넣음 */
 const SITE = 'https://rkg-gnocchi.github.io/kgs-naejeon/';
 const PROJECT = 'rkg-lol';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/`;
 const LN = ['탑', '정글', '미드', '원딜', '서폿'];
+const DC_APP = '1583853604119519372', DC_GUILD = '993447947733835776', DC_API = 'https://discord.com/api/v10';
+const UA = 'DiscordBot (https://rkg-gnocchi.github.io/kgs-naejeon, 1)';
 
 export default {
   async fetch(req, env) {
+    const url = new URL(req.url);
+    if (req.method === 'GET' && url.pathname === '/login') return login(url, env);
+    if (req.method === 'POST' && url.pathname === '/api') return api(req, env);
     if (req.method !== 'POST') return new Response('기사단 내전 봇 서버가 켜져 있어요.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const sig = req.headers.get('x-signature-ed25519'), ts = req.headers.get('x-signature-timestamp'), body = await req.text();
     if (!sig || !ts || !(await verify(env.DC_PUBLIC_KEY, sig, ts + body))) return new Response('bad signature', { status: 401 });
@@ -50,22 +60,58 @@ async function myTeam(env, uid) {
     : `**${me}** 님은 최근 확정된 팀이 없어요.\n👉 ${SITE}?tab=room`;
 }
 
+/* ---------- 디스코드 로그인(선택): code → 서버 멤버 확인 → Firebase 사용자 지정 토큰 → 사이트 ---------- */
+const page = (title, body) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><div style="font-family:sans-serif;max-width:420px;margin:60px auto;padding:0 20px;text-align:center"><h2>' + title + '</h2><p style="color:#555;line-height:1.6">' + body + '</p><p><a href="' + SITE + '" style="display:inline-block;background:#5865f2;color:#fff;font-weight:700;padding:12px 22px;border-radius:10px;text-decoration:none">사이트로 돌아가기</a></p></div>',
+  { headers: { 'content-type': 'text/html; charset=utf-8' } });
+async function login(url, env) {
+  const code = url.searchParams.get('code'), st = url.searchParams.get('state') || '';
+  if (!code) return page('로그인을 취소했어요', '사이트로 돌아가서 다시 시도해 주세요.');
+  try {
+    const tr = await fetch(DC_API + '/oauth2/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': UA },
+      body: new URLSearchParams({ client_id: DC_APP, client_secret: env.DC_SECRET, grant_type: 'authorization_code', code, redirect_uri: url.origin + '/login' }) });
+    if (tr.status !== 200) return page('로그인하지 못했어요', '디스코드 응답 오류 (' + tr.status + '). 잠시 뒤 다시 시도해 주세요.');
+    const at = (await tr.json()).access_token, H = { headers: { Authorization: 'Bearer ' + at, 'User-Agent': UA } };
+    const me = await (await fetch(DC_API + '/users/@me', H)).json();
+    const mr = await fetch(DC_API + '/users/@me/guilds/' + DC_GUILD + '/member', H);
+    if (mr.status !== 200) return page('기사단 서버 멤버만 로그인할 수 있어요', '기사단 디스코드 서버에 들어와 있는 계정인지 확인해 주세요.');
+    const mj = await mr.json(), dn = String(mj.nick || me.global_name || me.username || '').slice(0, 40);
+    const tok = await customToken(env, 'dc_' + me.id, { dc: me.id, dn });
+    return Response.redirect(SITE + '#dctok=' + encodeURIComponent(tok) + '&st=' + encodeURIComponent(st), 302);
+  } catch (e) { return page('로그인하지 못했어요', String(e.message || e).slice(0, 200)); }
+}
+async function customToken(env, uid, claims) {
+  const sa = JSON.parse(env.FB_SA), now = Math.floor(Date.now() / 1000);
+  return signJwt(sa, { iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid, claims });
+}
+
+/* ---------- 알림 서버의 디스코드 API 대리 호출 ---------- */
+async function api(req, env) {
+  if (!env.DC_KEY || req.headers.get('x-key') !== env.DC_KEY) return new Response('forbidden', { status: 403 });
+  const o = await req.json(), m = String(o.m || 'get').toUpperCase(), p = String(o.p || '');
+  if (!/^\/(channels|guilds|applications)\//.test(p)) return new Response('bad path', { status: 400 });
+  const r = await fetch(DC_API + p, { method: m, headers: { Authorization: 'Bot ' + env.DC_BOT, 'content-type': 'application/json', 'User-Agent': UA },
+    body: o.b == null || m === 'GET' ? undefined : JSON.stringify(o.b) });
+  return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } });
+}
+
 /* ---------- Firestore (서비스 계정) ---------- */
 let TOKEN = null, TOKEN_EXP = 0;
 async function gtoken(env) {
   if (TOKEN && Date.now() < TOKEN_EXP) return TOKEN;
   const sa = JSON.parse(env.FB_SA), now = Math.floor(Date.now() / 1000);
-  const b64 = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const u8 = s => new TextEncoder().encode(s), bin = b => { let s = ''; new Uint8Array(b).forEach(c => s += String.fromCharCode(c)); return s; };
-  const head = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const body = b64(bin(u8(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }))));
-  const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''), der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-  const sig = b64(bin(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, u8(head + '.' + body))));
+  const jwt = await signJwt(sa, { iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
   const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + head + '.' + body + '.' + sig });
+    body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + jwt });
   const j = await r.json(); if (!j.access_token) throw new Error('구글 토큰 실패');
   TOKEN = j.access_token; TOKEN_EXP = Date.now() + 50 * 60000; return TOKEN;
+}
+async function signJwt(sa, payload) {
+  const b64 = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const u8 = s => new TextEncoder().encode(s), bin = b => { let s = ''; new Uint8Array(b).forEach(c => s += String.fromCharCode(c)); return s; };
+  const head = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' })), body = b64(bin(u8(JSON.stringify(payload))));
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''), der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  return head + '.' + body + '.' + b64(bin(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, u8(head + '.' + body))));
 }
 async function fsGet(env, path) {
   const r = await fetch(FS + path, { headers: { Authorization: 'Bearer ' + await gtoken(env) } });

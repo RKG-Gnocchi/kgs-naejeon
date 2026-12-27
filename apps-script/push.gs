@@ -133,10 +133,14 @@ function doGet(e) {
 /* ======================= 디스코드 ======================= */
 function dcH_() { return { Authorization: 'Bot ' + prop_('DC_BOT'), 'Content-Type': 'application/json' }; }
 function dcGuild_() { return prop_('DC_GUILD') || DC_GUILD0; }
+/* 구글 서버에서 디스코드로 바로 보내면 403(40333)으로 막혀서, Cloudflare Worker(/api)를 거쳐 보냄.
+   스크립트 속성 DC_WORKER = Worker 주소, DC_KEY = Worker 의 DC_KEY 와 같은 문자열 */
 function dcCall_(method, path, body) {
-  var o = { method: method, headers: dcH_(), muteHttpExceptions: true }; if (body != null) o.payload = JSON.stringify(body);
-  var r = UrlFetchApp.fetch(DC_API + path, o), c = r.getResponseCode();
-  if (c === 429) { Utilities.sleep(1500); r = UrlFetchApp.fetch(DC_API + path, o); c = r.getResponseCode(); }
+  var W = String(prop_('DC_WORKER') || '').replace(/\/+$/, ''), K = prop_('DC_KEY'), o;
+  if (W && K) o = { url: W + '/api', method: 'post', contentType: 'application/json', headers: { 'x-key': K }, muteHttpExceptions: true, payload: JSON.stringify({ m: method, p: path, b: body == null ? null : body }) };
+  else { o = { url: DC_API + path, method: method, headers: dcH_(), muteHttpExceptions: true }; if (body != null) o.payload = JSON.stringify(body); }
+  var r = UrlFetchApp.fetch(o.url, o), c = r.getResponseCode();
+  if (c === 429) { Utilities.sleep(1500); r = UrlFetchApp.fetch(o.url, o); c = r.getResponseCode(); }
   var t = r.getContentText(); if (c >= 300) throw new Error(method + ' ' + path + ' ' + c + ' ' + t.slice(0, 200));
   return t ? JSON.parse(t) : {};
 }
