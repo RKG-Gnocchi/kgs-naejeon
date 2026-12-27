@@ -96,6 +96,9 @@ function checkRooms_() {
         return { title: '⚔️ 팀이 확정됐어요 · ' + name, body: ia >= 0 ? '블루팀 ' + LN[ia] + '로 출전해요' : ib >= 0 ? '레드팀 ' + LN[ib] + '로 출전해요' : '팀 구성을 확인하고 토토도 걸어 보세요', url: SITE + '?tab=room', tag: 'pk' + d.id }; }, 'pk');
       if (prop_('DC_BOT') && dcCfg_().pickPost) try { dcPost_({ content: '⚔️ **팀이 확정됐어요 · ' + name + '**\n버튼을 누르면 내 팀·라인이 **나에게만** 보여요.',
         components: [{ type: 1, components: [{ type: 2, style: 1, label: '내 팀 보기', custom_id: 'myteam', emoji: { name: '⚔️' } }, { type: 2, style: 5, label: '사이트에서 보기', url: SITE + '?tab=room' }] }] }); } catch (x) { Logger.log('dc pick ' + x); }
+      /* 운영진 디스코드 방에 음성 이동 버튼 글 */
+      if (prop_('DC_BOT') && dcCfg_().staffChannel) try { dcCall_('post', '/channels/' + dcCfg_().staffChannel + '/messages', { content: '⚔️ **' + name + '** 팀이 확정됐어요 · 음성 이동',
+        allowed_mentions: { parse: [] }, components: [{ type: 1, components: [{ type: 2, style: 1, label: '🔊 팀 음성방으로', custom_id: 'vc:t:' + d.id }, { type: 2, style: 2, label: '대기실로', custom_id: 'vc:l:' + d.id }] }] }); } catch (x) { Logger.log('staff vc ' + x); }
       if (prop_('DC_BOT') && dcCfg_().voiceAuto && dcCfg_().voice) try { voiceMove_(d.id, r, 'teams', R); } catch (x) { Logger.log('voice ' + x); } }
     /* 결과를 다 기록해 방이 끝나면(end.pa = 확정 시각) 대기실 음성방으로 */
     var k3 = d.id + '@' + pa + ':lobby';
@@ -167,7 +170,7 @@ function dcPost_(msg) { return dcCall_('post', '/channels/' + dcCfg_().channel +
 var DCCFG = null;
 function dcCfg_() {
   if (DCCFG) return DCCFG; var c = fsGet_('meta/dcbot') || {}, on = function (k, d) { return c[k] == null ? d : !!+c[k]; };
-  DCCFG = { channel: String(c.channel || DC_CHANNEL).trim(), short: on('short', prop_('DC_SHORT') === 'on'), pickPost: on('pickPost', true), voiceAuto: on('voiceAuto', true), nick: on('nick', true),
+  DCCFG = { channel: String(c.channel || DC_CHANNEL).trim(), staffChannel: String(c.staffChannel || '').trim(), short: on('short', prop_('DC_SHORT') === 'on'), pickPost: on('pickPost', true), voiceAuto: on('voiceAuto', true), nick: on('nick', true),
     voice: String(c.voice != null ? c.voice : (prop_('DC_VOICE') || '')).trim(), lobby: String(c.lobby != null ? c.lobby : (prop_('DC_LOBBY') || '')).trim() };
   return DCCFG;
 }
@@ -317,6 +320,7 @@ function dcRegister() {
       { type: 3, name: '방', description: '내전 방 (비우면 가장 최근 방)', required: false, autocomplete: true }] },
     { name: '칭호', description: '받은 칭호 목록 (나에게만 보여요)', type: 1, options: [
       { type: 3, name: '이름', description: '다른 사람 이름 (비우면 나)', required: false, autocomplete: true }] },
+    { name: '음성', description: '음성방 이동 버튼 (내전 관리자 역할만)', type: 1 },
     { name: '칭호달기', description: '대표 칭호 바꾸기 (디스코드 닉네임에도 붙어요)', type: 1, options: [
       { type: 3, name: '칭호', description: '내 칭호 중에서 고르기', required: true, autocomplete: true }] }]);
   Logger.log('등록 완료: ' + r.map(function (c) { return '/' + c.name; }).join(', '));

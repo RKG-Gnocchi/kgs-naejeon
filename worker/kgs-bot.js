@@ -3,6 +3,7 @@
  * - /등록 이름 태그 → 사이트 이름 연결 신청(운영진 승인), /등록해제, /내정보. 이름은 기사단원 명단에서 자동완성
  * - /신청 라인 시간 방식 … → 사이트 신청과 같은 #S1 코드로 접수함(inbox) + 실시간 목록(pubsu), /신청취소 → #C1 (연결된 사람만)
  * - /결과 승리팀 [방] (내전 관리자 역할 DC_STAFF_ROLE 또는 서버 관리 권한) → #R1 결과 코드(챔피언 없이 승패만) → 운영진 화면이 기록
+ * - /음성 (내전 관리자) → 최근 확정 방마다 [🔊 팀 음성방으로][대기실로] 버튼(나에게만). 운영진 채널 글의 같은 버튼(vc:t:방 / vc:l:방)도 여기서 처리
  * - /칭호 [이름] → 받은 칭호 목록, /칭호달기 칭호 → #T1 대표 칭호 신청(운영진 화면이 처리 → 디스코드 닉네임 "이름 [칭호]")
  * - 디스코드 계정 ↔ 사이트 이름 연결은 Firestore dclink/dc_<디스코드ID> 의 a(운영진이 승인한 이름)
  * - 팀은 Firestore rooms 의 pick(L: [블루 이름, …, 레드 이름] 줄) 에서 찾음 (알림 서버 push.gs 와 같은 방식)
@@ -36,15 +37,17 @@ export default {
     if (it.type === 1) return json({ type: 1 });                                   // PING
     const user = (it.member && it.member.user) || it.user || {}, uid = user.id;
     if (it.type === 4) return autocomplete(env, it, uid);                          // 자동완성(이름·방·칭호)
-    const cmd = it.type === 3 ? (it.data && it.data.custom_id === 'myteam' ? '내팀' : '') : (it.data && it.data.name) || '';
+    const cid = it.type === 3 ? String((it.data && it.data.custom_id) || '') : '';
+    const cmd = it.type === 3 ? (cid === 'myteam' ? '내팀' : /^vc:[tl]:/.test(cid) ? '음성버튼' : '') : (it.data && it.data.name) || '';
     const run = { '내팀': () => myTeam(env, uid), '등록': () => register(env, it, user), '등록해제': () => unregister(env, uid), '내정보': () => myInfo(env, uid), '신청': () => signup(env, it, uid), '신청취소': () => cancel(env, uid),
-      '결과': () => result(env, it), '칭호': () => titles(env, it, uid), '칭호달기': () => setRep(env, it, uid) }[cmd];
+      '결과': () => result(env, it), '칭호': () => titles(env, it, uid), '칭호달기': () => setRep(env, it, uid),
+      '음성': () => voicePanel(env, it), '음성버튼': () => voiceButton(env, it, cid) }[cmd];
     if (!run) return reply('아직 모르는 명령이에요.');
     /* 디스코드는 3초 안에 답을 받아야 해서, 먼저 '생각 중…'(나에게만)으로 답하고 다 찾으면 그 메시지를 고침 */
     const work = (async () => {
       let content; try { content = await run(); } catch (e) { content = '지금은 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.\n(' + String(e.message || e).slice(0, 120) + ')'; }
       await fetch(`${DC_API}/webhooks/${it.application_id}/${it.token}/messages/@original`, { method: 'PATCH', headers: { 'content-type': 'application/json', 'User-Agent': UA },
-        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) });
+        body: JSON.stringify(Object.assign({ allowed_mentions: { parse: [] } }, typeof content === 'object' ? content : { content })) });
     })();
     if (ctx && ctx.waitUntil) ctx.waitUntil(work);
     return json({ type: 5, data: { flags: 64 } });
@@ -179,6 +182,40 @@ async function result(env, it) {
   const o = { rid: 'dc' + Date.now().toString(36), t: Date.now(), room: r.id, file: '', len: 0, end: 0, ps, bans: { b: ['', '', '', '', ''], r: ['', '', '', '', ''] } };
   await fsAdd(env, 'inbox', { c: { stringValue: '[내전 결과] ' + (r.n || '내전') + ' · ' + (win === 'b' ? '블루' : '레드') + ' 승\n(디스코드 /결과 · 챔피언 없음)\n#R1:' + b64e(o) }, t: { timestampValue: new Date().toISOString() } });
   return `🏆 **${r.n || '내전'}** · **${win === 'b' ? '🔵 블루' : '🔴 레드'} 승** 으로 보냈어요.\n운영진 화면이 곧 기록해요. 챔피언·KDA 는 비어 있으니 필요하면 사이트에서 채워 주세요.`;
+}
+
+/* ---------- 음성 이동 (운영진 디스코드 방 버튼 · /음성) ---------- */
+async function dcApi(env, method, path, body) {
+  const r = await fetch(DC_API + path, { method, headers: { Authorization: 'Bot ' + env.DC_BOT, 'content-type': 'application/json', 'User-Agent': UA }, body: body == null ? undefined : JSON.stringify(body) });
+  if (!r.ok) { const e = new Error(method + ' ' + r.status); e.status = r.status; throw e; } const t = await r.text(); return t ? JSON.parse(t) : {};
+}
+async function voicePanel(env, it) {
+  const cfg = await dcbot(env); if (!isStaffMember(it, env, cfg)) return '음성 이동은 **내전 관리자** 역할이 있는 사람만 할 수 있어요.';
+  const R = (await recentRooms(env)).slice(0, 5); if (!R.length) return '최근 24시간 안에 팀이 확정된 방이 없어요.';
+  return { content: '🔊 **음성 이동** · 방을 골라 눌러 주세요 (음성 채널에 있고 /등록으로 연결된 사람만 옮겨져요)',
+    components: R.map(r => ({ type: 1, components: [
+      { type: 2, style: 1, label: ('🔊 ' + (r.n || '내전')).slice(0, 70) + ' → 팀 음성방', custom_id: 'vc:t:' + r.id },
+      { type: 2, style: 2, label: '대기실로', custom_id: 'vc:l:' + r.id }] })) };
+}
+async function voiceButton(env, it, cid) {
+  const cfg = await dcbot(env); if (!isStaffMember(it, env, cfg)) return '음성 이동은 **내전 관리자** 역할이 있는 사람만 할 수 있어요.';
+  const mode = cid[3] === 'l' ? 'lobby' : 'teams', rid = cid.slice(5), all = await recentRooms(env), r = all.find(x => x.id === rid);
+  if (!r) return '방을 찾지 못했어요(24시간이 지났거나 지워진 방).';
+  const pairs = String(cfg.voice || '').split(';').map(x => x.split(',').map(y => y.trim())).filter(p => p.length === 2 && p[0] && p[1]), lobby = String(cfg.lobby || '').trim();
+  if (mode === 'lobby' ? !lobby : !pairs.length) return mode === 'lobby' ? '대기실 음성방이 설정되지 않았어요(운영진 화면 디스코드 탭).' : '블루/레드 음성방이 설정되지 않았어요(운영진 화면 디스코드 탭).';
+  const act = all.filter(x => !(x.end && +x.end.pa === +x.pickAt)).sort((a, b) => a.pickAt - b.pickAt), idx = Math.max(0, act.findIndex(x => x.id === rid)), pair = pairs[idx % pairs.length];
+  const ids = {}; (await fsList(env, 'dclink')).forEach(d => { const a = d.fields && d.fields.a && d.fields.a.stringValue, id = d.name.split('/').pop(); if (a && /^dc_\d+$/.test(id)) ids[a] = id.slice(3); });
+  let moved = 0; const lines = [], mention = [];
+  for (const t of [{ nm: '🔵 블루', ch: mode === 'lobby' ? lobby : pair[0], k: 0 }, { nm: '🔴 레드', ch: mode === 'lobby' ? lobby : pair[1], k: 4 }]) {
+    const out = [];
+    for (const row of r.pick.L) { const n = String(row[t.k] || '').trim(); if (!n) continue; const u = ids[n]; if (!u) { out.push(n + '(연결 안 됨)'); continue; }
+      try { await dcApi(env, 'GET', `/guilds/${DC_GUILD}/voice-states/${u}`); } catch (_) { out.push(`<@${u}>(음성 없음)`); mention.push(u); continue; }
+      try { await dcApi(env, 'PATCH', `/guilds/${DC_GUILD}/members/${u}`, { channel_id: t.ch }); out.push(n + ' ✓'); moved++; } catch (_) { out.push(n + '(이동 실패)'); } }
+    lines.push(t.nm + (mode === 'lobby' ? '' : ` → <#${t.ch}>`) + ': ' + out.join(', '));
+  }
+  const title = mode === 'lobby' ? `🏁 **${r.n || '내전'}** 대기실 <#${lobby}> 로 모았어요` : `🔊 **${r.n || '내전'}** 음성방으로 이동했어요`;
+  try { await dcApi(env, 'POST', `/channels/${String(cfg.channel || '1542043401988608050').trim()}/messages`, { content: title + '\n' + lines.join('\n') + (mention.length && mode !== 'lobby' ? '\n음성 채널에 없는 분은 위 방으로 들어와 주세요!' : ''), allowed_mentions: { users: mention.slice(0, 100) } }); } catch (_) {}
+  return `✅ ${moved}명 옮겼어요` + (mention.length ? ` (음성 없음 ${mention.length}명은 채널에 멘션했어요)` : '') + '\n' + lines.join('\n');
 }
 
 /* ---------- /칭호 · /칭호달기 ---------- */

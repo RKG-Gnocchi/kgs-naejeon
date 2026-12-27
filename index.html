@@ -1273,7 +1273,8 @@ html.st-lock,html.st-lock body{overflow:hidden}
 <div class="dcin"><label>봇 글 채널 ID <small>봇이 글을 올릴 채널</small><input data-dcv="channel" inputmode="numeric" placeholder="예: 1542043401988608050"></label>
 <label>블루·레드 음성방 ID <small>블루,레드 · 동시 내전은 ; 로 이어서</small><input data-dcv="voice" placeholder="블루ID,레드ID;블루2ID,레드2ID"></label>
 <label>대기실 음성방 ID <small>(선택)</small><input data-dcv="lobby" inputmode="numeric"></label>
-<label>'내전 관리자' 역할 ID <small>/결과 를 쓸 수 있는 역할 · 여러 개는 쉼표</small><input data-dcv="staffRole" inputmode="numeric"></label></div>
+<label>'내전 관리자' 역할 ID <small>/결과·/음성 을 쓸 수 있는 역할 · 여러 개는 쉼표</small><input data-dcv="staffRole" inputmode="numeric"></label>
+<label>운영진 디스코드 방 ID <small>팀 확정 때 [음성 이동][대기실로] 버튼 글 (선택)</small><input data-dcv="staffChannel" inputmode="numeric"></label></div>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="go" id="dcsave">설정 저장</button><span class="sc" id="dcsavemsg"></span></div>
 </div>
 <h3 style="margin:22px 0 6px">봇 작업</h3>
@@ -5618,7 +5619,7 @@ window.PUSHAPI=PUSHAPI;
     vl();
     /* 디스코드 봇 설정·작업·공지 */
     const bs=document.getElementById('dcbotsec');if(bs){bs.hidden=false;if(typeof tabSync==='function')tabSync();
-      const K=['pickPost','voiceAuto','nick','short'],V=['channel','voice','lobby','staffRole'],put=c=>{K.forEach(k=>{const i=bs.querySelector('[data-dck="'+k+'"]');if(i)i.checked=!!+c[k];});V.forEach(k=>{const i=bs.querySelector('[data-dcv="'+k+'"]');if(i)i.value=c[k]||'';});};
+      const K=['pickPost','voiceAuto','nick','short'],V=['channel','voice','lobby','staffRole','staffChannel'],put=c=>{K.forEach(k=>{const i=bs.querySelector('[data-dck="'+k+'"]');if(i)i.checked=!!+c[k];});V.forEach(k=>{const i=bs.querySelector('[data-dcv="'+k+'"]');if(i)i.value=c[k]||'';});};
       const sm=t=>{const p=document.getElementById('dcsavemsg');if(p)p.textContent=t;};
       (async()=>{try{const d=await DB.doc('meta/dcbot').get();if(d&&d.exists){put(d.data()||{});return;}}catch(_){}
         put({pickPost:1,voiceAuto:1,nick:1,short:0});try{const r=await post({a:'dcinfo'});if(r&&r.ok){put(Object.assign({pickPost:1,voiceAuto:1,nick:1},{short:r.props.short?1:0,channel:r.cfg.channel,voice:r.props.voice,lobby:r.props.lobby}));sm('알림 서버의 지금 설정을 불러왔어요. 확인하고 저장해 주세요.');}}catch(e){sm('알림 서버 설정을 못 불러왔어요 ('+e.message+')');}})();
