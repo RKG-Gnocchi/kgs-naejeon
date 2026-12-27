@@ -25,7 +25,8 @@ export default {
     if (req.method === 'POST' && url.pathname === '/api') return api(req, env);
     if (req.method !== 'POST') return new Response('기사단 내전 봇 서버가 켜져 있어요.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const sig = req.headers.get('x-signature-ed25519'), ts = req.headers.get('x-signature-timestamp'), body = await req.text();
-    if (!sig || !ts || !(await verify(env.DC_PUBLIC_KEY, sig, ts + body))) return new Response('bad signature', { status: 401 });
+    if (!env.DC_PUBLIC_KEY) { console.log('DC_PUBLIC_KEY 변수가 없어요'); return new Response('no public key', { status: 401 }); }
+    if (!sig || !ts || !(await verify(String(env.DC_PUBLIC_KEY).trim(), sig, ts + body))) { console.log('서명 확인 실패'); return new Response('bad signature', { status: 401 }); }
     const it = JSON.parse(body);
     if (it.type === 1) return json({ type: 1 });                                   // PING
     const isMine = (it.type === 2 && it.data && it.data.name === '내팀') || (it.type === 3 && it.data && it.data.custom_id === 'myteam');
