@@ -12,7 +12,7 @@ const GRANGE="'설문지 응답 시트1'!A2:B",SGLOGR="'건의 답변'!A2:B",SGL
 if(!window.firebase){console.warn('firebase SDK 없음');return;}
 firebase.initializeApp(CFG);
 /* ---------- 보안 1: App Check(reCAPTCHA v3) — 우리 사이트에서 온 요청만 DB 가 받게. 사이트 키를 넣으면 켜짐(비어 있으면 꺼짐) ---------- */
-const RECAPTCHA_KEY='6LeG4FEuAAAAAIHRyd6UD40de8-liqu8KQRemoqN';
+const RECAPTCHA_KEY='';/* 디스코드 로그인 원인 확인 위해 잠시 끔. 다시 켤 땐 '6LeG4FEuAAAAAIHRyd6UD40de8-liqu8KQRemoqN' */
 try{if(RECAPTCHA_KEY&&firebase.appCheck)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(RECAPTCHA_KEY),true);}catch(e){console.warn('appcheck',e);}
 const auth=firebase.auth(),fs=firebase.firestore(),TS=firebase.firestore.Timestamp,SV=()=>firebase.firestore.FieldValue.serverTimestamp();
 const KST=9*36e5,low=s=>String(s||'').trim().toLowerCase();
