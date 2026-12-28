@@ -12,21 +12,32 @@ module.exports=async({page,errs})=>{const assert=require('assert'),V=['가람','
  assert.equal(C['새싹'].lv,2);assert.equal(C['새싹'].add,2);assert.ok(C['새싹'].ld>0.25);assert.equal(C['새싹'].C,1);
  assert.equal(C['풋내'].lv,1);assert.equal(C['풋내'].add,-1);assert.equal(C['풋내'].ld,null);
  /* 데이터 풀 표 이름 옆 표시 + 기사단원 탭 패널 */
- await page.click('[data-tabbtn="pool"]');await page.waitForSelector('#nbchk:not([hidden]) [data-nbc="app"][data-n="새싹"]');
+ await page.click('[data-tabbtn="pool"]');await page.evaluate(()=>setPV('card'));assert.ok(!(await page.isVisible('#nbchk')),'명단 화면에서는 안 뜸');
+ assert.equal((await page.textContent('#pvnb')).trim(),'신입 점검 2');assert.ok(!(await page.isVisible('#pttf')));
+ await page.click('[data-pv="nb"]');await page.waitForSelector('#nbchk [data-nbcadj="a"][data-v="1"][data-n="새싹"]',{state:'visible'});assert.ok(!(await page.isVisible('#pgrid')),'탭에선 명단 숨김');
  assert.ok((await page.textContent('#nbchk')).includes('🔴 새싹'));assert.ok((await page.innerHTML('#pt')).includes('nbc-tag'));
+ await page.evaluate(()=>setPV('card'));
  /* 그 밖에 → 신입 점검 거르기 */
  await page.waitForSelector('#pxf [data-pxf="nb"]');assert.ok((await page.textContent('#pxf [data-pxf="nb"]')).includes('신입 점검 2'));
  await page.click('#pxf [data-pxf="nb"]');const gt=await page.textContent('#pgrid');assert.ok(gt.includes('새싹')&&gt.includes('풋내')&&!gt.includes('가람'),'신입 점검 대상만');
  await page.click('#pxf [data-pxf="nb"]');assert.ok((await page.textContent('#pgrid')).includes('가람'),'끄면 전체');
  /* 팀 짜기: 참가자에 신입이 있으면 경고 */
  await page.evaluate(()=>{rows[0].n='새싹';draw();});assert.ok(await page.evaluate(()=>!document.getElementById('nbwarn').hidden&&document.getElementById('nbwarn').textContent.includes('새싹')));
- /* 보정 적용 → 추가 보정 +2, 경보 사라짐, meta/nbchk 저장 */
- await page.click('[data-nbc="app"][data-n="새싹"]');await page.waitForTimeout(800);
- assert.equal(await page.evaluate(()=>pool.find(p=>p.n==='새싹').a),'2');assert.ok(!(await page.evaluate(()=>nbcOn().some(x=>x.n==='새싹'))));
+ /* 티어 한 단계 */
+ assert.deepEqual(await page.evaluate(()=>[nbcTier('에메랄드3',1),nbcTier('에메랄드1',1),nbcTier('플래4',-1),nbcTier('다이아1',1),nbcTier('마스터 300',1),nbcTier('마스터 0',-1),nbcTier('아이언4',-1),nbcTier('골드',1)]),['에메랄드2','다이아4','골드1','마스터 0','마스터 400','다이아1','','골드3']);
+ /* 보정 +1 두 번·−1 한 번, 티어 +1단계 → 경보는 그대로(조정함), 이대로 두기로 마무리 */
+ await page.evaluate(()=>setPV('nb'));
+ for(const v of ['1','1','-1','1']){await page.click('[data-nbcadj="a"][data-v="'+v+'"][data-n="새싹"]');}
+ await page.click('[data-nbcadj="t"][data-v="1"][data-n="새싹"]');await page.waitForTimeout(800);
+ assert.deepEqual(await page.evaluate(()=>{const p=pool.find(p=>p.n==='새싹');return [p.a,p.t];}),['2','플래티넘4']);
+ assert.ok((await page.textContent('#nbchk')).includes('조정함'),'조정 뒤에도 보임');assert.ok(await page.evaluate(()=>nbcOn().some(x=>x.n==='새싹')));
+ await page.click('[data-nbc="keep"][data-n="새싹"]');assert.ok(!(await page.evaluate(()=>nbcOn().some(x=>x.n==='새싹'))));
  assert.ok(await page.evaluate(()=>document.getElementById('nbwarn').hidden),'경고도 사라짐');
- const fsx=await page.evaluate(()=>JSON.parse(localStorage.getItem('fakefs')));assert.ok(JSON.stringify(fsx['meta/nbchk']).includes('새싹'));assert.ok(JSON.stringify(fsx['pool/p10']).includes('\\"a\\":\\"2\\"'),'풀 저장');
+ const fsx=await page.evaluate(()=>JSON.parse(localStorage.getItem('fakefs'))),nb=JSON.parse(fsx['meta/nbchk'].j).m['새싹'];assert.equal(nb.st,'keep');assert.equal(nb.add,2);assert.equal(nb.tt,'플래티넘4');assert.equal(nb.tf,'골드1');
+ assert.ok(JSON.stringify(fsx['pool/p10']).includes('\\"a\\":\\"2\\"'),'풀 저장');
  /* 이대로 두기 → 사라지고, 신호가 더 세지면(🔴) 다시 */
  await page.click('[data-nbc="keep"][data-n="풋내"]');assert.ok(!(await page.evaluate(()=>nbcOn().some(x=>x.n==='풋내'))));
  assert.ok(await page.evaluate(()=>{NBCM['풋내'].lv=0;return nbcOn().some(x=>x.n==='풋내');}),'더 센 신호면 다시 뜸');
- assert.ok(await page.evaluate(()=>document.getElementById('nbchk').hidden||!document.getElementById('nbchk').textContent.includes('새싹')));
- console.log('ok 신입 점검: 🔴/🟡 판정·풀 표시·그 밖에 거르기·팀 짜기 경고·보정 적용·이대로 두기 | 오류:',errs.length?errs.join(' / '):'없음');};
+ await page.evaluate(()=>setPV('nb'));const tx=await page.textContent('#nbchk');assert.ok(tx.includes('처리한 사람 2명'),'처리 목록');
+ await page.click('#nbchk summary');await page.click('[data-nbcun="풋내"]');assert.ok(await page.evaluate(()=>!NBCM['풋내']&&nbcOn().some(x=>x.n==='풋내')),'다시 보기');
+ console.log('ok 신입 점검: 🔴/🟡 판정·신입 점검 탭·처리 목록·다시 보기·풀 표시·그 밖에 거르기·팀 짜기 경고·보정 적용·이대로 두기 | 오류:',errs.length?errs.join(' / '):'없음');};
