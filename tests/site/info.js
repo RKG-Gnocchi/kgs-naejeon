@@ -11,8 +11,15 @@ module.exports=async({page,out})=>{const U='http://kgs.test/',ids={rule:'rulePub
  await page.click('[data-rt="ev"]');assert(await page.isVisible('#rulePub .hx-evrules'));await page.click('[data-rt="base"]');
  await page.click('[data-inf="guide"]');await page.click('[data-gdgo="rel"]');assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'rel');await page.click('.stabs [data-st="info"]');
  for(const w of [1200,360])for(const k in ids){await page.setViewportSize({width:w,height:900});await page.click('[data-inf="'+k+'"]');await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(500);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+k+w);await page.screenshot({path:out+'/inf-'+k+'-'+w+'.png'});}
- // 제목은 오른쪽 버튼 두 줄(밝기 / 앱 설치·알림 설정)의 가운데 높이
- for(const w of [1200,360,327]){await page.setViewportSize({width:w,height:700});await page.goto(U);await page.waitForSelector('header.top .pgrp');const r=await page.evaluate(()=>['h1','.pgrp','.thbtn'].map(q=>{const b=document.querySelector('header.top>'+q).getBoundingClientRect();return {t:b.top,b:b.bottom,l:b.left,r:b.right,c:(b.top+b.bottom)/2};}));assert(Math.abs(r[0].c-(r[1].c+r[2].c)/2)<3&&r[1].t>=r[2].b&&r[0].r<=r[1].l,'제목 줄 '+w+JSON.stringify(r));}
+ // 머리글은 한 줄: 제목 + 버튼 묶음(.pgrp: 내 정보·앱 설치·알림·밝기). 가운데 높이가 같고, 겹치거나 화면·머리글 밖으로 나가지 않음 (제목 x 는 칸이 아니라 글자 폭)
+ for(const w of [1200,360,327]){await page.setViewportSize({width:w,height:700});await page.goto(U);await page.waitForSelector('body.snap header.top>.pgrp>.thtog');
+  const r=await page.evaluate(()=>{const h=document.querySelector('header.top'),h1=h.querySelector(':scope>h1'),g=h.querySelector(':scope>.pgrp'),bx=e=>{const b=e.getBoundingClientRect();return {l:b.left,r:b.right,c:(b.top+b.bottom)/2};},tx=document.createRange();tx.selectNodeContents(h1);const t=bx(tx);
+   return {h:bx(h),t:{l:t.l,r:t.r,c:bx(h1).c},g:bx(g),b:[...g.children].filter(e=>e.offsetWidth).map(e=>({k:e.className,...bx(e)})),no:['.mebtn','.pbtn-app','.pbtn:not(.pbtn-app)','.thtog'].filter(q=>{const e=g.querySelector(':scope>'+q);return !e||!e.offsetWidth;}),out:h.querySelectorAll(':scope>.thbtn').length,sw:document.documentElement.scrollWidth,iw:innerWidth};});
+  const say=m=>'머리글 '+w+' '+m+' '+JSON.stringify(r),E=.5;
+  assert.deepEqual(r.no,[],say('버튼 없음'));assert.equal(r.out,0,say('묶음 밖 버튼'));
+  assert(Math.abs(r.t.c-r.g.c)<3,say('제목·버튼 묶음 가운데 높이'));for(const b of r.b)assert(Math.abs(b.c-r.t.c)<3,say('버튼 가운데 높이 '+b.k));
+  assert(r.t.r<=r.g.l+E,say('제목과 버튼 겹침'));r.b.forEach((b,i)=>assert(b.l>=(i?r.b[i-1].r:r.g.l)-E&&b.r<=r.g.r+E,say('버튼 겹침·묶음 밖 '+b.k)));
+  assert(r.t.l>=r.h.l-E&&r.g.r<=r.h.r+E&&r.h.r<=r.iw&&r.sw<=r.iw,say('가로 넘침'));}
  // 탭 이름과 같은 제목은 화면에 안 보임
  for(const [k,q] of [['me','#myScore h1'],['rel','#relBox h1'],['apple','#appleSec h1'],['sg','.sgphd h2']]){await page.goto(U+'?tab='+k);await page.waitForSelector(q,{state:'attached'});assert(await page.evaluate(q=>document.querySelector(q).offsetWidth<=1,q),'제목이 보임 '+k);}
  // 기록실: 설명·안내·기준 시각 없이 기간 고르기부터
