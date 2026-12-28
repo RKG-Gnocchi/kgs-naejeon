@@ -16,6 +16,8 @@ module.exports=async({page,ctx,out})=>{await ctx.grantPermissions(['clipboard-re
  await act('auto');await page.waitForSelector('[data-cand="2"]');
  const R=await ev(()=>{const C=bdCs(),P=BD.ppl.map(p=>C[p.n]),k=balance(P)[0],a=['','','','',''];k.a.forEach((p,j)=>{a[k.pa[j]]=P[p].name;});return {a,A:BD.a,all:BD.cand.map(k=>k.a.slice().sort().join()),n:new Set(BD.a.concat(BD.b)).size};});assert.deepEqual(R.a,R.A);assert.equal(new Set(R.all).size,3);assert.equal(R.n,10);
  await page.click('[data-cand="1"]');assert.equal(await page.getAttribute('[data-cand="1"]','aria-pressed'),'true');await page.click('[data-cand="0"]');await shot('auto');
+ // 양 팀 칸이 한 화면에: 폰 390x844 에서 '팀 나누기' 상자, PC 에서 배치표
+ for(const [w,h,m] of [[390,844,690],[1200,900,670]]){await page.setViewportSize({width:w,height:h});const g=await ev(()=>[document.getElementById('bdteam').offsetHeight,document.querySelector('.bd-grid').offsetHeight]);console.log('높이',w,g);assert(g[0]<=m,'한 화면에 안 들어옴 '+w+' '+g);}await page.setViewportSize({width:390,height:844});
  // 바꾸면 차이: 미리 보인 값 = 바꾼 뒤 값
  await page.click('[data-slot="a2"]');await shot('sel');const pv=(await page.textContent('[data-slot="b4"] .bd-pv')).match(/[\d.]+/)[0],w=await ev(()=>[BD.a[2],BD.b[4]]);
  await page.click('[data-slot="b4"]');assert.equal(await page.textContent('.bd-dif b'),pv);assert.deepEqual(await ev(()=>[BD.b[4],BD.a[2]]),w);
@@ -33,7 +35,9 @@ module.exports=async({page,ctx,out})=>{await ctx.grantPermissions(['clipboard-re
  assert.deepEqual(await ev(()=>{const o=bdNorm({ppl:[null,{n:5},{n:'가'},{n:'가'},{n:'나',u:1,t:3,c:'x'}],a:['가','가','없음'],b:['가'],lk:{'가':9,'나':2}});return [o.ppl.length,o.a.filter(Boolean),o.b.filter(Boolean),o.lk];}),[2,['가'],[],{'나':2}]);
  await page.goto(U+'?tab=bd&bd=%%%');await page.waitForSelector('#bdBoard .bd-hd');await act('fold');await act('reset');assert.equal(await ev(()=>BD.ppl.length),0);
  // 신청자 불러오기: 칼바람 신청은 빼고, 명단에 없는 사람은 알려 줌
- const nm=await ev(()=>{const N=bdP().slice(0,3).map(p=>p.n);window.suList=()=>N.map(n=>({n})).concat([{n:'없는사람임'},{n:bdP()[4].n,map:'aram'}]);bdDraw();return N;});await act('su');assert.deepEqual(await ev(()=>BD.ppl.map(p=>p.n)),nm);assert.match(await page.textContent('#bdBoard .bd-msg'),/3명을 넣었어요.*없는사람임/);
+ const nm=await ev(()=>{const N=bdP().slice(0,3).map(p=>p.n);window.suList=()=>N.map(n=>({n})).concat([{n:'없는사람임'},{n:bdP()[4].n,map:'aram'}]);bdDraw();return N;});await act('auto');assert.deepEqual(await ev(()=>BD.ppl.map(p=>p.n)),nm);assert.deepEqual(await ev(()=>BD.a.concat(BD.b).filter(Boolean).sort()),nm.slice().sort());assert.match(await page.textContent('#bdBoard .bd-msg'),/3명을 넣었어요.*없는사람임.*7명을 더/);
  // 카톡 명단 붙여넣기
  await page.click('summary:has-text("카톡 투표")');await page.fill('#bdpaste','1. '+await ev(()=>bdP()[5].n));await act('paste');assert.equal(await ev(()=>BD.ppl.length),4);
+ // 신청자 12명: 한 번 누르면 먼저 신청한 10명으로 팀까지, 못 넣은 2명은 알려 줌
+ const N12=await ev(()=>{Object.assign(BD,bdNorm(null));const N=bdP().filter(p=>p.w>2).slice(0,12).map(p=>p.n);window.suList=()=>N.map(n=>({n}));bdDraw();return N;});await act('auto');await page.waitForSelector('[data-cand="2"]');assert.deepEqual(await ev(()=>BD.a.concat(BD.b).sort()),N12.slice(0,10).sort());const mm=await page.textContent('#bdteam .bd-msg');assert(mm.includes(N12[10])&&mm.includes(N12[11]),mm);await page.waitForTimeout(700);await page.screenshot({path:out+'/bd-one.png'});
  console.log('팀짜기 보드 OK');};
