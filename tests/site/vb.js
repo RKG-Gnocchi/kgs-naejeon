@@ -1,0 +1,38 @@
+/* 모의 밴픽: 대회·랭크 순서, 되돌리기, 라인 바꾸기, 피어리스 잠금, 새로고침 유지, 공유 링크, 방 팀 불러오기.
+   python3 tests/site/live.py && node tests/site/run.js tests/site/vb.js --live */
+const assert=require('assert');
+module.exports=async({page,ctx,errs,out})=>{
+ page.on('dialog',d=>d.accept());await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});
+ const U='http://kgs.test/';await page.goto(U);await page.evaluate(()=>{localStorage.clear();});await page.goto(U+'?tab=vb');await page.waitForSelector('#vbPub:not(.soff) #vbgrid button');
+ const seq=()=>page.evaluate(()=>VB.seq.map(x=>x.c)),free=()=>page.click('#vbgrid button:not([disabled])'),turn=()=>page.textContent('#vbturn b'),act=a=>page.click('#vbPub [data-va="'+a+'"]');
+ const run=async()=>{const o=[];while((await turn())!=='밴픽 끝!'){o.push(await turn());await free();}return o.map(x=>(x[0]==='블'?'b':'r')+(x.endsWith('밴')?'B':'P')).join(' ');};
+ // 확정된 방 팀 + 피어리스 기록 불러오기
+ await page.evaluate(()=>{const N=bdP().filter(p=>p.w>3).slice(0,10).map(p=>p.n);SNAP.rooms=[{id:'x1',n:'시험 내전',t:Date.now(),mode:3,pick:{L:[0,1,2,3,4].map(i=>[N[i],0,0,1,N[i+5],0,0,1])}}];vbDraw();});
+ await page.click('[data-vr="x1"]');await page.waitForSelector('.vb-most button');assert.equal(await page.locator('.vb-nm em').count(),10);
+ // 대회 순서
+ await act('skip');assert.deepEqual(await seq(),['']);await act('undo');assert.equal((await seq()).length,0);
+ await page.fill('#vbq','ㅌㅇㅅㅌㄷ');await page.press('#vbq','Enter');assert.deepEqual(await seq(),['트위스티드 페이트']);
+ const m=page.locator('#vbtr .vb-most button:not([disabled])').first(),mc=await m.getAttribute('data-vm');await m.click();assert.equal((await seq())[1],mc);
+ await free();await free();await free();await free();
+ await page.click('[data-vs="b2"]');await free();assert.equal(await page.evaluate(()=>VB.seq[6].L),2);
+ await page.click('[data-vs="b2"]');await page.click('[data-vs="b0"]');assert.equal(await page.evaluate(()=>VB.seq[6].L),0);
+ for(const w of [1200,390]){await page.setViewportSize({width:w,height:900});await page.waitForTimeout(300);await page.screenshot({path:out+'/vb-mid-'+w+'.png'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+w);}
+ await page.reload();await page.waitForSelector('#vbgrid button');assert.equal((await seq()).length,7);
+ assert.equal(await run(),'rP rP bP bP rP rB bB rB bB rP bP bP rP');
+ const s1=await seq();assert.equal(new Set(s1).size,20);
+ // 공유 링크
+ await act('link');await page.waitForFunction(()=>document.getElementById('vbmsg').textContent);console.log(await page.textContent('#vbmsg'));
+ const code=await page.evaluate(()=>b64e(VB));await page.evaluate(()=>localStorage.clear());await page.goto(U+'?tab=vb&vb='+code);await page.waitForSelector('#vbgrid button');assert.deepEqual(await seq(),s1);assert(!page.url().includes('vb='));
+ console.log(await page.evaluate(()=>vbText()));
+ // 피어리스 다음 판: 지난 픽 10개만 잠김
+ await page.check('#vbfl');await act('next');assert.equal(await page.locator('#vbgrid [data-st="lock"]').count(),10);
+ // 랭크 방식
+ await page.click('[data-vo="r"]');assert.equal(await run(),'bB rB bB rB bB rB bB rB bB rB bP rP rP bP bP rP rP bP bP rP');
+ for(const w of [1200,390]){await page.setViewportSize({width:w,height:900});await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(300);await page.screenshot({path:out+'/vb-end-'+w+'.png',fullPage:w===1200});}
+ // 진행 중인 3판 방의 피어리스 기록
+ await page.evaluate(()=>{SNAP.rooms=[{id:'x2',n:'시험 2',t:Date.now(),mode:3,s:{b:1,r:0,h:[1],c:[{b:['아리','리신','','',''],r:['제드','','','','']}]},pick:{L:[0,1,2,3,4].map(i=>['가'+i,0,0,1,'나'+i,0,0,1])}}];vbDraw();});
+ await page.click('[data-vr="x2"]');assert.deepEqual(await page.evaluate(()=>[VB.fl,VB.seq.length,[...vbLock(VB)]]),[1,0,['아리','리 신','제드']]);
+ // 망가진 코드·이상한 값
+ const bad=await page.evaluate(()=>{const x='<img src=x onerror=window.XSS=1>',v=vbNorm({P:{b:[x,1,null]},seq:[{c:'없는챔프'},{c:'아리'},{c:'아리'},{c:'제드'}],hist:[null,{b:'x'}]});VB=v;vbDraw();return [v.seq.length,v.hist.length,window.XSS];});assert.deepEqual(bad,[2,1,undefined]);
+ await page.goto(U+'?tab=vb&vb=%%%');await page.waitForSelector('#vbgrid button',{state:'attached'});
+ console.log('모의 밴픽 OK');};

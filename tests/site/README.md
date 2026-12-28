@@ -6,6 +6,7 @@
 | `check.js` | 기본 확인. 공개 화면과 주인 로그인 화면에 콘솔 오류가 없는지 봐요. **고친 뒤 매번 실행하세요.** |
 | `live.py` | 실제 공개 저장본(pub/snap)을 받아 `out/index-live.html`을 만들어요. |
 | `example-live.js` | 실제 데이터로 내 점수 카드를 여는 예시예요. 새 테스트를 만들 때 복사해서 쓰세요. |
+| `vb.js` | 모의 밴픽 확인(순서·피어리스·공유 링크). `--live` 로 실행해요. |
 | `fakefb.js` | 가짜 Firebase. 데이터는 `localStorage 'fakefs'`(문서 경로 → 객체)에 넣어요. 로그인은 `window.__FAKEUSER`로 해요. |
 | `ddmock.js` | 가짜 Data Dragon. 챔피언 그림은 주황 네모로 나와요. |
 
