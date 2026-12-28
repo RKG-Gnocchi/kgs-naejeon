@@ -14,6 +14,10 @@ module.exports=async({page,errs})=>{const assert=require('assert'),V=['가람','
  /* 데이터 풀 표 이름 옆 표시 + 기사단원 탭 패널 */
  await page.click('[data-tabbtn="pool"]');await page.waitForSelector('#nbchk:not([hidden]) [data-nbc="app"][data-n="새싹"]');
  assert.ok((await page.textContent('#nbchk')).includes('🔴 새싹'));assert.ok((await page.innerHTML('#pt')).includes('nbc-tag'));
+ /* 그 밖에 → 신입 점검 거르기 */
+ await page.waitForSelector('#pxf [data-pxf="nb"]');assert.ok((await page.textContent('#pxf [data-pxf="nb"]')).includes('신입 점검 2'));
+ await page.click('#pxf [data-pxf="nb"]');const gt=await page.textContent('#pgrid');assert.ok(gt.includes('새싹')&&gt.includes('풋내')&&!gt.includes('가람'),'신입 점검 대상만');
+ await page.click('#pxf [data-pxf="nb"]');assert.ok((await page.textContent('#pgrid')).includes('가람'),'끄면 전체');
  /* 팀 짜기: 참가자에 신입이 있으면 경고 */
  await page.evaluate(()=>{rows[0].n='새싹';draw();});assert.ok(await page.evaluate(()=>!document.getElementById('nbwarn').hidden&&document.getElementById('nbwarn').textContent.includes('새싹')));
  /* 보정 적용 → 추가 보정 +2, 경보 사라짐, meta/nbchk 저장 */
@@ -25,4 +29,4 @@ module.exports=async({page,errs})=>{const assert=require('assert'),V=['가람','
  await page.click('[data-nbc="keep"][data-n="풋내"]');assert.ok(!(await page.evaluate(()=>nbcOn().some(x=>x.n==='풋내'))));
  assert.ok(await page.evaluate(()=>{NBCM['풋내'].lv=0;return nbcOn().some(x=>x.n==='풋내');}),'더 센 신호면 다시 뜸');
  assert.ok(await page.evaluate(()=>document.getElementById('nbchk').hidden||!document.getElementById('nbchk').textContent.includes('새싹')));
- console.log('ok 신입 점검: 🔴/🟡 판정·풀 표시·팀 짜기 경고·보정 적용·이대로 두기 | 오류:',errs.length?errs.join(' / '):'없음');};
+ console.log('ok 신입 점검: 🔴/🟡 판정·풀 표시·그 밖에 거르기·팀 짜기 경고·보정 적용·이대로 두기 | 오류:',errs.length?errs.join(' / '):'없음');};

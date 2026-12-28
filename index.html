@@ -1929,7 +1929,7 @@ document.getElementById('out').addEventListener('click',e=>{
   undo=ch;last=null;save();draw();
   out.innerHTML='<div class="box rec"><b>'+(bw?'블루':'레드')+'팀 승리를 기록했습니다.</b><br>'+ch.map(c=>esc(c.n)+' '+(c.ds>0?'+':'')+c.ds).join(', ')+(recEdit()?'<div class="bar"><button data-undo="1">방금 기록 되돌리기</button></div>':'<div class="sc" style="margin-top:6px">잘못 기록했다면 페이지 주인에게 수정을 요청해 주세요.</div>')+'다음 계산부터 새 점수가 반영됩니다.</div>';
 });
-function refresh(){if(!document.getElementById('tb').contains(document.activeElement))draw();else drawHist();drawPool();nbcAll();try{drawProf();drawPGrid();}catch(e){}}
+function refresh(){if(!document.getElementById('tb').contains(document.activeElement))draw();else drawHist();drawPool();try{nbcDraw();nbcWarn();}catch(_){}try{drawProf();drawPGrid();}catch(e){}}
 /* ---------- 참가자 데이터 풀 / 라인업 / 기록 수정 ---------- */
 function pd(n){n=String(n||'').trim();return n?pool.find(p=>String(p.n).trim()===n):undefined;}
 const PF=['n','t','r','c','a','x','g','m','q','ca','lt','no','od'];
@@ -3170,7 +3170,7 @@ function drawProf(){const el=document.getElementById('prof');if(!el)return;
 /* ---------- 전체 명단: 카드로 보기 / 표로 편집 ---------- */
 const PTG=['마스터 이상','다이아','에메랄드','플래티넘','골드','실버 이하'],PTGC=['#9d4dc4','#3f6fd6','#16955a','#1f8f86','#b8860b','#7d8590'];
 const ptGrp=t=>{t=String(t||'');return /마스터|그마|그랜드|챌/i.test(t)?0:/다이아/.test(t)?1:/에메/.test(t)?2:/플래/.test(t)?3:/골드/.test(t)?4:5;};
-let PV='card',PLF='',PSC='best',PSD=-1,PTF=-1,PFSHOW=false;const PXF={od:false,one:false,recent:false};const PEXP=new Set();try{PV=({table:'table',viz:'viz'})[localStorage.getItem('lol-pv')]||'card';const ps=JSON.parse(localStorage.getItem('lol-psort')||'null');if(ps&&ps.k){PSC=ps.k;PSD=ps.d===1?1:-1;}}catch(e){}
+let PV='card',PLF='',PSC='best',PSD=-1,PTF=-1,PFSHOW=false;const PXF={od:false,one:false,recent:false,nb:false};const PEXP=new Set();try{PV=({table:'table',viz:'viz'})[localStorage.getItem('lol-pv')]||'card';const ps=JSON.parse(localStorage.getItem('lol-psort')||'null');if(ps&&ps.k){PSC=ps.k;PSD=ps.d===1?1:-1;}}catch(e){}
 function pOpen(n,on){if(on){if(PROF&&PROF!==n)PEXP.delete(PROF);PFSHOW=true;PROF=n;PLANE=null;PEXP.add(n);try{localStorage.setItem('lol-prof',n);}catch(_){}const q=document.getElementById('pq');if(q)q.value=n;try{drawProf();}catch(_){}}
   else{PFSHOW=false;PEXP.delete(n);}drawPGrid();const r=document.querySelector('#pgrid .pr[data-pcn="'+CSS.escape(n)+'"]');if(r&&on)r.scrollIntoView({block:'nearest',behavior:'smooth'});}
 function setPV(v){PV=v;const sec=document.getElementById('poolsec');sec.classList.toggle('pv-card',v==='card');sec.classList.toggle('pv-table',v==='table');sec.classList.toggle('pv-viz',v==='viz');sec.classList.toggle('pv-tt',v==='tt');if(v==='tt')setTimeout(()=>{try{ttfDraw();}catch(_){}},0);if(v==='viz')setTimeout(drawPViz,0);
@@ -3238,7 +3238,7 @@ function drawPGrid(){const el=document.getElementById('pgrid');if(!el)return;
   const LF=[['','전체'],['TOP','탑'],['JUNGLE','정글'],['MIDDLE','미드'],['BOTTOM','원딜'],['UTILITY','서폿'],['ALL','전라인']];
   const lb=t=>'<span class="sc plfl">'+t+'</span>';document.getElementById('plf').innerHTML=lb('주 라인')+LF.map(x=>'<button type="button" data-plf="'+x[0]+'" aria-pressed="'+(PLF===x[0])+'">'+x[1]+'</button>').join('');
   document.getElementById('ptf').innerHTML=lb('티어')+[[-1,'전체']].concat(PTG.map((t,i)=>[i,t])).map(x=>'<button type="button" data-ptf="'+x[0]+'" aria-pressed="'+(PTF===x[0])+'">'+x[1]+'</button>').join('');
-  document.getElementById('pxf').innerHTML=lb('그 밖에')+[['od','오더 가능'],['one','원챔 계열'],['recent','최근 30일 출전']].map(x=>'<button type="button" data-pxf="'+x[0]+'" aria-pressed="'+PXF[x[0]]+'">'+x[1]+'</button>').join('');
+  document.getElementById('pxf').innerHTML=lb('그 밖에')+[['od','오더 가능'],['one','원챔 계열'],['recent','최근 30일 출전']].concat(SNAPMODE||!DB?[]:[['nb','신입 점검 '+nbcOn().length]]).map(x=>'<button type="button" data-pxf="'+x[0]+'" aria-pressed="'+PXF[x[0]]+'">'+x[1]+'</button>').join('');
   const sar=k=>PSC===k?(PSD<0?' ▼':' ▲'):'';document.getElementById('psrt').innerHTML=lb('정렬')+[['best','점수'],['s','내전 점수'],['g','판수'],['wr','승률'],['n','이름']].map(x=>'<button type="button" data-psort="'+x[0]+'" aria-pressed="'+(PSC===x[0])+'">'+x[1]+sar(x[0])+'</button>').join('');
   const items=pool.filter(p=>String(p.n||'').trim()).map(p=>{const n=String(p.n).trim(),B=[0,1,2,3,4].map(L=>laneBreak(n,L)),ok=B.every(Boolean);
     const pr=roles(p.r),any=anyLane(p.r),m=roster[n]||{s:0,w:0,l:0};
@@ -3246,7 +3246,7 @@ function drawPGrid(){const el=document.getElementById('pgrid');if(!el)return;
     const best=!ok?null:(!any&&pr.length?B[ROLES.indexOf(pr[0])]:(B.filter(b=>!b.no).reduce((m2,b)=>!m2||b.total>m2.total?b:m2,null)||B[0]));
     return {p,n,best,pr,any,s:m.s||0,w:m.w||0,l:m.l||0,g:cnt[n]||0,tg:ptGrp(p.t),one:!!champ(cw(p)).b,rc:rc.has(n)};});
   const vis=items.filter(x=>(!q||x.n.replace(/\s+/g,'').toLowerCase().includes(q)||String(x.p.g||'').replace(/\s+/g,'').toLowerCase().includes(q))&&
-    (!PLF||(PLF==='ALL'?x.any:(!x.any&&x.pr[0]===PLF)))&&(PTF<0||x.tg===PTF)&&(!PXF.od||x.p.od==='1')&&(!PXF.one||x.one)&&(!PXF.recent||x.rc));
+    (!PLF||(PLF==='ALL'?x.any:(!x.any&&x.pr[0]===PLF)))&&(PTF<0||x.tg===PTF)&&(!PXF.od||x.p.od==='1')&&(!PXF.one||x.one)&&(!PXF.recent||x.rc)&&(!PXF.nb||SNAPMODE||!DB||nbcOn().some(o=>o.n===String(x.n||'').trim())));
   const tot=x=>x.best?x.best.total:-99,wr=x=>x.w+x.l?x.w/(x.w+x.l):-1,K={best:tot,s:x=>x.s,g:x=>x.w+x.l,wr,n:x=>x.n}[PSC]||tot;
   const by=(a,b)=>PSC==='n'?a.n.localeCompare(b.n,'ko',{numeric:true})*-PSD:(K(b)-K(a))*-PSD||tot(b)-tot(a);
   const grp=PSC==='best'||PSC==='n';vis.sort((a,b)=>(grp?(a.tg-b.tg)*(PSC==='best'?-PSD:PSD>0?1:1):0)||by(a,b)||a.n.localeCompare(b.n,'ko',{numeric:true}));
@@ -3526,7 +3526,7 @@ function nbcDraw(){const el=document.getElementById('nbchk');if(!el)return;if(SN
 function nbcWarn(){const el=document.getElementById('nbwarn');if(!el)return;if(SNAPMODE||!DB){el.hidden=true;return;}const ns=new Set((rows||[]).map(r=>String(r.n||'').trim()).filter(Boolean)),L=nbcOn().filter(x=>ns.has(x.n));
   el.hidden=!L.length;el.innerHTML=L.length?'<b>⚠ 점수 검토가 필요한 신입</b> '+L.map(x=>nbcIco(x)+' '+esc(x.n)+' <small>('+esc(nbcWhy(x))+')</small>').join(' · ')+' <button type="button" class="sm" data-nbcgo>신입 점검 보기</button>':'';}
 function nbcTd(h,n){if(SNAPMODE||!DB)return h;const x=nbcOn().find(o=>o.n===String(n||'').trim());return x?h.replace(/<\/td>$/,'<span class="nbc-tag" title="신입 점검: '+esc(nbcWhy(x))+'">'+nbcIco(x)+'</span></td>'):h;}
-function nbcAll(){try{nbcDraw();}catch(_){}try{nbcWarn();}catch(_){}}
+function nbcAll(){try{nbcDraw();}catch(_){}try{nbcWarn();}catch(_){}try{drawPGrid();}catch(_){}}
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest||SNAPMODE||!DB)return;
   if(t.closest('[data-nbcgo]')){const b=document.querySelector('[data-tabbtn="pool"]');if(b)b.click();setTimeout(()=>{const el=document.getElementById('nbchk');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},50);return;}
   const b=t.closest('[data-nbc]');if(!b)return;const n=b.dataset.n,x=nbcCalc()[n],k=b.dataset.nbc;if(!x)return;
