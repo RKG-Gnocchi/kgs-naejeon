@@ -7,6 +7,7 @@
 | `live.py` | 실제 공개 저장본(pub/snap)을 받아 `out/index-live.html`을 만들어요. |
 | `example-live.js` | 실제 데이터로 내 점수 카드를 여는 예시예요. 새 테스트를 만들 때 복사해서 쓰세요. |
 | `bd.js` | 팀짜기 보드 확인(사람 넣기·후보·자리 바꾸기·공유 링크). `--live` 로 실행해요. |
+| `info.js` | 안내실(내전 규칙·사용 설명서·패치 노트) 안쪽 탭과 옛 링크 확인. `--live` 로 실행해요. |
 | `vb.js` | 모의 밴픽 확인(순서·피어리스·공유 링크). `--live` 로 실행해요. |
 | `vb-staff.js` | 운영진 화면 모의 밴픽 탭 확인. |
 | `fakefb.js` | 가짜 Firebase. 데이터는 `localStorage 'fakefs'`(문서 경로 → 객체)에 넣어요. 로그인은 `window.__FAKEUSER`로 해요. |

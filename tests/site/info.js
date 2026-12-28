@@ -1,0 +1,14 @@
+/* 안내실: 안쪽 탭 바꾸기, 새로고침 유지, 옛 주소(?tab=rule·guide·patch), 설명서의 '열기' 버튼, 가로 넘침.
+   python3 tests/site/live.py && node tests/site/run.js tests/site/info.js --live */
+const assert=require('assert');
+module.exports=async({page,out})=>{const U='http://kgs.test/',ids={rule:'rulePub',guide:'guidePub',patch:'patchPub'};
+ const on=async k=>{await page.waitForSelector('#infoRoom:not(.soff) #'+ids[k]+':not([hidden])');for(const x in ids)assert.equal(await page.isVisible('#'+ids[x]),x===k,k+' 에서 '+x);assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'info');assert.equal(await page.getAttribute('#infoRoom>.hx-rtabs [aria-selected=true]','data-inf'),k);};
+ await page.goto(U);await page.evaluate(()=>localStorage.clear());await page.goto(U);await page.click('.stabs [data-st="info"]');await on('rule');
+ assert.equal(await page.locator('.stabs :is([data-st=rule],[data-st=guide],[data-st=patch])').count(),0);
+ for(const k in ids){await page.goto(U+'?tab='+k);await on(k);}
+ await page.goto(U);await on('patch');
+ await page.click('[data-inf="guide"]');await on('guide');await page.click('[data-gdgo="rule"]');await on('rule');
+ await page.click('[data-rt="ev"]');assert(await page.isVisible('#rulePub .hx-evrules'));await page.click('[data-rt="base"]');
+ await page.click('[data-inf="guide"]');await page.click('[data-gdgo="rel"]');assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'rel');await page.click('.stabs [data-st="info"]');
+ for(const w of [1200,360])for(const k in ids){await page.setViewportSize({width:w,height:900});await page.click('[data-inf="'+k+'"]');await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(500);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+k+w);await page.screenshot({path:out+'/inf-'+k+'-'+w+'.png'});}
+ console.log('안내실 OK');};
