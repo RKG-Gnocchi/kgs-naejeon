@@ -11,8 +11,8 @@ module.exports=async({page,out})=>{const U='http://kgs.test/',ids={rule:'rulePub
  await page.click('[data-rt="ev"]');assert(await page.isVisible('#rulePub .hx-evrules'));await page.click('[data-rt="base"]');
  await page.click('[data-inf="guide"]');await page.click('[data-gdgo="rel"]');assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'rel');await page.click('.stabs [data-st="info"]');
  for(const w of [1200,360])for(const k in ids){await page.setViewportSize({width:w,height:900});await page.click('[data-inf="'+k+'"]');await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(500);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+k+w);await page.screenshot({path:out+'/inf-'+k+'-'+w+'.png'});}
- // 제목은 밝기 버튼 아랫줄, 앱 설치·알림 설정과 같은 줄
- for(const w of [1200,360,327]){await page.setViewportSize({width:w,height:700});await page.goto(U);await page.waitForSelector('header.top .pgrp');const r=await page.evaluate(()=>['h1','.pgrp','.thbtn'].map(q=>{const b=document.querySelector('header.top>'+q).getBoundingClientRect();return {t:b.top,b:b.bottom,l:b.left,r:b.right,c:(b.top+b.bottom)/2};}));assert(Math.abs(r[0].c-r[1].c)<3&&r[0].t>=r[2].b-3&&r[0].r<=r[1].l,'제목 줄 '+w+JSON.stringify(r));}
+ // 제목은 오른쪽 버튼 두 줄(밝기 / 앱 설치·알림 설정)의 가운데 높이
+ for(const w of [1200,360,327]){await page.setViewportSize({width:w,height:700});await page.goto(U);await page.waitForSelector('header.top .pgrp');const r=await page.evaluate(()=>['h1','.pgrp','.thbtn'].map(q=>{const b=document.querySelector('header.top>'+q).getBoundingClientRect();return {t:b.top,b:b.bottom,l:b.left,r:b.right,c:(b.top+b.bottom)/2};}));assert(Math.abs(r[0].c-(r[1].c+r[2].c)/2)<3&&r[1].t>=r[2].b&&r[0].r<=r[1].l,'제목 줄 '+w+JSON.stringify(r));}
  // 탭 이름과 같은 제목은 화면에 안 보임
  for(const [k,q] of [['me','#myScore h1'],['rel','#relBox h1'],['apple','#appleSec h1'],['sg','.sgphd h2']]){await page.goto(U+'?tab='+k);await page.waitForSelector(q,{state:'attached'});assert(await page.evaluate(q=>document.querySelector(q).offsetWidth<=1,q),'제목이 보임 '+k);}
  // 기록실: 설명·안내·기준 시각 없이 기간 고르기부터
