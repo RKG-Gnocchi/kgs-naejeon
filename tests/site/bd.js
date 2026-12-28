@@ -2,7 +2,7 @@
    python3 tests/site/live.py && node tests/site/run.js tests/site/bd.js --live */
 const assert=require('assert');
 module.exports=async({page,ctx,out})=>{await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});page.on('dialog',d=>d.accept());
- const U='http://kgs.test/',act=a=>page.click('#bdBoard [data-act="'+a+'"]'),ev=(f,a)=>page.evaluate(f,a),shot=async n=>{for(const w of [1200,390]){await page.setViewportSize({width:w,height:900});await ev(()=>scrollTo(0,0));await page.waitForTimeout(250);assert(await ev(()=>document.documentElement.scrollWidth<=innerWidth),n+' 가로 넘침 '+w);await page.locator('#bdBoard').screenshot({path:out+'/bd-'+n+'-'+w+'.png',style:'.stabs{position:static!important}'});}};
+ const U='http://kgs.test/',act=a=>page.click('#bdBoard [data-act="'+a+'"]'),ev=(f,a)=>page.evaluate(f,a),shot=async n=>{for(const w of [1200,360,390]){await page.setViewportSize({width:w,height:900});await ev(()=>scrollTo(0,0));await page.waitForTimeout(250);assert(await ev(()=>document.documentElement.scrollWidth<=innerWidth),n+' 가로 넘침 '+w);await page.locator('#bdBoard').screenshot({path:out+'/bd-'+n+'-'+w+'.png',style:'.stabs{position:static!important}'});}};
  await page.goto(U);await ev(()=>localStorage.clear());await page.goto(U+'?tab=bd');await page.waitForSelector('#bdnames button');await ev(()=>MYRELP);
  // 이름 눌러 넣기·검색(초성)·빼기
  await page.click('#bdnames button >> nth=0');await page.click('#bdnames button >> nth=1');assert.equal(await ev(()=>BD.ppl.length),2);await page.click('#bdnames button >> nth=0');assert.equal(await ev(()=>BD.ppl.length),1);
@@ -40,4 +40,6 @@ module.exports=async({page,ctx,out})=>{await ctx.grantPermissions(['clipboard-re
  await page.click('summary:has-text("카톡 투표")');await page.fill('#bdpaste','1. '+await ev(()=>bdP()[5].n));await act('paste');assert.equal(await ev(()=>BD.ppl.length),4);
  // 신청자 12명: 한 번 누르면 먼저 신청한 10명으로 팀까지, 못 넣은 2명은 알려 줌
  const N12=await ev(()=>{Object.assign(BD,bdNorm(null));const N=bdP().filter(p=>p.w>2).slice(0,12).map(p=>p.n);window.suList=()=>N.map(n=>({n}));bdDraw();return N;});await act('auto');await page.waitForSelector('[data-cand="2"]');assert.deepEqual(await ev(()=>BD.a.concat(BD.b).sort()),N12.slice(0,10).sort());const mm=await page.textContent('#bdteam .bd-msg');assert(mm.includes(N12[10])&&mm.includes(N12[11]),mm);await page.waitForTimeout(700);await page.screenshot({path:out+'/bd-one.png'});
+ // 자동 넣기는 제목 줄 안의 작은 버튼 하나
+ assert.deepEqual(await ev(()=>{const b=[...document.querySelectorAll('#bdBoard [data-act=auto]')];return [b.length,!!b[0].closest('.bd-hd'),b[0].offsetWidth<=130&&b[0].offsetHeight<=46];}),[1,true,true]);
  console.log('팀짜기 보드 OK');};
