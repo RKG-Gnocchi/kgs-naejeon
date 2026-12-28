@@ -13,6 +13,8 @@ module.exports=async({page,out})=>{const U='http://kgs.test/',ids={rule:'rulePub
  for(const w of [1200,360])for(const k in ids){await page.setViewportSize({width:w,height:900});await page.click('[data-inf="'+k+'"]');await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(500);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+k+w);await page.screenshot({path:out+'/inf-'+k+'-'+w+'.png'});}
  // 탭 이름과 같은 제목은 화면에 안 보임
  for(const [k,q] of [['me','#myScore h1'],['rel','#relBox h1'],['apple','#appleSec h1'],['sg','.sgphd h2']]){await page.goto(U+'?tab='+k);await page.waitForSelector(q,{state:'attached'});assert(await page.evaluate(q=>document.querySelector(q).offsetWidth<=1,q),'제목이 보임 '+k);}
+ // 기록실: 설명·안내·기준 시각 없이 기간 고르기부터
+ await page.goto(U+'?tab=rel');{const f=page.frameLocator('#relFrame');await f.locator('#mons button').first().waitFor();assert(!await f.locator('#warn').isVisible());assert(!await f.locator('main>header>.lead').isVisible());assert.equal(await page.locator('#relBox :is(.rel-lead,.hx-at)').count(),0);}
  // 어두운 화면: 고른 안쪽 탭 글자가 밝게 보임
  await page.evaluate(()=>localStorage.setItem('kgs-theme','dark'));await page.goto(U+'?tab=rule');await on('rule');await page.waitForTimeout(400);for(const q of ['[data-inf][aria-selected=true]','[data-rt][aria-selected=true]'])assert(await page.evaluate(q=>getComputedStyle(document.querySelector(q)).color.match(/\d+/g).slice(0,3).every(v=>+v>180),q),'어두운 화면 글자 '+q);
  console.log('안내실 OK');};
