@@ -22,7 +22,11 @@ module.exports=async({page,ctx,errs,out})=>{
  const st=()=>page.evaluate(()=>({b:VB.P.b.slice(),r:VB.P.r.slice(),v:vbView(),n:VB.seq.length})),A=await st();
  await page.selectOption('[data-vl="b0"]','3');const B=await st();
  assert.deepEqual([B.b[3],B.b[0],B.v.b.P[3],B.v.b.P[0]],[A.b[0],A.b[3],A.v.b.P[0],A.v.b.P[3]]);assert(B.v.b.P[3]);assert.deepEqual([B.r,B.v.r,B.v.b.B,B.n],[A.r,A.v.r,A.v.b.B,A.n]);
- assert.equal(await page.evaluate(()=>document.activeElement.dataset.vl),'b3');assert.match(await page.textContent('#vbroom'),/팀으로 하는 중/);
+ assert.equal(await page.evaluate(()=>document.activeElement.dataset.vl),'b3');
+ // 칸은 제자리: 첫째 칸이 원딜, 넷째 칸이 탑. 다음 빈 칸은 위에서부터
+ const rows=()=>page.$$eval('#vbtb .vb-row',L=>L.map(x=>[x.querySelector('small').textContent.split(' ')[0],x.querySelector('em').firstChild.textContent]));
+ assert.deepEqual(await rows(),['원딜','정글','미드','탑','서폿'].map((l,i)=>[l,A.b[i]]));assert.equal(await page.evaluate(()=>vbNext('b',['','','','',''])),3);
+ assert.deepEqual(await page.evaluate(()=>[vbNorm(JSON.parse(localStorage.getItem('lol-vb'))).od.b,vbNorm({od:{b:[0,0,1,2,3]}}).od.b]),[[3,1,2,0,4],[0,1,2,3,4]]);assert.match(await page.textContent('#vbroom'),/팀으로 하는 중/);
  await page.evaluate(()=>{vbAuto();vbDraw();});assert.deepEqual((await st()).b,B.b);assert.deepEqual(await page.evaluate(()=>vbNorm(JSON.parse(localStorage.getItem('lol-vb'))).P.b),B.b);
  await page.selectOption('[data-vl="b3"]','0');assert.deepEqual(await st(),A);
  for(const w of [1200,390]){await page.setViewportSize({width:w,height:900});await page.waitForTimeout(300);await page.screenshot({path:out+'/vb-mid-'+w+'.png'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+w);}
