@@ -4,7 +4,7 @@
    - Data Dragon 은 기본으로 가짜(ddmock.js). 끝나면 콘솔 오류를 출력 */
 const {chromium}=require('playwright');const path=require('path');const fs=require('fs');
 const ROOT=path.resolve(__dirname,'../..'),FAKE=fs.readFileSync(__dirname+'/fakefb.js','utf8'),LIVE=process.argv.includes('--live');
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext();
+(async()=>{const b=await chromium.launch(process.argv.includes('--bars')?{ignoreDefaultArgs:['--hide-scrollbars']}:{});const ctx=await b.newContext();
 await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/,r=>r.fulfill({contentType:'application/javascript',body:FAKE}));
 await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|app-check)-compat\.js/,r=>r.fulfill({contentType:'application/javascript',body:''}));
 await ctx.route(/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|script\.google\.com|communitydragon\.org/,r=>r.fulfill({body:''}));
