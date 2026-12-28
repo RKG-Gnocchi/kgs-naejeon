@@ -7,8 +7,9 @@ module.exports=async({page,ctx,errs,out})=>{
  const seq=()=>page.evaluate(()=>VB.seq.map(x=>x.c)),free=()=>page.click('#vbgrid button:not([disabled])'),turn=()=>page.textContent('#vbturn b'),act=a=>page.click('#vbPub [data-va="'+a+'"]');
  const run=async()=>{const o=[];while((await turn())!=='밴픽 끝!'){o.push(await turn());await free();}return o.map(x=>(x[0]==='블'?'b':'r')+(x.endsWith('밴')?'B':'P')).join(' ');};
  // 확정된 방 팀 + 피어리스 기록 불러오기
- await page.evaluate(()=>{const N=bdP().filter(p=>p.w>3).slice(0,10).map(p=>p.n);SNAP.rooms=[{id:'x1',n:'시험 내전',t:Date.now(),mode:3,pick:{L:[0,1,2,3,4].map(i=>[N[i],0,0,1,N[i+5],0,0,1])}}];vbDraw();});
- await page.click('[data-vr="x1"]');await page.waitForSelector('.vb-most button');assert.equal(await page.locator('.vb-nm em').count(),10);
+ await page.evaluate(()=>{const N=bdP().filter(p=>p.w>3).slice(0,10).map(p=>p.n);SNAP.rooms=[{id:'x1',n:'시험 내전',t:Date.now(),mode:3,pick:{L:[0,1,2,3,4].map(i=>[N[i],0,0,1,N[i+5],0,0,1])}}];SNAP.bp.find(p=>p[0]===N[0])[14]=[['아리',12,58]];BDP=null;vbAuto();vbDraw();});
+ await page.waitForSelector('.vb-most button');assert.match(await page.textContent('#vbroom'),/시험 내전 팀으로 하는 중/);assert.match(await page.textContent('#vbstat .vb-mc'),/아리12판 58%/);await page.screenshot({path:out+'/vb-stat.png',fullPage:true});
+ assert.equal(await page.locator('.vb-nm em').count(),10);
  // 대회 순서
  await act('skip');assert.deepEqual(await seq(),['']);await act('undo');assert.equal((await seq()).length,0);
  await page.fill('#vbq','ㅌㅇㅅㅌㄷ');await page.press('#vbq','Enter');assert.deepEqual(await seq(),['트위스티드 페이트']);
@@ -30,8 +31,11 @@ module.exports=async({page,ctx,errs,out})=>{
  await page.click('[data-vo="r"]');assert.equal(await run(),'bB rB bB rB bB rB bB rB bB rB bP rP rP bP bP rP rP bP bP rP');
  for(const w of [1200,390]){await page.setViewportSize({width:w,height:900});await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(300);await page.screenshot({path:out+'/vb-end-'+w+'.png',fullPage:w===1200});}
  // 진행 중인 3판 방의 피어리스 기록
- await page.evaluate(()=>{SNAP.rooms=[{id:'x2',n:'시험 2',t:Date.now(),mode:3,s:{b:1,r:0,h:[1],c:[{b:['아리','리신','','',''],r:['제드','','','','']}]},pick:{L:[0,1,2,3,4].map(i=>['가'+i,0,0,1,'나'+i,0,0,1])}}];vbDraw();});
- await page.click('[data-vr="x2"]');assert.deepEqual(await page.evaluate(()=>[VB.fl,VB.seq.length,[...vbLock(VB)]]),[1,0,['아리','리 신','제드']]);
+ await page.evaluate(()=>{SNAP.rooms=[{id:'x2',n:'시험 2',t:Date.now(),mode:3,s:{b:1,r:0,h:[1],c:[{b:['아리','리신','','',''],r:['제드','','','','']}]},pick:{L:[0,1,2,3,4].map(i=>['가'+i,0,0,1,'나'+i,0,0,1])}}];VB.seq=[{c:'가렌'}];vbAuto();vbDraw();});
+ assert.equal(await page.evaluate(()=>VB.seq.length),1);assert.match(await page.textContent('#vbroom'),/짜여 있어요/);
+ await page.click('#vbroom [data-vr="x2"]');assert.deepEqual(await page.evaluate(()=>[VB.fl,VB.seq.length,[...vbLock(VB)]]),[1,0,['아리','리 신','제드']]);
+ // 밴픽 전이면 새 판 기록·새 방이 자동으로 들어옴
+ assert.deepEqual(await page.evaluate(()=>{SNAP.rooms[0].s.c.push({b:['가렌'],r:['럭스']});vbAuto();const a=VB.hist.length;SNAP.rooms=[Object.assign({},SNAP.rooms[0],{id:'x3',s:null})];vbAuto();return [a,VB.hist.length,VB.rs.slice(0,2)];}),[2,0,'x3']);
  // 망가진 코드·이상한 값
  const bad=await page.evaluate(()=>{const x='<img src=x onerror=window.XSS=1>',v=vbNorm({P:{b:[x,1,null]},seq:[{c:'없는챔프'},{c:'아리'},{c:'아리'},{c:'제드'}],hist:[null,{b:'x'}]});VB=v;vbDraw();return [v.seq.length,v.hist.length,window.XSS];});assert.deepEqual(bad,[2,1,undefined]);
  await page.goto(U+'?tab=vb&vb=%%%');await page.waitForSelector('#vbgrid button',{state:'attached'});
