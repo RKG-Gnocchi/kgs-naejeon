@@ -9,6 +9,11 @@ var SITE = 'https://rkg-gnocchi.github.io/kgs-naejeon/';
 var TOTO_WIN = 20 * 60000;   // 토토 마감: 팀 확정 + 20분 (예약 게임이면 게임 날 0시 기준은 사이트와 같게 gs 사용)
 var TOTO_WARN = 10 * 60000;  // 마감 10분 전 알림
 
+/* ---------- Firestore 읽기 줄이기 (무료 한도: 하루 읽기 5만) ---------- */
+var BUSY_FROM = 18, BUSY_TO = 2;   // 저녁 6시 ~ 새벽 2시(한국): 1분마다 확인
+var IDLE_MIN = 5;                  // 그 밖의 시간: 5분마다 확인(진행 중인 방이 있으면 1분마다). 1 로 바꾸면 하루 종일 1분마다
+var ROOM_BACK = 3 * 36e5;          // 최근 3시간 안에 바뀐 방만 읽음(끝난 방이 남아 있어도 읽지 않게)
+
 /* ---------- 디스코드 (봇 토큰·앱 비밀은 스크립트 속성 DC_BOT · DC_SECRET, 서버 ID 는 DC_GUILD) ---------- */
 var DC_APP = '1583853604119519372';
 var DC_CHANNEL = '1542043401988608050';   // 봇이 글을 올리는 채널(기본값. 운영진 화면 '디스코드' 탭에서 바꾸면 그 값)
@@ -41,11 +46,21 @@ function fsList_(col) {
     (r.documents || []).forEach(function (d) { out.push({ id: d.name.split('/').pop(), v: dec_(d) }); }); tok = r.nextPageToken || ''; } while (tok);
   return out;
 }
-function fsGet_(path) { var r = UrlFetchApp.fetch(FS + path, { headers: { Authorization: 'Bearer ' + oauth_() }, muteHttpExceptions: true }); return r.getResponseCode() === 200 ? dec_(JSON.parse(r.getContentText())) : null; }
+var FSC = 0;   // 마지막 fsGet_ 응답 코드(200 있음 · 404 없음 · 그 밖은 읽지 못함)
+function fsGet_(path) { var r = UrlFetchApp.fetch(FS + path, { headers: { Authorization: 'Bearer ' + oauth_() }, muteHttpExceptions: true }); FSC = r.getResponseCode(); return FSC === 200 ? dec_(JSON.parse(r.getContentText())) : null; }
+/* 최근에 바뀐 방만: 사이트가 저장할 때 넣는 u(저장 시각)로 거름. 마지막으로 읽은 뒤에 바뀐 방은 꼭 들어감. 읽지 못하면 null */
+function roomsRecent_(now) {
+  var last = +(prop_('LOOK_AT') || 0), from = Math.max(0, Math.min(now - ROOM_BACK, last - 10 * 60000));
+  var r = UrlFetchApp.fetch(FS.slice(0, -1) + ':runQuery', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + oauth_() }, muteHttpExceptions: true,
+    payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'rooms' }], where: { fieldFilter: { field: { fieldPath: 'u' }, op: 'GREATER_THAN_OR_EQUAL', value: { integerValue: String(from) } } } } }) });
+  if (r.getResponseCode() !== 200) { Logger.log('rooms ' + r.getResponseCode()); return null; }
+  return JSON.parse(r.getContentText() || '[]').filter(function (x) { return x.document; }).map(function (x) { return { id: x.document.name.split('/').pop(), v: dec_(x.document) }; });
+}
 /* 문서 필드 그대로(j 는 풀어서 v, 나머지 문자열 필드는 f) */
 function fsListRaw_(col) {
   var out = [], tok = '', h = { Authorization: 'Bearer ' + oauth_() };
-  do { var r = JSON.parse(UrlFetchApp.fetch(FS + col + '?pageSize=300' + (tok ? '&pageToken=' + tok : ''), { headers: h, muteHttpExceptions: true }).getContentText() || '{}');
+  do { var q = UrlFetchApp.fetch(FS + col + '?pageSize=300' + (tok ? '&pageToken=' + tok : ''), { headers: h, muteHttpExceptions: true }); if (q.getResponseCode() !== 200) throw new Error(col + ' 을 읽지 못했어요 (' + q.getResponseCode() + ')');
+    var r = JSON.parse(q.getContentText() || '{}');
     (r.documents || []).forEach(function (d) { var f = {}; Object.keys(d.fields || {}).forEach(function (k) { if (d.fields[k].stringValue != null) f[k] = d.fields[k].stringValue; });
       out.push({ id: d.name.split('/').pop(), v: dec_(d), f: f }); }); tok = r.nextPageToken || ''; } while (tok);
   return out;
@@ -74,10 +89,15 @@ function send_(msgFor, kind, only) {
 /* ---------- 자동 알림 (1분마다) ---------- */
 function tick() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
-  try { checkSignup_(); checkRooms_();
+  try { var now = Date.now(); if (lookDue_(now)) { checkSignup_(); if (checkRooms_()) prop_('LOOK_AT', String(now)); }
     /* 인원 부족 알림(@here)은 꺼 둠. 다시 켜려면 스크립트 속성 DC_SHORT = on */
-    if (prop_('DC_BOT')) { if (dcCfg_().short) try { checkShort_(); } catch (x) { Logger.log('short ' + x); } if (dcCfg_().nick) try { syncRoles_(); } catch (x) { Logger.log('roles ' + x); } }
+    if (prop_('DC_BOT')) { var g = dcGate_(); if (g.short) try { checkShort_(); } catch (x) { Logger.log('short ' + x); } if (g.nick) try { syncRoles_(); } catch (x) { Logger.log('roles ' + x); } }
   } finally { lock.releaseLock(); }
+}
+/* 지금 확인할 차례인지: 저녁이거나 진행 중인 방이 있으면 1분마다, 아니면 IDLE_MIN 분마다 */
+function lookDue_(now) {
+  var h = kstNow_().h; if (h >= BUSY_FROM || h < BUSY_TO || now < +(prop_('WATCH_TO') || 0)) return true;
+  return now - +(prop_('LOOK_AT') || 0) >= IDLE_MIN * 60000 - 20000;
 }
 /* 내전 신청 열림: 새 모집(ev)이 열려 있고 제목이 있을 때 한 번 (자정 자동 초기화처럼 제목 없는 모집은 알리지 않음) */
 function checkSignup_() {
@@ -87,7 +107,9 @@ function checkSignup_() {
 }
 /* 팀 확정 · 토토 마감 10분 전 (협곡 내전 방만, 칼바람·외전·이벤트 제외) */
 function checkRooms_() {
-  var now = Date.now(), done = JSON.parse(prop_('ROOM_DONE') || '{}'), R = fsList_('rooms');
+  var now = Date.now(), done0 = prop_('ROOM_DONE') || '{}', done = JSON.parse(done0), R = roomsRecent_(now); if (!R) return false;
+  /* 아직 안 끝난 방이 있으면 낮에도 1분마다 봄 */
+  if (R.some(function (d) { var r = d.v; return !r.map && !(r.end && +r.end.pa === +r.pickAt); })) prop_('WATCH_TO', String(now + 10 * 60000));
   R.forEach(function (d) { var r = d.v, pk = r.pick; if (!pk || !pk.L || r.map) return; var pa = +r.pickAt || 0; if (!pa || now - pa > 864e5 * 8) return;
     var A = pk.L.map(function (x) { return String(x[0] || '').trim(); }), B = pk.L.map(function (x) { return String(x[4] || '').trim(); }), LN = ['탑', '정글', '미드', '원딜', '서폿'];
     var name = String(r.n || '내전'), k1 = d.id + '@' + pa + ':pick', k2 = d.id + '@' + pa + ':toto';
@@ -99,17 +121,18 @@ function checkRooms_() {
       /* 운영진 디스코드 방에 음성 이동 버튼 글 */
       if (prop_('DC_BOT') && dcCfg_().staffChannel) try { dcCall_('post', '/channels/' + dcCfg_().staffChannel + '/messages', { content: '⚔️ **' + name + '** 팀이 확정됐어요 · 음성 이동',
         allowed_mentions: { parse: [] }, components: [{ type: 1, components: [{ type: 2, style: 1, label: '🔊 팀 음성방으로', custom_id: 'vc:t:' + d.id }, { type: 2, style: 2, label: '대기실로', custom_id: 'vc:l:' + d.id }] }] }); } catch (x) { Logger.log('staff vc ' + x); }
-      if (prop_('DC_BOT') && dcCfg_().voiceAuto && dcCfg_().voice) try { voiceMove_(d.id, r, 'teams', R); } catch (x) { Logger.log('voice ' + x); } }
+      if (prop_('DC_BOT') && dcCfg_().voiceAuto && dcCfg_().voice) try { voiceMove_(d.id, r, 'teams'); } catch (x) { Logger.log('voice ' + x); } }
     /* 결과를 다 기록해 방이 끝나면(end.pa = 확정 시각) 대기실 음성방으로 */
     var k3 = d.id + '@' + pa + ':lobby';
-    if (!done[k3] && r.end && +r.end.pa === pa && now - pa < 864e5) { done[k3] = now; if (prop_('DC_BOT') && dcCfg_().voiceAuto && dcCfg_().lobby) try { voiceMove_(d.id, r, 'lobby', R); } catch (x) { Logger.log('lobby ' + x); } }
+    if (!done[k3] && r.end && +r.end.pa === pa && now - pa < 864e5) { done[k3] = now; if (prop_('DC_BOT') && dcCfg_().voiceAuto && dcCfg_().lobby) try { voiceMove_(d.id, r, 'lobby'); } catch (x) { Logger.log('lobby ' + x); } }
     var gs = +r.gs || 0, dl = gs ? Math.max(gs, pa) : pa + TOTO_WIN, open = gs ? Math.max(pa, gs) : pa;
     if (!done[k2] && now >= open && now >= dl - TOTO_WARN && now < dl) { done[k2] = now;
       send_(function (s) { var me = String(s.n || '').trim(); if (A.indexOf(me) >= 0 || B.indexOf(me) >= 0) return null;
         return { title: '🎲 토토 마감 ' + Math.max(1, Math.round((dl - now) / 60000)) + '분 전', body: name + ' · 이길 팀에 포인트를 걸어 보세요', url: SITE + '?tab=toto', tag: 'to' + d.id }; }, 'to'); }
   });
   Object.keys(done).forEach(function (k) { if (now - done[k] > 864e5 * 9) delete done[k]; });
-  prop_('ROOM_DONE', JSON.stringify(done));
+  var done1 = JSON.stringify(done); if (done1 !== done0) prop_('ROOM_DONE', done1);
+  return true;
 }
 
 /* ---------- 운영진 직접 공지 · 받는 기기 수 ---------- */
@@ -129,6 +152,7 @@ function doPost(e) {
     /* 운영진 화면 '디스코드' 탭 */
     if (b.a === 'dcinfo') return json_({ ok: true, bot: !!prop_('DC_BOT'), worker: !!prop_('DC_WORKER'), cfg: dcCfg_(), props: { voice: prop_('DC_VOICE') || '', lobby: prop_('DC_LOBBY') || '', short: prop_('DC_SHORT') === 'on' } });
     if (/^dc(reg|sync|test|post)$/.test(b.a || '') && !prop_('DC_BOT')) return json_({ ok: false, msg: '디스코드 봇 토큰(DC_BOT)이 알림 서버에 없어요' });
+    if (b.a === 'links') { CacheService.getScriptCache().remove('links'); prop_('ROLE_AT', null); return json_({ ok: true }); }   // 연결 승인·해제 뒤: 다음 tick 에서 바로 다시 읽음
     if (b.a === 'dcreg') { dcRegister(); return json_({ ok: true, msg: '명령어를 등록했어요. 디스코드를 다시 열면(Ctrl+R) 보여요.' }); }
     if (b.a === 'dcsync') { var sr = syncRoles_(true) || {}; return json_({ ok: true, msg: '칭호 닉네임: 바꿈 ' + (sr.ok || 0) + '명, 못 바꿈 ' + (sr.skip || 0) + '명(서버 주인·높은 역할)' }); }
     if (b.a === 'dctest') { dcTestPost(); return json_({ ok: true, msg: '채널에 시험 글을 보냈어요.' }); }
@@ -148,7 +172,7 @@ function doPost(e) {
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.code || p.error) return dcLogin_(p);
-  return json_({ ok: true, ver: 2 });
+  return json_({ ok: true, ver: 3 });
 }
 
 /* ======================= 디스코드 ======================= */
@@ -173,6 +197,11 @@ function dcCfg_() {
   DCCFG = { channel: String(c.channel || DC_CHANNEL).trim(), staffChannel: String(c.staffChannel || '').trim(), short: on('short', prop_('DC_SHORT') === 'on'), pickPost: on('pickPost', true), voiceAuto: on('voiceAuto', true), nick: on('nick', true),
     voice: String(c.voice != null ? c.voice : (prop_('DC_VOICE') || '')).trim(), lobby: String(c.lobby != null ? c.lobby : (prop_('DC_LOBBY') || '')).trim() };
   return DCCFG;
+}
+/* 1분마다 보는 두 스위치(인원 부족 알림·칭호 닉네임)만 10분 동안 기억. 채널·음성방 설정은 쓸 때마다 새로 읽음 */
+function dcGate_() {
+  var c = CacheService.getScriptCache(), t = c.get('dcgate'); if (t) return JSON.parse(t);
+  FSC = 0; var g = dcCfg_(), o = { short: g.short, nick: g.nick }; if (FSC === 200 || FSC === 404) c.put('dcgate', JSON.stringify(o), 600); return o;
 }
 function kstNow_() { var d = new Date(Date.now() + 9 * 36e5); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() }; }
 
@@ -211,7 +240,8 @@ function fbCustomToken_(uid, claims) {
 
 /* ---- 인원 부족 알림: 열린 모집(제목 있음)에서 시간대별 가능 인원이 10명 미만이면 그 시간 1시간 전에 채널에 한 번 ---- */
 function checkShort_() {
-  var k = kstNow_(); if (k.mi > 50) return;
+  var k = kstNow_(); if (k.mi > 50 || k.h < 19 || k.h > 22) return;
+  var cc = CacheService.getScriptCache(); if (cc.get('short')) return; cc.put('short', '1', 280);   // 5분마다
   var snapDoc = fsGet_('pub/snap'), S = snapDoc || {}, su = S.su || {};
   if (!su.ev || su.open === false || !String(su.title || '').trim()) return;
   var slot = String(k.h + 1); if (['20', '21', '22', '23'].indexOf(slot) < 0) return;
@@ -242,14 +272,20 @@ function nickFor_(base, title) {
   var t = String(title); if (t.length > room) t = t.slice(0, room - 1) + '…';
   return base + ' [' + t + ']';
 }
+/* 승인된 디스코드 연결 [{u: 디스코드 ID, a: 사이트 이름}]. 1시간에 한 번(fresh)만 모두 읽고 그 사이엔 기억해 둔 목록. 운영진이 승인·해제하면 doPost 'links' 가 지움 */
+function links_(fresh) {
+  var c = CacheService.getScriptCache(), t = fresh ? null : c.get('links'); if (t) return JSON.parse(t);
+  var L = fsListRaw_('dclink').filter(function (d) { return d.f.a && /^dc_\d+$/.test(d.id); }).map(function (d) { return { u: d.id.slice(3), a: d.f.a }; });
+  try { c.put('links', JSON.stringify(L), 7200); } catch (x) {} return L;
+}
 function syncRoles_(force) {
   var last = +(prop_('ROLE_AT') || 0), lastFull = +(prop_('NICK_FULL') || 0), now = Date.now();
   if (!force && now - last < 10 * 60000) return; prop_('ROLE_AT', String(now));
-  var S = fsGet_('pub/snap') || {}, RN = (S.tt && S.tt.rn) || {};
-  var links = fsListRaw_('dclink').filter(function (d) { return d.f.a && /^dc_\d+$/.test(d.id); });
-  var want = {}; links.forEach(function (d) { var r = RN[d.f.a]; want[d.id.slice(3)] = { base: d.f.a, nick: nickFor_(d.f.a, r ? r[0] : '') }; });
-  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(want)));
   var full = force || now - lastFull > 60 * 60000;
+  var S = fsGet_('pub/snap'); if (!S) throw new Error('공개 저장본을 읽지 못했어요 (' + FSC + ')');   // 못 읽었는데 이어 가면 칭호가 모두 떨어짐
+  var RN = (S.tt && S.tt.rn) || {}, want = {};
+  links_(full).forEach(function (d) { var r = RN[d.a]; want[d.u] = { base: d.a, nick: nickFor_(d.a, r ? r[0] : '') }; });
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(want)));
   if (!full && prop_('ROLE_SIG') === sig) return;
   var G = dcGuild_();
   /* 예전 칭호 역할 정리(한 번) */
@@ -270,18 +306,18 @@ function syncRoles_(force) {
 /* ---- 음성 이동: 연결(/등록)된 사람 중 음성 채널에 있는 사람을 블루/레드(또는 대기실) 고정 방으로 ----
    스크립트 속성 DC_VOICE = "블루ID,레드ID" (동시 내전이 여럿이면 "블루1,레드1;블루2,레드2"), DC_LOBBY = 대기실 음성 채널 ID(선택) */
 function voicePairs_() { return String(dcCfg_().voice || '').split(';').map(function (x) { return x.split(',').map(function (y) { return y.trim(); }); }).filter(function (p) { return p.length === 2 && p[0] && p[1]; }); }
-function voiceMove_(rid, r, mode, R) {
+function voiceMove_(rid, r, mode) {
   var pk = r.pick; if (!pk || !pk.L) return { ok: false, msg: '팀이 확정되지 않은 방이에요' };
   var pairs = voicePairs_(), lobby = dcCfg_().lobby;
   if (mode === 'lobby' ? !lobby : !pairs.length) return { ok: false, msg: mode === 'lobby' ? '대기실 음성방(DC_LOBBY)이 설정되지 않았어요' : '블루/레드 음성방(DC_VOICE)이 설정되지 않았어요' };
   /* 방마다 같은 음성방 짝을 쓰게: 지금 진행 중인 방들을 확정 순서로 줄 세워 번호대로 */
   var VP = JSON.parse(prop_('VOICE_PAIR') || '{}'), idx = VP[rid];
-  if (idx == null) { var now = Date.now(), act = (R || fsList_('rooms')).filter(function (d) { var x = d.v; return x.pick && x.pickAt && now - x.pickAt < 8 * 36e5 && !(x.end && +x.end.pa === +x.pickAt); })
+  if (idx == null) { var now = Date.now(), act = fsList_('rooms').filter(function (d) { var x = d.v; return x.pick && x.pickAt && now - x.pickAt < 8 * 36e5 && !(x.end && +x.end.pa === +x.pickAt); })
       .sort(function (a, b) { return a.v.pickAt - b.v.pickAt; }).map(function (d) { return d.id; });
     var used = {}; Object.keys(VP).forEach(function (k) { if (act.indexOf(k) >= 0) used[VP[k]] = 1; else delete VP[k]; });
     idx = 0; while (used[idx] && idx < pairs.length - 1) idx++; VP[rid] = idx; prop_('VOICE_PAIR', JSON.stringify(VP)); }
   var pair = pairs[idx % pairs.length] || pairs[0], G = dcGuild_();
-  var ids = {}; fsListRaw_('dclink').forEach(function (d) { if (d.f.a && /^dc_\d+$/.test(d.id)) ids[d.f.a] = d.id.slice(3); });
+  var ids = {}; links_(true).forEach(function (d) { ids[d.a] = d.u; });
   var teams = [{ nm: '🔵 블루', ch: mode === 'lobby' ? lobby : pair[0], L: pk.L.map(function (x) { return String(x[0] || '').trim(); }) },
                { nm: '🔴 레드', ch: mode === 'lobby' ? lobby : pair[1], L: pk.L.map(function (x) { return String(x[4] || '').trim(); }) }];
   var moved = 0, lines = [], mention = [];

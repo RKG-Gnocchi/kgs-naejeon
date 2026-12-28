@@ -22,7 +22,7 @@
 
 # 알림 서버 설정 (push.gs) — 앱·푸시 알림
 
-공개 화면 맨 위 **📱 앱·알림**에서 알림을 켠 기기로 알림을 보내요. 자동 알림(1분마다 확인): **내전 신청 열림(제목 있는 새 모집) · 팀 확정 · 토토 마감 10분 전**, 그리고 운영진 화면 **설정·규칙 → 알림 보내기**의 직접 공지.
+공개 화면 맨 위 **📱 앱·알림**에서 알림을 켠 기기로 알림을 보내요. 자동 알림(저녁 6시~새벽 2시와 진행 중인 방이 있을 때는 1분마다, 그 밖에는 5분마다 확인): **내전 신청 열림(제목 있는 새 모집) · 팀 확정 · 토토 마감 10분 전**, 그리고 운영진 화면 **설정·규칙 → 알림 보내기**의 직접 공지.
 
 ### 1. Firebase 콘솔 (console.firebase.google.com → 프로젝트 rkg-lol)
 1. ⚙️ **프로젝트 설정 → 클라우드 메시징** 탭 → 아래 **웹 구성 → 웹 푸시 인증서 → 키 쌍 생성**. 나온 **키 쌍(공개 키, BK… 로 시작)** 을 복사 → Claude에게 알려 주면 `index.html` 의 `PUSHVAPID` 에 넣어요. (공개해도 되는 키예요)
@@ -45,6 +45,7 @@
 - **구글 서버에서 디스코드 API 로 바로 보내면 403 `40333 internal network error` 로 막혀요.** 그래서 디스코드 호출은 Cloudflare Worker `/api` 를 거쳐요 → 스크립트 속성 `DC_WORKER`(Worker 주소), `DC_KEY`(Worker 비밀 `DC_KEY` 와 같은 긴 문자열). 디스코드 로그인도 Worker `/login` 이 받아요(디스코드 OAuth2 Redirects = Worker 주소 + `/login`).
 - 코드 안 상수(공개 값): `DC_APP`(APPLICATION ID), `DC_CHANNEL`(봇이 글 올리는 채널), `DC_REDIRECT`(이 웹 앱 주소 = 디스코드 OAuth2 Redirects 에 넣은 주소).
 - `doGet` 이 디스코드 로그인(`?code=`)을 받아 Firebase 사용자 지정 토큰을 만들어 사이트로 보냄(`#dctok=`).
+- **Firestore 읽기 줄이기**: 저녁 6시~새벽 2시와 아직 안 끝난 방이 있을 때는 1분마다, 그 밖의 시간은 5분마다 확인해요(`BUSY_FROM`·`BUSY_TO`·`IDLE_MIN`). 방은 최근 3시간 안에 바뀐 것만(`roomsRecent_`), 디스코드 연결 목록은 1시간에 한 번만(`links_`), 켜고 끄는 설정은 10분에 한 번만(`dcGate_`) 읽어요. 연결을 승인·해제하면 사이트가 `links` 요청으로 바로 다시 읽게 해요. 확인: `node tests/push.test.js`
 - `tick`(1분마다): 인원 부족 알림(`checkShort_`, 시작 1시간 전 10명 미만이면 채널 @here 한 번 — **기본 꺼짐**, 스크립트 속성 `DC_SHORT`=`on` 이면 켜짐) · 칭호 닉네임(`syncRoles_`: 연결된 사람 닉네임을 `이름 [대표 칭호]` 로, 바뀌면 10분·아니어도 1시간마다, 예전 칭호 역할은 지움. 봇에 닉네임 관리 권한) · 팀 확정 때 채널에 [내 팀 보기] 버튼 글.
 - 한 번만 실행: `dcRegister`(/내팀 명령어 등록). 시험: `dcTestPost`(채널에 버튼 글), `dcSyncRoles`(칭호 역할 바로 맞추기).
 - 버튼·/내팀 답장은 Cloudflare Worker(`worker/kgs-bot.js`)가 함. Worker 변수: `DC_PUBLIC_KEY`(텍스트), `FB_SA`(비밀, 서비스 계정 JSON). 디스코드 개발자 포털 → General Information → INTERACTIONS ENDPOINT URL = Worker 주소.

@@ -47,8 +47,8 @@ class Site:
             ver = arr[0][0]
         else:
             m = re.match(r'v(\d+)\.(\d+)', arr[0][0]); ver = f'v{m.group(1)}.{int(m.group(2)) + 1}'
-            arr.insert(0, [ver, day, title, [html] if public else []])
-            self.md = self.md.replace('\n---\n', f'\n---\n\n## {ver} — {day}\n**{title}**\n', 1) if title else self.md.replace('\n---\n', f'\n---\n\n## {ver} — {day}\n', 1)
+            if public: arr.insert(0, [ver, day, title, [html]])   # 운영진 전용뿐이면 공개 화면에 빈 버전을 만들지 않음
+            if not re.search(r'^## ' + re.escape(ver) + r' ', self.md, re.M): self.md = self.md.replace('\n---\n', f'\n---\n\n## {ver} — {day}\n**{title}**\n', 1) if title else self.md.replace('\n---\n', f'\n---\n\n## {ver} — {day}\n', 1)
         self.S = self.S[:i] + _enc(arr) + self.S[i + e:]
         h = re.search(r'^## ' + re.escape(ver) + r' .*$', self.md, re.M)
         if not h: raise AssertionError(f'패치노트.md 에 {ver} 제목이 없음')
