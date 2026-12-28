@@ -17,7 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
-<script src="shim.js?v=20261228g"></script>
+<script src="shim.js?v=20261228h"></script>
 
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark;
@@ -710,6 +710,8 @@ a.hx-go:focus-visible{outline:2px solid #16191e;outline-offset:2px}
 .mapnote.ev{border-left-color:#d9822b;background:color-mix(in oklab,#d9822b 6%,var(--card))}
 .mapnote.ex{border-left-color:#1f9d6b;background:color-mix(in oklab,#1f9d6b 6%,var(--card))}.mapnote b{display:block;font-size:15px;margin-bottom:4px}.mapnote ul{margin:0;padding-left:18px;font-size:13px;line-height:1.8;color:var(--muted)}.mapnote em{font-style:normal;font-weight:700;color:var(--text)}.mapnote.ar em{color:#5b3fb8}.sgg+.sgg{border-top:1px solid var(--line)}.sggh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:color-mix(in oklab,var(--accent) 6%,transparent);border-bottom:1px solid var(--line)}.sggh b{font-size:14px}.sggn{font-size:12px;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted)}.sgg.ar .sggh{background:color-mix(in oklab,#7a4fd0 8%,transparent)}
 .sgg.ex .sggh{background:color-mix(in oklab,#1f9d6b 9%,transparent)}.sgge{padding:14px;color:var(--muted);font-size:13px}.sgrec{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 8px}
+#pubold{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;margin:8px 0;border:1px solid #c98a00;border-radius:10px;background:color-mix(in oklab,#d9a21a 22%,var(--card));font-size:14px}#pubold[hidden]{display:none}#pubold span{flex:1 1 220px}
+.ibx table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.ibx :is(th,td){text-align:right;padding:4px 6px;border-top:1px dashed var(--line)}.ibx :is(th,td):first-child{text-align:left}.ibx th{color:var(--muted);font-weight:600;border-top:0}.ibx p{margin:4px 0;font-size:13px}
 .sgmiss{border:1px solid color-mix(in oklab,#d9a21a 50%,var(--line));border-radius:8px;padding:10px 12px;margin:0 0 10px;background:color-mix(in oklab,#d9a21a 7%,var(--card))}.sgmiss h4{margin:0 0 6px;font-size:14px}.sgmiss ul{list-style:none;margin:0;padding:0}.sgmiss li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);font-size:13px}.sgmiss li:first-child{border-top:0}.sgmiss li small{color:var(--muted);flex:1 1 200px}.sgmiss .bar{display:flex;gap:8px;align-items:center;margin-top:8px}
 .sgman{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin-top:10px}.sgman>b{flex:1 0 100%;font-size:13.5px}.sgman #sgmn,.sgman #sgmg{flex:1 1 150px}.sgman #sgmtr{flex:0 1 130px}.sgman #sgmmemo{flex:2 1 200px}.sgman select{width:auto;flex:0 1 auto;max-width:100%}.sgman label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);white-space:nowrap}
 .sgc{padding:10px 12px;margin-top:8px}.sgc summary{cursor:pointer;font-size:13.5px;font-weight:600}
@@ -1018,8 +1020,8 @@ html[data-theme="dark"] .gtabs{--gsel:color-mix(in oklab,var(--text) 20%,var(--b
 <div class="hh"><h2 id="sgh2">내전 신청</h2><details class="hp"><summary>도움말</summary></details><p class="sub">참여자가 공개 화면에서 신청하면 이 화면이 열려 있는 동안 자동으로 여기에 들어옵니다. 신청하지 못한 사람은 아래 “참가자 직접 등록”으로 넣을 수 있습니다. 모집 제목과 마감 상태는 공개 화면이 갱신될 때 함께 바뀝니다. 신청 내용은 주인과 편집자만 봅니다. 신청자는 내전 시작 시간(오후 8~11시 중 가능한 시간 여러 개, 또는 상관없음)을 고릅니다. 이른 시간대부터 그 시간에 가능한 사람(상관없음 포함)이 10명이 되면, 먼저 신청한 10명으로 방을 자동으로 만들고 밸런스 1순위 후보를 확정해 공개 화면에 올립니다. 남은 사람으로 다른 시간대에 또 10명이 차면 방이 하나 더 생깁니다(확정한 팀은 방에서 바꿀 수 있습니다). 체크한 사람을 지금 열린 방의 빈자리에 직접 넣을 수도 있고, 풀에 없는 사람은 그때 풀에도 추가됩니다.</p></div>
 <div class="box sgh"><label>모집 제목 <input id="sgt" maxlength="60" placeholder="예: 11/8(토) 21시 내전 (비우면 “다음 내전”)"></label><span id="sgst" class="sgst"></span><button id="sgopen">모집 마감하기</button><button id="sgnew">새 모집 시작</button></div>
 <p id="sgauto" class="sgauto" role="status"></p>
-<div class="sgrec"><span id="gfst" class="gfst" role="status"></span><button type="button" class="sm" id="sgscan" title="최근 36시간 동안 접수함에 들어온 신청 중 지금 목록에 없는 사람을 찾아요">접수함 다시 확인</button></div>
-<div id="sgmiss"></div>
+<div class="sgrec"><span id="gfst" class="gfst" role="status"></span><button type="button" class="sm" id="sgscan" title="최근 36시간 동안 접수함에 들어온 신청 중 지금 목록에 없는 사람을 찾아요">접수함 다시 확인</button><button type="button" class="sm" id="ibxgo" title="7일이 지났고 이미 다른 곳에 저장된 접수 줄만 골라 지워요" hidden>접수함 정리</button></div>
+<div id="sgmiss"></div><div id="ibxbox"></div>
 <div class="box scroll" id="sglist"></div>
 <div class="bar"><button class="go" id="sgput">선택한 사람 이번 방에 넣기</button><span id="sgmsg" class="sc"></span></div>
 <div class="box sgman" id="sgman" hidden><b>참가자 직접 등록</b><select id="sgmmap" aria-label="게임"><option value="">협곡</option><option value="aram">칼바람</option><option value="ext">외전</option></select><input id="sgmn" maxlength="20" placeholder="이름 (비우면 라이엇 ID 이름)" list="sgmpl" autocomplete="off" aria-label="이름"><datalist id="sgmpl"></datalist><input id="sgmg" maxlength="40" placeholder="라이엇 ID * (이름#태그)" autocomplete="off" aria-label="라이엇 ID"><input id="sgmtr" maxlength="20" placeholder="티어 (예: 골드4)" autocomplete="off" aria-label="티어"><select id="sgmr1" aria-label="주 라인"></select><select id="sgmr2" aria-label="부 라인"></select><select id="sgmh" aria-label="시작 시간"></select><select id="sgmm" aria-label="경기 방식"></select><select id="sgmp" aria-label="피어리스"></select><label><input type="checkbox" id="sgmf"> 라인 고정</label><input id="sgmmemo" maxlength="80" placeholder="메모" autocomplete="off" aria-label="메모"><button class="go" id="sgmadd">등록</button><span id="sgmmsg" class="sc"></span></div>
@@ -2449,6 +2451,13 @@ function schedulePub(ms){clearTimeout(apT);apT=setTimeout(()=>{if(rsT){scheduleP
 /* 공개 화면(별도 페이지)은 예약 작업 “내전 공개 화면 갱신”이 다시 만든다. 주인 화면이 바뀐 내용을 감지하면 그 작업을 실행 */
 const PUBTRIG='trig_01LWQ6fPga5E6jGrvLZYrDhY';
 let PUBKEY=null,PUBREADY=false,PUBSLK=null;
+/* 이 화면의 버전 = 배포된 index.html 의 시각(Last-Modified). 저장할 때 sgmeta/pub 에 v 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
+   (버전이 다른 두 화면은 key 가 영원히 달라 서로 끝없이 번갈아 덮어씀). https 가 아니면(테스트·내 컴퓨터) 0 */
+const PUBV=location.protocol==='https:'?Date.parse(document.lastModified)||0:0;let PUBVER=0;
+function pubOld(){const old=PUBVER>PUBV;let el=document.getElementById('pubold');if(!old){if(el)el.hidden=true;return false;}
+  if(!el){el=document.createElement('div');el.id='pubold';el.setAttribute('role','alert');el.innerHTML='<span><b>이 화면은 옛 버전이에요.</b> 새 버전이 나와서, 여기서는 공개 화면을 갱신하지 않아요.</span><button type="button" class="go">새로고침</button>';
+    el.querySelector('button').onclick=()=>location.reload();document.querySelector('header.top').after(el);}
+  el.hidden=false;return true;}
 const slKey=()=>sgHash(JSON.stringify([snapSu(),snapSl()]));
 /* 자동 갱신: 반영 안 된 변경이 생기면 5초 뒤 바로 반영(그 5초 사이 변경은 함께) */
 const AP_WAIT=5000;let AUTOPUB=0,apAT=null;
@@ -2458,6 +2467,7 @@ function pubMsg(t){['pubmsg','sgpubmsg'].forEach(id=>{const el=document.getEleme
 async function autoPublish(force){
   if(pubBusy||SNAPMODE||!DB||!OWNER)return;
   if(!SGREADY||!PUBREADY||!SGLREADY||!ROOMSREADY||!TOTOREADY||!(STKREADY||STKERR)){schedulePub(3000);return;}
+  if(pubOld()){AUTOPUB=0;clearTimeout(apAT);apAT=null;pubMsg('옛 버전 화면이라 공개 화면을 갱신하지 않았습니다. 새로고침해 주세요.');return;}
   const SR=snapRooms(),key=sgHash(snapKey(SR,ICONS,snapSu(),snapSl(),snapRv(SR))+JSON.stringify(sgSnap())+JSON.stringify(ttSnap())+JSON.stringify(totoSnap())+JSON.stringify([arSnap(),arSnap(EVG),exSnap()])+JSON.stringify(bpSnap())+relKey()+JSON.stringify(apSnap())+'|code:'+(typeof SRC==='string'?SRC.length:0)),bt=document.getElementById('pubnow');
   /* 반영 안 된 변경이 생기면 5초 뒤 자동 반영(버튼으로 즉시 반영도 가능) */
   if(!force){const dirty=key!==PUBKEY;if(bt){bt.classList.toggle('go',dirty);bt.textContent=dirty?'공개 화면 지금 갱신 (반영 안 된 변경 있음)':'공개 화면 지금 갱신';}
@@ -2474,7 +2484,7 @@ async function autoPublish(force){
     const kk=new Date(Date.now()+9*36e5),pp=n=>String(n).padStart(2,'0'),snap={at:(kk.getUTCMonth()+1)+'/'+kk.getUTCDate()+' '+pp(kk.getUTCHours())+':'+pp(kk.getUTCMinutes()),rooms:snapRooms().filter(r=>Date.now()<=roomExp(r)),icons:ICONS,su:snapSu(),sl:snapSl(),bp:bpSnap(),sg:sgSnap(),tt:ttSnap(),to:totoSnap(),ar:arSnap(),hx:hxSnap(),evg:arSnap(EVG,1),ex:exSnap(),ap:apSnap(),rel:await relPack()};{const x=snapRv(snap.rooms);if(x){snap.rv=x.rv;if(x.rb)snap.rb=x.rb;if(x.tm&&Object.keys(x.tm).length)snap.tm=x.tm;if(x.tb)snap.tb=x.tb;if(x.en&&Object.keys(x.en).length)snap.en=x.en;if(x.eb)snap.eb=x.eb;}}const sj=JSON.stringify(snap);
     await M.callTool('Claude Code Remote','fire_trigger',{trigger_id:PUBTRIG,text:'SNAP_JSON:'+sj});
     try{sessionStorage.setItem('lol-pubt',String(Date.now()));}catch(e){}
-    PUBKEY=key;PUBSLK=slk;DB.doc('sgmeta/pub').set({key,slk,at:Date.now()}).catch(()=>{});psuClean(psd);if(bt){bt.classList.remove('go');bt.textContent='공개 화면 지금 갱신';}
+    PUBKEY=key;PUBSLK=slk;PUBVER=PUBV;DB.doc('sgmeta/pub').set({key,slk,at:Date.now(),v:PUBV}).catch(()=>{});psuClean(psd);if(bt){bt.classList.remove('go');bt.textContent='공개 화면 지금 갱신';}
     const k=new Date(Date.now()+9*36e5),p=n=>String(n).padStart(2,'0');
     pubMsg(p(k.getUTCHours())+':'+p(k.getUTCMinutes())+' 공개 화면을 갱신했습니다.');}
   catch(e){const c=e&&e.code;pubMsg(c==='not_granted'||c==='consent_required'?'Claude Code Remote 연결을 허용해야 공개 화면이 갱신됩니다.':'공개 화면 갱신을 요청하지 못했습니다'+(c?' ('+c+')':'')+'.');if(c==='rate_limited'||c==='upstream_error')setTimeout(()=>schedulePub(1),60000);}
@@ -4011,13 +4021,15 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest
   try{const l=ttLocal();l[n]={k:k||'',at:Date.now()};localStorage.setItem('lol-rep',JSON.stringify(l));}catch(_){}
   setTimeout(()=>{TTSEL=null;TTMSG=(k?'대표 칭호를 보냈어요.':'대표 칭호 내리기를 보냈어요.')+' 새 탭에 “대표 칭호를 보냈어요” 완료 화면이 떴다면 끝이에요. 내 화면에는 바로 보이고, 다른 사람 화면에는 5~7분 뒤 반영돼요.';try{myDraw();}catch(_){}},400);});
 /* 선빵필승·막타: 시트에 쌓인 모든 신청(#S1)을 모집(ev)별로 모아 가장 먼저/마지막에 신청한 사람을 센다(2명 이상 모인 모집만, 진행 중인 모집의 막타는 제외) */
-function suflForm(rows){const P=new Map();pool.forEach(p=>{const n=String(p.n||'').trim();if(!n)return;if(p.g)P.set('g:'+nid(p.g),n);P.set('n:'+nid(n),n);});
-  const ev={},lst={},cxl={},who=o=>(o.g&&P.get('g:'+nid(o.g)))||P.get('n:'+nid(o.n));sgParse(rows.join('\n')).forEach(o=>{const n=who(o);if(!n||!o.ev)return;const at=+o.at||0,E=ev[o.ev]||(ev[o.ev]={}),Z=lst[o.ev]||(lst[o.ev]={});if(!(n in E)||at<E[n])E[n]=at;if(at>(Z[n]||0))Z[n]=at;});
+/* 모집(ev)마다 [이름, 처음 신청한 시각] 목록(취소한 사람 빼고 시각 순) */
+function suflWho(){const P=new Map();pool.forEach(p=>{const n=String(p.n||'').trim();if(!n)return;if(p.g)P.set('g:'+nid(p.g),n);P.set('n:'+nid(n),n);});return o=>(o.g&&P.get('g:'+nid(o.g)))||P.get('n:'+nid(o.n));}
+function suflEv(rows){const ev={},lst={},cxl={},who=suflWho();sgParse(rows.join('\n')).forEach(o=>{const n=who(o);if(!n||!o.ev)return;const at=+o.at||0,E=ev[o.ev]||(ev[o.ev]={}),Z=lst[o.ev]||(lst[o.ev]={});if(!(n in E)||at<E[n])E[n]=at;if(at>(Z[n]||0))Z[n]=at;});
   cxParse(rows.join('\n')).forEach(o=>{const n=who(o);if(!n||!o.ev)return;const C=cxl[o.ev]||(cxl[o.ev]={});if((+o.at||0)>(C[n]||0))C[n]=+o.at||0;});
   Object.keys(cxl).forEach(k=>{const E=ev[k];if(!E)return;Object.keys(cxl[k]).forEach(n=>{if(cxl[k][n]>((lst[k]||{})[n]||0))delete E[n];});});
-  const r={},inc=(n,k)=>{const o=r[n]||(r[n]={f:0,l:0});o[k]++;};
-  Object.keys(ev).forEach(k=>{const L=Object.entries(ev[k]).sort((a,b)=>a[1]-b[1]);if(L.length<2)return;inc(L[0][0],'f');if(k!==SG.ev)inc(L[L.length-1][0],'l');});
-  const s=JSON.stringify(r);if(s!==SUFLSIG){SUFLSIG=s;SUFL=r;TTC=null;try{drawProf();}catch(_){}schedulePub(1500);}}
+  Object.keys(ev).forEach(k=>{ev[k]=Object.entries(ev[k]).sort((a,b)=>a[1]-b[1]);});return ev;}
+function suflCalc(rows){const ev=suflEv(rows),r={},inc=(n,k)=>{const o=r[n]||(r[n]={f:0,l:0});o[k]++;};
+  Object.keys(ev).forEach(k=>{const L=ev[k];if(L.length<2)return;inc(L[0][0],'f');if(k!==SG.ev)inc(L[L.length-1][0],'l');});return r;}
+function suflForm(rows){const r=suflCalc(rows),s=JSON.stringify(r);if(s!==SUFLSIG){SUFLSIG=s;SUFL=r;TTC=null;try{drawProf();}catch(_){}schedulePub(1500);}}
 function repForm(rows){if(!OWNER||!DB||!REPREADY)return;const L=[];(rows.join('\n').match(/#T1:[A-Za-z0-9_-]+/g)||[]).forEach(x=>{try{const o=b64d(x.slice(4));if(o&&o.n)L.push(o);}catch(_){}});
   if(!L.length)return;L.sort((a,b)=>(+a.at||0)-(+b.at||0));const T=ttCalc(),m=Object.assign({},REP),A=Object.assign({},REPAT);
   L.forEach(o=>{const p=pd(String(o.n).trim());if(!p)return;const n=String(p.n).trim(),gt=String(p.g||'').split('#')[1]||'';
@@ -4464,6 +4476,7 @@ let GFN=null,GFREADY=false,gfBusy=false,gfT=null;
 function gfSay(t){const el=document.getElementById('gfst');if(el)el.textContent=t||'';}
 async function gfPull(){
   if(gfBusy||SNAPMODE||!DB||!CAN||!GFREADY||!SGREADY||!Object.values(rReady).every(Boolean))return;
+  {const b=document.getElementById('ibxgo');if(b)b.hidden=!OWNER;}
   gfBusy=true;const p=n=>String(n).padStart(2,'0'),hm=()=>{const d=new Date();return p(d.getHours())+':'+p(d.getMinutes());};
   try{const M=await claude.use('mcp');if(!M){gfSay('구글 폼 응답을 읽으려면 이 페이지에 Google Sheets 연결을 허용해 주세요.');return;}
     const r=await M.callTool('Google Sheets','get_values',{spreadsheetId:GSHEET,range:GRANGE});
@@ -4479,6 +4492,62 @@ function gfLoop(){clearTimeout(gfT);gfPull();gfT=setTimeout(gfLoop,document.hidd
 /* 접수함(inbox)에 새 글이 오면 타이머를 기다리지 않고 바로 확인 (탭이 뒤에 있어도 실시간 구독 알림은 바로 옴) */
 let gfLT=null;window.addEventListener('fb-live',e=>{if(e.detail!=='inbox'||SNAPMODE)return;clearTimeout(gfLT);const go=()=>{if(gfBusy){gfLT=setTimeout(go,1500);return;}gfPull();};gfLT=setTimeout(go,300);});
 
+/* ---------- 접수함 정리(주인): 운영진 화면은 열 때마다 접수함을 전부 읽으므로(줄 수 = Firestore 읽기 수), 다 쓴 옛 줄을 지움 ----------
+   지우는 줄 = IBXD 일이 지났고 + 이미 처리했고(GFN 앞) + 안에 든 코드가 모두 '다른 곳에 저장됨'. 접수함을 매번 다시 읽어 계산하는 것은 필요한 줄을 남김:
+   신청은 모집마다 첫·마지막 신청(칭호), 사과게임은 사람별 전체·이번 달 최고, 건의·리그 신청과 모르는 코드는 모두. 새 코드를 만들면 ibxPlan 에 규칙을 넣기 전까지는 안 지워짐 */
+const IBXD=7,IBXK={S1:'내전 신청',C1:'신청 취소',R1:'내전 결과',B1:'토토 베팅',T1:'대표 칭호',F1:'사과게임 점수',J1:'참가자 등록 신청',P1:'팀뽑기 픽',A1:'경매 입찰',K1:'포인트 스티커',G1:'건의',L1:'리그전 신청',D1:'리그전 후원'};
+let IBXP=null,IBXB=false;
+const ibxMonth=t=>new Date(t+9*36e5).toISOString().slice(0,7);
+/* R: 접수함 줄 [{id,ts,c,t}](시각 순), D: 방금 서버에서 읽은 {toto,rep,jr,stk} → 지울 id 와 종류별 수 */
+function ibxPlan(R,D){const lim=Date.now()-IBXD*864e5,who=suflWho(),E=suflEv(R.map(r=>r.c)),seen=new Set(),evNew=new Set([SG.ev]),AB={},JB={};
+  const X=R.map((r,i)=>({r,old:r.t<lim&&i<GFN,L:(String(r.c).match(/#[A-Z]\d:[A-Za-z0-9_-]+/g)||[]).map(m=>{let o=null;try{o=b64d(m.slice(4));}catch(_){}return {k:m.slice(1,3),x:m.slice(4),o};})}));
+  X.forEach(x=>x.L.forEach(c=>{const o=c.o;if(!o)return;
+    if((c.k==='S1'||c.k==='C1')&&!x.old)evNew.add(String(o.ev||''));
+    if(c.k==='F1'){const a=c.a=apObj(o,x.r.ts);if(!a)return;a.y=apWhy(a);if(a.y)return;const g=a.n+'|'+a.g;[g,g+'|'+ibxMonth(a.at)].forEach(q=>{const b=AB[q];if(!b||a.s>b.s||(a.s===b.s&&a.at<b.at))AB[q]=a;});}
+    if(c.k==='J1'){const j=c.j=jrParse('#J1:'+c.x)[0];if(!j)return;const g=nid(j.g),b=JB[g];if(!b||j.at>b.at)JB[g]={at:j.at,id:jrIdOf(j),old:x.old};}}));
+  const now=ibxMonth(Date.now()),done=c=>{const o=c.o;if(!o)return false;
+    if(c.k==='S1'||c.k==='C1'){const ev=String(o.ev||''),n=who(o);if(!ev)return true;if(evNew.has(ev)||!n)return false;if(c.k==='C1')return true;
+      const L=E[ev]||[],q=ev+'|'+n;if([L[0],L[L.length-1]].some(e=>e&&e[0]===n&&e[1]===(+o.at||0))&&!seen.has(q)){seen.add(q);return false;}return true;}
+    if(c.k==='F1'){const a=c.a;if(!a)return true;if(a.y)return a.y!=='운영진이 지움';const g=a.n+'|'+a.g;return AB[g]!==a&&AB[g+'|'+now]!==a;}
+    if(c.k==='J1'){if(!c.j)return true;const b=JB[nid(c.j.g)];return b.id===jrIdOf(c.j)?!!D.jr[b.id]&&b.old:b.old;}
+    if(c.k==='B1')return !!D.toto['b'+sgHash(c.x)];
+    if(c.k==='K1')return !!D.stk['k'+sgHash(c.x)];
+    if(c.k==='T1'){const p=pd(o.n);return !!p&&(+o.at||0)<=(+D.rep[String(p.n).trim()]||0);}
+    return c.k==='R1'||c.k==='P1'||c.k==='A1';};
+  const ids=[],K={};X.forEach(x=>{const f=x.L.map(done),del=x.old&&f.length>0&&f.every(Boolean),k=(x.L[0]&&IBXK[x.L[0].k])||'그 밖의 글',q=K[k]||(K[k]={n:0,d:0});q.n++;if(del){q.d++;ids.push(x.r.id);}});
+  return {ids,K,n:R.length};}
+/* 검산: 지운 뒤에도 접수함에서 계산하는 값(신청 칭호·사과게임 랭킹·남은 등록 신청·건의)이 그대로인지. 달라진 이름을 돌려줌('' 이면 통과) */
+function ibxDiff(R,ids,D){const del=new Set(ids),st=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]])),
+  f=L=>{const c=L.map(r=>r.c),t=c.join('\n');return {'신청 칭호':st(suflCalc(c)),'사과게임 랭킹':JSON.stringify(apSnap(apCalc(c,L.map(r=>[r.ts])))),'참가자 등록 신청':JSON.stringify(Object.keys(jrCalc(c)).filter(i=>!D.jr[i]).sort()),'건의':JSON.stringify(sgG1(t).map(o=>o.id).sort())};};
+  const a=f(R),b=f(R.filter(r=>!del.has(r.id)));return Object.keys(a).filter(k=>a[k]!==b[k]).join(', ');}
+const ibxWait=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('서버가 답하지 않아요. Firestore 사용량 한도를 넘었거나 인터넷이 끊겼을 수 있어요')),ms))]);
+const ibxSay=(h,b)=>{document.getElementById('ibxbox').innerHTML='<div class="sgmiss ibx" role="status"><h4>접수함 정리</h4>'+h+'<div class="bar">'+(b||'')+'<button type="button" class="sm" data-ibx="x">닫기</button></div></div>';};
+async function ibxLook(){const bt=document.getElementById('ibxgo');if(!DB||!OWNER||IBXB)return;IBXP=null;bt.disabled=true;
+  document.getElementById('ibxbox').innerHTML='<div class="sgmiss">지워도 되는 줄을 찾는 중…</div>';
+  try{const Q=window.kgsInbox;if(!Q)throw new Error('옛 파일이 남아 있어요. 새로고침한 뒤 다시 눌러 주세요');if(APDEL===null||GFN==null||!SGLREADY)throw new Error('아직 자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요');
+    /* 화면에만 있고 서버에 아직 저장되지 않은 기록을 '저장됨'으로 잘못 보지 않게: 밀린 저장이 끝난 뒤 서버 문서로 확인 */
+    await ibxWait(Q.flush(),15000);const g=async p=>{const d=await DB.doc(p).get();return (d.exists&&cl(d.data()))||{};},[to,rp,jr,sk]=await ibxWait(Promise.all(['meta/toto','meta/rep','sgmeta/jr','meta/totostk'].map(g)),15000);
+    const D={toto:to.b||{},rep:rp.at||{},jr:Object.assign({},jr.d,jr),stk:sk.k||{}},R=await Q.rows(),P=ibxPlan(R,D),bad=ibxDiff(R,P.ids,D);
+    if(bad){ibxSay('<p>지우면 '+esc(bad)+' 값이 달라져서 멈췄어요. 지운 것은 없어요.</p>');return;}
+    if(!P.ids.length){ibxSay('<p>접수함 '+P.n.toLocaleString()+'줄 중 지금 지울 줄이 없어요.</p>');return;}
+    IBXP=P;ibxSay('<p>접수함 <b>'+P.n.toLocaleString()+'줄</b> 중 <b>'+P.ids.length.toLocaleString()+'줄</b>을 지울 수 있어요. '+IBXD+'일이 지났고 이미 다른 곳에 저장된 줄만 골랐어요. 칭호·사과게임 랭킹·건의에 쓰는 줄은 남겨요.</p><table><thead><tr><th>종류</th><th>전체</th><th>지움</th><th>남김</th></tr></thead><tbody>'+
+      Object.entries(P.K).sort((a,b)=>b[1].d-a[1].d||b[1].n-a[1].n).map(([k,q])=>'<tr><td>'+esc(k)+'</td><td>'+q.n+'</td><td>'+q.d+'</td><td>'+(q.n-q.d)+'</td></tr>').join('')+'</tbody></table>','<button type="button" class="go" data-ibx="go">백업 받고 '+P.ids.length.toLocaleString()+'줄 지우기</button>');}
+  catch(e){ibxSay('<p>확인하지 못했어요. '+esc((e&&(e.message||e.code))||'오류')+'.</p>');}
+  finally{bt.disabled=false;}}
+async function ibxRun(){const P=IBXP,Q=window.kgsInbox;if(!P||!Q||!OWNER||IBXB)return;
+  if(!confirm('접수함에서 '+P.ids.length.toLocaleString()+'줄을 지울까요?\n지우기 전에 백업 파일을 내려받아요. 잘못되면 화면 아래 “가져오기(파일)”로 되돌릴 수 있어요.'))return;
+  IBXP=null;IBXB=true;let n=0;const bt=document.getElementById('ibxgo');bt.disabled=true;
+  try{while(gfBusy)await new Promise(r=>setTimeout(r,200));gfBusy=true;
+    const S=new Set(P.ids),L=(await Q.rows()).filter(r=>S.has(r.id)),k=new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace(/[-:]/g,'').replace('T','-');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({kind:'kgs-inbox-backup',at:Date.now(),rows:L})],{type:'application/json'}));a.download='kgs-inbox-'+k+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    /* 처리한 줄 수(GFN)를 지운 만큼 같은 묶음에서 줄임 → 중간에 창이 닫혀도 새 신청을 건너뛰지 않음 */
+    const n0=GFN;ibxSay('<p>지우는 중… 창을 닫지 마세요.</p>');
+    await Q.del(L.map(r=>r.id),d=>n0-d,d=>{n=d;GFN=n0-d;ibxSay('<p>지우는 중… '+d+' / '+L.length+'줄. 창을 닫지 마세요.</p>');});
+    ibxSay('<p>접수함에서 <b>'+n.toLocaleString()+'줄</b>을 지웠어요. '+(P.n-n).toLocaleString()+'줄이 남았어요. 백업 파일은 며칠 동안 보관해 주세요.</p>');}
+  catch(e){ibxSay('<p>'+n.toLocaleString()+'줄까지 지우고 멈췄어요 ('+esc((e&&(e.message||e.code))||'오류')+'). 다시 눌러 이어서 할 수 있어요.</p>');}
+  finally{IBXB=false;gfBusy=false;bt.disabled=false;gfPull();}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#ibxgo,[data-ibx]');if(!b||SNAPMODE)return;if(b.id==='ibxgo'){ibxLook();return;}
+  if(b.dataset.ibx==='go'){b.disabled=true;ibxRun().finally(()=>{b.disabled=false;});return;}if(!IBXB){IBXP=null;document.getElementById('ibxbox').innerHTML='';}});
 /* ---------- 건의: 공개 화면이 구글 폼으로 보낸 #G1 코드 + '건의 답변' 시트 기록(#A1: 상태·답변·공개·삭제) ---------- */
 const SGK=['내전 운영','팀 밸런스','규칙','페이지 기능','기타'],SGS=[['new','접수'],['doing','검토 중'],['done','반영'],['hold','보류']],SGSN=Object.fromEntries(SGS);
 const SGLOGR="'건의 답변'!A2:B",SGLOGA="'건의 답변'!A:B";
@@ -4499,7 +4568,9 @@ function sgForm(rows){if(!SGADM)return;const m={};sgG1(rows.join('\n')).forEach(
 /* ---------- 사과게임 랭킹: 접수함의 #F1 코드 → 사람별 최고 점수(전체·이번 달). 이름은 명단, 태그는 명단의 라이엇 ID 태그와 맞아야 함 ---------- */
 let APR=[];
 function apTs(s){const m=String(s||'').match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\s*(오전|오후)\s*(\d{1,2}):(\d{2}):(\d{2})/);if(!m)return 0;const h=(+m[5])%12+(m[4]==='오후'?12:0);return Date.UTC(+m[1],m[2]-1,+m[3],h,+m[6],+m[7])-9*36e5;}
-function apRows(rows,vals){const out=[];rows.forEach((row,i)=>{(String(row).match(/#F1:[A-Za-z0-9_-]+/g)||[]).forEach(m=>{try{const o=b64d(m.slice(4));if(o&&o.n&&isFinite(+o.s))out.push({n:String(o.n).slice(0,20),g:String(o.g||'').replace(/#/g,'').trim().toLowerCase(),s:Math.round(+o.s),at:+o.at||0,v:+o.v||1,sd:o.sd,mv:o.mv,ts:apTs(vals&&vals[i]&&vals[i][0])});}catch(_){}});});APR=out;}
+const apObj=(o,ts)=>o&&o.n&&isFinite(+o.s)?{n:String(o.n).slice(0,20),g:String(o.g||'').replace(/#/g,'').trim().toLowerCase(),s:Math.round(+o.s),at:+o.at||0,v:+o.v||1,sd:o.sd,mv:o.mv,ts:apTs(ts)}:null;
+function apCalc(rows,vals){const out=[];rows.forEach((row,i)=>{(String(row).match(/#F1:[A-Za-z0-9_-]+/g)||[]).forEach(m=>{try{const o=apObj(b64d(m.slice(4)),vals&&vals[i]&&vals[i][0]);if(o)out.push(o);}catch(_){}});});return out;}
+function apRows(rows,vals){APR=apCalc(rows,vals);}
 let APDEL=null;const apKey=o=>o.n+'|'+o.at;
 /* 접수함 기록이 랭킹에 들어갈 수 있는지: '' 이면 인정, 아니면 이유 */
 function apWhy(o){if(APDEL&&APDEL.includes(apKey(o)))return '운영진이 지움';if(!(o.s>=0&&o.s<=APW*APH))return '점수 범위 밖';
@@ -4524,17 +4595,18 @@ function apWhy(o){if(APDEL&&APDEL.includes(apKey(o)))return '운영진이 지움
     if(b.hasAttribute('data-apik')){const k=b.closest('tr').dataset.apk,K=(APDEL||[]).slice(),i=K.indexOf(k);if(i<0){if(!confirm(k.split('|')[0]+' 의 이 기록을 랭킹에서 뺄까요?'))return;K.push(k);}else K.splice(i,1);
       try{await DB.doc('meta/apdel').set({k:K});APDEL=K;draw();msg(i<0?'랭킹에서 뺐어요. 공개 화면을 다시 갱신해요.':'되살렸어요. 공개 화면을 다시 갱신해요.');try{schedulePub(1500);}catch(_){}}catch(err){msg('저장하지 못했어요 ('+(err.message||err)+')');}}});
   load();window.addEventListener('fb-live',()=>setTimeout(draw,500));setTimeout(draw,4000);setInterval(()=>{if(!box.offsetParent)return;draw();},15000);return;}if(typeof SNAPMODE!=='undefined'&&SNAPMODE)return;}catch(_){}if(n<90)setTimeout(()=>apAdm(n+1),1000);})(0);
-function apSnap(){const ok=o=>{if(apWhy(o))return false;const p=pool.find(x=>String(x.n).trim()===o.n);if(!p)return false;const t=String(p.g||'').split('#')[1];return !t||t.trim().toLowerCase()===o.g;};
+function apSnap(R){const ok=o=>{if(apWhy(o))return false;const p=pool.find(x=>String(x.n).trim()===o.n);if(!p)return false;const t=String(p.g||'').split('#')[1];return !t||t.trim().toLowerCase()===o.g;};
   const md=new Date(Date.now()+9*36e5).toISOString().slice(0,7),best=(L)=>{const b={};L.forEach(o=>{if(!b[o.n]||o.s>b[o.n].s||(o.s===b[o.n].s&&o.at<b[o.n].at))b[o.n]=o;});
     return Object.values(b).sort((a,c)=>c.s-a.s||a.at-c.at).slice(0,20).map(o=>{const k=new Date(o.at+9*36e5);return [o.n,o.s,(k.getUTCMonth()+1)+'/'+k.getUTCDate()];});};
-  const V=APR.filter(ok);return {all:best(V),mon:best(V.filter(o=>new Date(o.at+9*36e5).toISOString().slice(0,7)===md)),m:md};}
+  const V=(R||APR).filter(ok);return {all:best(V),mon:best(V.filter(o=>new Date(o.at+9*36e5).toISOString().slice(0,7)===md)),m:md};}
 /* ---------- 참가자 등록 신청(#J1): 접수함에서 읽어 기사단원 탭에 띄우고, 승인하면 풀에 추가. 처리 결과는 sgmeta/jr ---------- */
 let JRF={},JRD={},jrSub=null;
 const jrIdOf=o=>'j'+sgHash(JSON.stringify([o.g,o.n,o.at]));
-function jrRows(rows){const m={};jrParse(rows.join('\n')).forEach(o=>{const id=jrIdOf(o);m[id]=Object.assign({id},o);});
+function jrCalc(rows){const m={};jrParse(rows.join('\n')).forEach(o=>{const id=jrIdOf(o);m[id]=Object.assign({id},o);});
   /* 같은 라이엇 ID로 여러 번 보냈으면 가장 나중 것만 */
   const byG={};Object.values(m).forEach(o=>{const k=nid(o.g);if(!byG[k]||o.at>byG[k].at)byG[k]=o;});
-  const next={};Object.values(byG).forEach(o=>{next[o.id]=o;});const ch=JSON.stringify(Object.keys(next).sort())!==JSON.stringify(Object.keys(JRF).sort());JRF=next;if(ch)jrDraw();}
+  const next={};Object.values(byG).forEach(o=>{next[o.id]=o;});return next;}
+function jrRows(rows){const next=jrCalc(rows),ch=JSON.stringify(Object.keys(next).sort())!==JSON.stringify(Object.keys(JRF).sort());JRF=next;if(ch)jrDraw();}
 function jrPending(){return Object.values(JRF).filter(o=>!JRD[o.id]).sort((a,b)=>b.at-a.at);}
 function jrDup(o){const g=nid(o.g),n=nid(o.n);return pool.find(p=>(g&&nid(p.g)===g)||(n&&nid(p.n)===n))||null;}
 function jrDraw(){const box=document.getElementById('jrbox');if(!box)return;
@@ -5825,7 +5897,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   drawPool();drawHist();
   document.getElementById('sgman').hidden=!CAN;document.getElementById('sgsec').hidden=false;sgHead();
   DB.doc('sgmeta/info').onSnapshot(s=>{const d=s.exists?cl(s.data()):null;if(d&&d.ev)SG={ev:d.ev,title:d.title||'',open:d.open!==false,at:+d.at||0};SGREADY=true;sgHead();drawSignup();schedulePub(1500);sgMidCheck();},()=>{SGREADY=true;});
-  if(CAN){DB.doc('sgmeta/gf').onSnapshot(s=>{const d=s.exists?cl(s.data()):null;if(GFN==null||(d&&d.n>GFN))GFN=d?+d.n||0:0;if(!GFREADY){GFREADY=true;setTimeout(gfLoop,1500);}},()=>{GFREADY=true;setTimeout(gfLoop,1500);});
+  if(CAN){DB.doc('sgmeta/gf').onSnapshot(s=>{const d=s.exists?cl(s.data()):null;if(!IBXB&&(GFN==null||(d&&d.n>GFN)))GFN=d?+d.n||0:0;if(!GFREADY){GFREADY=true;setTimeout(gfLoop,1500);}},()=>{GFREADY=true;setTimeout(gfLoop,1500);});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)gfLoop();});}
   DB.doc('sgmeta/auto').onSnapshot(s=>{AUTO=s.exists?cl(s.data()):null;AUTOREADY=true;setTimeout(sgAuto,0);},()=>{AUTOREADY=true;});
   DB.collection('signup').onSnapshot(s=>{SGL=s.docs.map(d=>Object.assign({},cl(d.data()),{uid:d.id}));drawSignup();try{const tb=document.getElementById('tb');if(tb&&!tb.contains(document.activeElement))draw();}catch(_){}kalRec();schedulePub(1500);},()=>{});
@@ -5859,7 +5931,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   DB.doc('meta/kal').onSnapshot(s=>{KAL=s.exists?(cl(s.data()).m||{}):{};KALREADY=true;kalRec();},()=>{KALREADY=true;});
   DB.doc('meta/pcm').onSnapshot(s=>{PCM=s.exists?(cl(s.data()).m||{}):{};drawPGrid();},()=>{});
   if(OWNER){document.getElementById('pubnow').hidden=false;document.getElementById('pubnow').onclick=()=>autoPublish(true);
-    DB.doc('sgmeta/pub').onSnapshot(s=>{PUBKEY=s.exists?(cl(s.data()).key||null):null;PUBSLK=s.exists?(cl(s.data()).slk||null):null;PUBREADY=true;schedulePub(500);},()=>{PUBREADY=true;});}
+    DB.doc('sgmeta/pub').onSnapshot(s=>{PUBKEY=s.exists?(cl(s.data()).key||null):null;PUBSLK=s.exists?(cl(s.data()).slk||null):null;PUBVER=s.exists?+cl(s.data()).v||0:0;PUBREADY=true;pubOld();schedulePub(500);},()=>{PUBREADY=true;});}
   if(OWNER){DB.doc('meta/icons').onSnapshot(s=>{ICONS=(s.exists&&cl(s.data()).ids)||{};drawIcons();schedulePub(1500);},()=>{});}
   showImport();}catch(e){DB=null;}})().then(()=>{if(!DB)snapMode();else{document.title='기사단 운영실';sgInit();vbStaff();}});
 </script>

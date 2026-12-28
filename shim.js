@@ -91,7 +91,7 @@ const tms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
 const LIVE={};
 function live(col,fmt){if(LIVE[col])return LIVE[col].ready;const o=LIVE[col]={rows:[]};
   o.ready=new Promise(res=>{fs.collection(col).orderBy('t').onSnapshot(q=>{
-    o.rows=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return [x.ts||fmt(tms(x.t)),String(x.c||'')];});res();
+    o.rows=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return [x.ts||fmt(tms(x.t)),String(x.c||'')];});o.raw=q.docs;res();
       /* 새 줄이 들어오면 화면에 알림 → 운영진 화면이 백그라운드여도 바로 처리 */
       try{window.dispatchEvent(new CustomEvent('fb-live',{detail:col}));}catch(_){}},err=>{console.warn(col,err);res();});});
   return o.ready;}
@@ -103,6 +103,14 @@ const MCP={callTool:async(server,tool,a)=>{a=a||{};
   if(tool==='fire_trigger'){const tx=String(a.text||'');if(!tx.startsWith('SNAP_JSON:'))throw {code:'bad_request'};
     await fs.doc('pub/snap').set({j:tx.slice(10),at:SV()});return {payload:{ok:true}};}
   throw {code:'not_supported',message:server+'/'+tool};}};
+
+/* 접수함 정리(운영진 화면): rows 는 이미 구독 중인 줄을 그대로 씀(읽기가 더 들지 않음). del 은 처리한 줄 수(sgmeta/gf n)를 같은 묶음에서 맞춤 */
+window.kgsInbox={
+  rows:async()=>{await live('inbox',tsInbox);return (LIVE.inbox.raw||[]).map((d,i)=>{const x=d.data({serverTimestamps:'estimate'});return {id:d.id,ts:LIVE.inbox.rows[i][0],c:String(x.c||''),t:tms(x.t),...(x.ts?{ts0:x.ts}:{})};});},
+  flush:()=>fs.waitForPendingWrites?fs.waitForPendingWrites():Promise.resolve(),
+  del:async(ids,left,cb)=>{for(let i=0;i<ids.length;i+=400){const p=ids.slice(i,i+400),n=i+p.length,b=fs.batch();p.forEach(id=>b.delete(fs.doc('inbox/'+id)));b.set(fs.doc('sgmeta/gf'),enc({n:left(n),at:Date.now()}));await b.commit();
+    /* 구독 목록에서도 빠진 뒤에 넘어감(옛 목록으로 줄 수를 다시 세지 않게) */
+    const S=new Set(p);for(let k=0;k<200&&LIVE.inbox.raw.some(d=>S.has(d.id));k++)await new Promise(r=>setTimeout(r,50));cb(n);}}};
 
 window.claude={use:async name=>{await authReady;const ok=!!(ROLE&&ROLE.edit);
   if(name==='db')return ok?DBW:null;
@@ -150,6 +158,7 @@ function parseTs(s){s=String(s||'');let m=s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d
 async function importText(s){
   let D;try{D=JSON.parse(s);}catch(_){toast('JSON 파일이 아니에요.',1);return;}
   if(D&&D.kind==='kgs-toto-merge'&&D.b&&typeof D.b==='object'){await mergeToto(D.b);return;}
+  if(D&&D.kind==='kgs-inbox-backup'&&Array.isArray(D.rows)){await backInbox(D.rows);return;}
   if(!D||D.kind!=='kgs-firebase-export'||!D.docs){toast('예전 관리자 화면의 "Firebase 이전용 내보내기" 파일을 골라 주세요.',1);return;}
   const paths=Object.keys(D.docs),inb=D.inbox||[],lg=D.sglog||[];
   if(!confirm('가져오기: 문서 '+paths.length+'개, 접수함 '+inb.length+'줄, 건의 기록 '+lg.length+'줄.\n같은 이름의 문서는 덮어씁니다. 계속할까요?'))return;
@@ -160,6 +169,15 @@ async function importText(s){
   let n=0;try{for(let i=0;i<W.length;i+=40){const b=fs.batch();W.slice(i,i+40).forEach(([r,d])=>b.set(r,d));await b.commit();n+=Math.min(40,W.length-i);toast('가져오는 중… '+n+'/'+W.length);}
     toast('가져오기 완료: '+W.length+'개. 새로고침합니다.');setTimeout(()=>location.reload(),1500);}
   catch(err){toast('가져오다 멈췄어요 ('+n+'/'+W.length+', '+((err&&err.code)||'오류')+')',1);}}
+/* 접수함 정리 때 받은 백업 되돌리기: 지금 없는 줄만 원래 id·시각으로 다시 넣고, 처리한 줄 수도 그만큼 늘림(옛 신청이 새로 등록되지 않게) */
+async function backInbox(rows){
+  try{const have=new Set((await window.kgsInbox.rows()).map(r=>r.id)),L=rows.filter(r=>r&&r.id&&r.c&&r.t&&!have.has(r.id));
+    if(!L.length){toast('되돌릴 줄이 없어요. 모두 접수함에 있어요.');return;}
+    if(!confirm('접수함 백업에서 '+L.length+'줄을 되돌릴까요?'))return;
+    const g=fs.doc('sgmeta/gf'),n0=+(dec((await g.get()).data()||{})||{}).n||0;
+    for(let i=0;i<L.length;i+=400){const p=L.slice(i,i+400),b=fs.batch();p.forEach(r=>b.set(fs.doc('inbox/'+r.id),Object.assign({c:r.c,t:TS.fromMillis(r.t)},r.ts0?{ts:r.ts0}:{})));b.set(g,enc({n:n0+i+p.length,at:Date.now()}));await b.commit();toast('되돌리는 중… '+(i+p.length)+'/'+L.length);}
+    toast('접수함 '+L.length+'줄을 되돌렸어요. 새로고침합니다.');setTimeout(()=>location.reload(),1500);}
+  catch(err){toast('되돌리다 멈췄어요 ('+((err&&(err.code||err.message))||'오류')+')',1);}}
 /* 토토 베팅 보충: 빠진 베팅은 더하고, 무효 표시(x)가 붙어 저장된 베팅은 원래 기록으로 바꿈(정상 베팅은 그대로) */
 async function mergeToto(B){const r=fs.doc('meta/toto');
   try{const fix=(o,k)=>!o[k]||(o[k].x&&!B[k].x);
