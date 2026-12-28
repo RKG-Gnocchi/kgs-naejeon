@@ -20,7 +20,14 @@ module.exports=async({page,errs})=>{const assert=require('assert'),V=['가람','
  /* 그 밖에 → 신입 점검 거르기 */
  await page.waitForSelector('#pxf [data-pxf="nb"]');assert.ok((await page.textContent('#pxf [data-pxf="nb"]')).includes('신입 점검 2'));
  await page.click('#pxf [data-pxf="nb"]');const gt=await page.textContent('#pgrid');assert.ok(gt.includes('새싹')&&gt.includes('풋내')&&!gt.includes('가람'),'신입 점검 대상만');
- await page.click('#pxf [data-pxf="nb"]');assert.ok((await page.textContent('#pgrid')).includes('가람'),'끄면 전체');
+ /* 거른 명단에서 바로 조정 */
+ const G='#pgrid [data-n="풋내"]';await page.click(G+'[data-nbcadj="a"][data-v="1"]');await page.waitForTimeout(200);assert.equal(await page.evaluate(()=>pool.find(p=>p.n==='풋내').a),'1');assert.ok((await page.textContent('#pgrid')).includes('조정함'));
+ await page.click(G+'[data-nbcadj="a"][data-v="-1"]');await page.waitForTimeout(200);assert.equal(await page.evaluate(()=>pool.find(p=>p.n==='풋내').a),'0');
+ await page.click(G+'[data-nbc="keep"]');await page.waitForTimeout(200);assert.ok(!(await page.textContent('#pgrid')).includes('풋내'),'처리하면 명단에서 빠짐');
+ await page.evaluate(()=>{const m={...NBCM};delete m['풋내'];NBCM=m;DB.doc('meta/nbchk').set({m});nbcAll();});await page.waitForTimeout(200);
+ for(const w of [1200,390]){await page.setViewportSize({width:w,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+w);if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+w+'.png'});}
+ await page.setViewportSize({width:1280,height:720});
+ await page.click('#pxf [data-pxf="nb"]');assert.ok((await page.textContent('#pgrid')).includes('가람'),'끄면 전체');assert.equal(await page.locator('#pgrid [data-nbcadj]').count(),0,'끄면 버튼 없음');
  /* 팀 짜기: 참가자에 신입이 있으면 경고 */
  await page.evaluate(()=>{rows[0].n='새싹';draw();});assert.ok(await page.evaluate(()=>!document.getElementById('nbwarn').hidden&&document.getElementById('nbwarn').textContent.includes('새싹')));
  /* 티어 한 단계 */
