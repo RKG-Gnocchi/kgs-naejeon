@@ -3,7 +3,7 @@
 const assert=require('assert');
 module.exports=async({page,ctx,errs,out})=>{
  page.on('dialog',d=>d.accept());await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});
- const U='http://kgs.test/';await page.goto(U);await page.evaluate(()=>{localStorage.clear();});await page.goto(U+'?tab=vb');await page.waitForSelector('#vbPub:not(.soff) #vbgrid button');
+ const U='http://kgs.test/';await page.goto(U);await page.evaluate(()=>{localStorage.clear();});await page.goto(U+'?tab=vb');await page.waitForSelector('#stRoom:not(.soff) #vbPub:not([hidden]) #vbgrid button');
  const seq=()=>page.evaluate(()=>VB.seq.map(x=>x.c)),free=()=>page.click('#vbgrid button:not([disabled])'),turn=()=>page.textContent('#vbturn b'),act=a=>page.click('#vbPub [data-va="'+a+'"]');
  const run=async()=>{const o=[];while((await turn())!=='밴픽 끝!'){o.push(await turn());await free();}return o.map(x=>(x[0]==='블'?'b':'r')+(x.endsWith('밴')?'B':'P')).join(' ');};
  // 확정된 방 팀 + 피어리스 기록 불러오기
@@ -36,6 +36,14 @@ module.exports=async({page,ctx,errs,out})=>{
  await page.click('#vbroom [data-vr="x2"]');assert.deepEqual(await page.evaluate(()=>[VB.fl,VB.seq.length,[...vbLock(VB)]]),[1,0,['아리','리 신','제드']]);
  // 밴픽 전이면 새 판 기록·새 방이 자동으로 들어옴
  assert.deepEqual(await page.evaluate(()=>{SNAP.rooms[0].s.c.push({b:['가렌'],r:['럭스']});vbAuto();const a=VB.hist.length;SNAP.rooms=[Object.assign({},SNAP.rooms[0],{id:'x3',s:null})];vbAuto();return [a,VB.hist.length,VB.rs.slice(0,2)];}),[2,0,'x3']);
+ // 전략실: 안쪽 탭, 보드 팀 넘기기, 새로고침 유지, 설명서 버튼
+ await page.evaluate(()=>{SNAP.rooms=[];});await page.click('[data-sttab="bd"]');assert(await page.isHidden('#vbPub'));
+ await page.evaluate(()=>{const N=bdP().slice(0,10).map(p=>p.n);BD.ppl=N.map(n=>({n}));BD.a=N.slice(0,5);BD.b=N.slice(5);bdSave();bdDraw();});await page.waitForTimeout(200);
+ for(const w of [1200,390]){await page.setViewportSize({width:w,height:900});await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(300);await page.screenshot({path:out+'/st-bd-'+w+'.png'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'보드 가로 넘침 '+w);}
+ await page.click('#bdBoard [data-act="vb"]');assert(await page.isVisible('#vbPub'));assert(await page.isHidden('#bdBoard'));assert.deepEqual(await page.evaluate(()=>[VB.P.b,VB.P.r,VB.rs]),await page.evaluate(()=>[BD.a,BD.b,'']));
+ await page.goto(U);await page.waitForSelector('#vbPub:not([hidden])');assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'plan');
+ await page.click('.stabs [data-st="guide"]');await page.click('[data-gdgo="bd"]');assert(await page.isVisible('#bdBoard'));
+ await page.goto(U+'?tab=vb');await page.waitForSelector('#vbgrid button');assert(await page.isVisible('#vbPub'));
  // 망가진 코드·이상한 값
  const bad=await page.evaluate(()=>{const x='<img src=x onerror=window.XSS=1>',v=vbNorm({P:{b:[x,1,null]},seq:[{c:'없는챔프'},{c:'아리'},{c:'아리'},{c:'제드'}],hist:[null,{b:'x'}]});VB=v;vbDraw();return [v.seq.length,v.hist.length,window.XSS];});assert.deepEqual(bad,[2,1,undefined]);
  await page.goto(U+'?tab=vb&vb=%%%');await page.waitForSelector('#vbgrid button',{state:'attached'});
