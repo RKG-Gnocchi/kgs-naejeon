@@ -909,6 +909,28 @@ html.st-lock,html.st-lock body{overflow:hidden}
   /* 고정 요소: 노치·홈 바 피하기 */
   body.snap main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 }
+/* ---------- 운영진 화면 틀: 머리 한 줄, 묶은 탭의 안쪽 탭, 도움말·규칙 접기 ---------- */
+body:not(.snap) header.top{align-items:center;gap:6px 8px}
+body:not(.snap) header.top .pgrp{flex-basis:auto;margin-left:auto}
+body:not(.snap) header.top>.thbtn{order:1}body:not(.snap) header.top:has(>.pgrp)>.thbtn{margin-left:0}
+body:not(.snap) nav.tabs{margin:10px 0 18px}
+.gtabs{display:flex;margin:0 0 20px}.gtabs[hidden],.gtabs [hidden]{display:none!important}
+.gtabs>div{display:flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:12px;background:color-mix(in oklab,var(--text) 8%,var(--bg))}
+.gtabs button{min-height:36px;padding:6px 16px;border:0;border-radius:9px;background:none;color:var(--muted);font-size:14px;font-weight:700}
+.gtabs button:hover{color:var(--text)}
+.gtabs button[aria-selected="true"]{background:var(--gsel,var(--card));color:var(--text);box-shadow:0 1px 3px rgba(20,24,30,.16)}
+html[data-theme="dark"] .gtabs{--gsel:color-mix(in oklab,var(--text) 20%,var(--bg))}
+.gtabs button[aria-selected="true"] .cnt{background:var(--accent);color:var(--accent-t)}
+.hh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 12px}.hh>h2{margin:0}.hh>a{font-size:13.5px}
+.hp>summary{list-style:none;cursor:pointer;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12.5px;font-weight:700;width:fit-content}
+.hp>summary::-webkit-details-marker{display:none}.hp>summary::after{content:" ▾"}.hp[open]>summary::after{content:" ▴"}.hp>summary:hover{color:var(--text);border-color:var(--muted)}
+.hp+p.sub{flex:1 1 100%;margin:4px 0;word-break:keep-all}.hp:not([open])+p.sub{display:none}.rules>.hh{margin:0}
+.rules>.rbox>h3[aria-expanded]{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;margin:-16px -18px;padding:14px 18px;border-radius:12px}
+.rules>.rbox.op>h3[aria-expanded]{margin-bottom:0}
+.rules>.rbox>h3[aria-expanded]::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.rules>.rbox.op>h3[aria-expanded]::after{transform:rotate(-135deg)}
+.rules>.rbox:not(.op):has(>h3[aria-expanded])>:not(h3:first-child){display:none!important}
+.betf textarea{box-sizing:border-box}
 /* ---------- 운영진 화면 모바일(≤640px): 넘침 막기·버튼 40~44px·입력 16px·표 줄이기. 데스크톱·공개 화면은 그대로 ---------- */
 @media (max-width:640px){
   body:not(.snap) nav.tabs{--stl:#000;--str:#000;scroll-behavior:smooth;
@@ -917,6 +939,12 @@ html.st-lock,html.st-lock body{overflow:hidden}
   body:not(.snap) nav.tabs.st-l{--stl:transparent}
   body:not(.snap) nav.tabs.st-r{--str:transparent}
   body:not(.snap) nav.tabs button{min-height:46px;font-size:15px}
+  body:not(.snap) header.top{gap:6px 4px}body:not(.snap) header.top h1{font-size:20px}body:not(.snap) header.top .topm{display:none}
+  body:not(.snap) header.top .thbtn{font-size:12px!important;padding:4px 8px!important;letter-spacing:-.02em}
+  .gtabs>div{width:100%;box-sizing:border-box;flex-wrap:nowrap}body:not(.snap) main .gtabs button{flex:1 1 auto;min-height:44px;padding:4px 6px;white-space:nowrap}
+  .hp>summary{padding:8px 12px}
+  /* 방 목록: 이름을 한 줄 다 쓰고 버튼은 아랫줄 */
+  .rm:not(.rme){flex-wrap:wrap;gap:8px 6px}.rm:not(.rme) .rt{flex:1 1 100%}.rm:not(.rme) button{white-space:nowrap}.rm:not(.rme) [data-rn]{margin-left:0}
   body:not(.snap) main :is(.rvtabs,.pvtabs,.lg-sub) button{min-height:44px}
   body:not(.snap) main button:not(td button):not(th button):not(.sm):not(.cnt){min-height:40px}
   body:not(.snap) main button.sm{min-height:36px;padding-inline:10px}
@@ -945,7 +973,6 @@ html.st-lock,html.st-lock body{overflow:hidden}
   /* 리그전: 승점 줄·일정 표 */
   body:not(.snap) #lgroot .lg-row>*{flex:0 1 auto;min-width:0}
   body:not(.snap) #lgroot .lg-t td{white-space:nowrap}
-  body:not(.snap) .betf textarea{box-sizing:border-box}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -953,15 +980,13 @@ html.st-lock,html.st-lock body{overflow:hidden}
 <body>
 <main>
 <header class="top"><h1>기사단 운영실</h1><span class="topm">운영진</span></header>
-<p class="sub">내전 신청·팀 짜기(티어·라인별 점수 균형)·결과 기록, 리그전 팀 구성·일정·순위, 솔랭 챌린지 기간·참가자·정산까지 한곳에서 운영합니다.</p>
-<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="vb" aria-selected="false">모의 밴픽</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button><button role="tab" data-tabbtn="push" aria-selected="false">알림 기기</button><button role="tab" data-tabbtn="dc" aria-selected="false">디스코드</button></nav>
+<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabgrp="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabgrp="rec" aria-selected="false">기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabgrp="vb" data-tabbtn="vb" aria-selected="false">모의 밴픽</button><button role="tab" data-tabgrp="pool" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabgrp="comp" aria-selected="false">대회</button><button role="tab" data-tabgrp="sugg" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabgrp="set" aria-selected="false">설정</button></nav>
+<nav class="gtabs" aria-label="안쪽 화면 선택" hidden><div class="tvtabs" data-g="today" role="tablist" aria-label="오늘의 내전 보기" hidden><button type="button" role="tab" data-tvb="signup" aria-selected="false">내전 신청<span class="cnt" id="tvcnt" hidden></span></button><button type="button" role="tab" data-tvb="room" aria-selected="false">내전 방</button><button type="button" role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button type="button" role="tab" data-tvb="toto" aria-selected="false">내전 토토</button></div><div data-g="rec" role="tablist" aria-label="기록 보기" hidden><button type="button" role="tab" data-tabbtn="records" aria-selected="false">내전 기록</button><button type="button" role="tab" data-tabbtn="cal" aria-selected="false">달력</button></div><div data-g="comp" role="tablist" aria-label="대회 보기" hidden><button type="button" role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button type="button" role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button></div><div data-g="set" role="tablist" aria-label="설정 보기" hidden><button type="button" role="tab" data-tabbtn="rules" aria-selected="false">규칙</button><button type="button" role="tab" data-tabbtn="push" aria-selected="false">알림 기기</button><button type="button" role="tab" data-tabbtn="dc" aria-selected="false">디스코드</button></div></nav>
 <div id="snapnote" class="box" hidden></div>
 <section class="tp" data-tab="today" role="tabpanel">
-<div class="rvtabs tvtabs" role="tablist" aria-label="오늘의 내전 보기"><button type="button" role="tab" data-tvb="signup" aria-selected="false">내전 신청<span class="cnt" id="tvcnt" hidden></span></button><button type="button" role="tab" data-tvb="room" aria-selected="true">내전 방</button><button type="button" role="tab" data-tvb="toto" aria-selected="false">내전 토토</button></div>
 <div data-tv="signup" hidden>
 <div id="sgsec" hidden>
-<h2 id="sgh2">내전 신청</h2>
-<p class="sub">참여자가 공개 화면에서 신청하면 이 화면이 열려 있는 동안 자동으로 여기에 들어옵니다. 신청하지 못한 사람은 아래 “참가자 직접 등록”으로 넣을 수 있습니다. 모집 제목과 마감 상태는 공개 화면이 갱신될 때 함께 바뀝니다. 신청 내용은 주인과 편집자만 봅니다. 신청자는 내전 시작 시간(오후 8~11시 중 가능한 시간 여러 개, 또는 상관없음)을 고릅니다. 이른 시간대부터 그 시간에 가능한 사람(상관없음 포함)이 10명이 되면, 먼저 신청한 10명으로 방을 자동으로 만들고 밸런스 1순위 후보를 확정해 공개 화면에 올립니다. 남은 사람으로 다른 시간대에 또 10명이 차면 방이 하나 더 생깁니다(확정한 팀은 방에서 바꿀 수 있습니다). 체크한 사람을 지금 열린 방의 빈자리에 직접 넣을 수도 있고, 풀에 없는 사람은 그때 풀에도 추가됩니다.</p>
+<div class="hh"><h2 id="sgh2">내전 신청</h2><details class="hp"><summary>도움말</summary></details><p class="sub">참여자가 공개 화면에서 신청하면 이 화면이 열려 있는 동안 자동으로 여기에 들어옵니다. 신청하지 못한 사람은 아래 “참가자 직접 등록”으로 넣을 수 있습니다. 모집 제목과 마감 상태는 공개 화면이 갱신될 때 함께 바뀝니다. 신청 내용은 주인과 편집자만 봅니다. 신청자는 내전 시작 시간(오후 8~11시 중 가능한 시간 여러 개, 또는 상관없음)을 고릅니다. 이른 시간대부터 그 시간에 가능한 사람(상관없음 포함)이 10명이 되면, 먼저 신청한 10명으로 방을 자동으로 만들고 밸런스 1순위 후보를 확정해 공개 화면에 올립니다. 남은 사람으로 다른 시간대에 또 10명이 차면 방이 하나 더 생깁니다(확정한 팀은 방에서 바꿀 수 있습니다). 체크한 사람을 지금 열린 방의 빈자리에 직접 넣을 수도 있고, 풀에 없는 사람은 그때 풀에도 추가됩니다.</p></div>
 <div class="box sgh"><label>모집 제목 <input id="sgt" maxlength="60" placeholder="예: 11/8(토) 21시 내전 (비우면 “다음 내전”)"></label><span id="sgst" class="sgst"></span><button id="sgopen">모집 마감하기</button><button id="sgnew">새 모집 시작</button></div>
 <p id="sgauto" class="sgauto" role="status"></p>
 <div class="sgrec"><span id="gfst" class="gfst" role="status"></span><button type="button" class="sm" id="sgscan" title="최근 36시간 동안 접수함에 들어온 신청 중 지금 목록에 없는 사람을 찾아요">접수함 다시 확인</button></div>
@@ -974,8 +999,7 @@ html.st-lock,html.st-lock body{overflow:hidden}
 <div data-tv="toto" hidden><section id="totoadm" class="card"></section></div>
 <div data-tv="room">
 <div id="roomsec" hidden>
-<h2>내전 방</h2>
-<p class="sub">“이 구성으로 하기”로 확정한 팀은 참여자용 공개 화면에 나옵니다. 신청이나 팀이 바뀌면 몇 초 안에 공개 화면에 자동으로 반영합니다(주인 화면이 열려 있을 때). 자동 반영이 안 됐으면 “공개 화면 지금 갱신”을 누르세요. 내전을 열 때마다 방을 하나 만듭니다. 방(참가자 선택, 후보, 진행 중인 세트)은 만든 지 7일이 지나면 자동으로 삭제됩니다. 승패 기록과 기사단원 명단은 삭제되지 않고 계속 쌓입니다.</p>
+<div class="hh"><h2>내전 방</h2><details class="hp"><summary>도움말</summary></details><p class="sub">“이 구성으로 하기”로 확정한 팀은 참여자용 공개 화면에 나옵니다. 신청이나 팀이 바뀌면 몇 초 안에 공개 화면에 자동으로 반영합니다(주인 화면이 열려 있을 때). 자동 반영이 안 됐으면 “공개 화면 지금 갱신”을 누르세요. 내전을 열 때마다 방을 하나 만듭니다. 방(참가자 선택, 후보, 진행 중인 세트)은 만든 지 7일이 지나면 자동으로 삭제됩니다. 승패 기록과 기사단원 명단은 삭제되지 않고 계속 쌓입니다.</p></div>
 <div class="bar"><button class="go" id="rnew">새 내전 열기</button><button id="pubnow" hidden>공개 화면 지금 갱신</button><span id="pubmsg" class="sc"></span></div>
 <div class="box" id="rooms"></div>
 </div>
@@ -1011,8 +1035,7 @@ html.st-lock,html.st-lock body{overflow:hidden}
 </section>
 <section class="tp" data-tab="pool" role="tabpanel">
 <div id="poolsec">
-<h2>기사단원</h2>
-<p class="sub">이름을 검색하면 라인별 점수와 계산 내역, 승패 기록이 나와요. 점수는 지금 팀 짜기에 쓰는 계산(환산표·감점·승패 보정·현재 경기 방식 설정)과 같아요. 참가자를 한 번 등록해 두면 ‘오늘의 내전’ 탭의 참가자 칸에서 이름만 골라 불러올 수 있어요.</p>
+<div class="hh"><h2>기사단원</h2><details class="hp"><summary>도움말</summary></details><p class="sub">이름을 검색하면 라인별 점수와 계산 내역, 승패 기록이 나와요. 점수는 지금 팀 짜기에 쓰는 계산(환산표·감점·승패 보정·현재 경기 방식 설정)과 같아요. 참가자를 한 번 등록해 두면 ‘오늘의 내전’ 탭의 참가자 칸에서 이름만 골라 불러올 수 있어요.</p></div>
 <div class="box jrbox" id="jrbox" hidden></div>
 <div class="pvtabs" role="tablist" aria-label="기사단원 보기"><button type="button" role="tab" data-pv="card" aria-selected="true">참가자 전체 명단</button><button type="button" role="tab" data-pv="table" aria-selected="false">데이터 풀</button><button type="button" role="tab" data-pv="viz" aria-selected="false">그래프로 보기</button><button type="button" role="tab" data-pv="tt" aria-selected="false">칭호로 찾기</button></div>
 <div id="pviz"></div>
@@ -1049,8 +1072,7 @@ html.st-lock,html.st-lock body{overflow:hidden}
 </section>
 <section class="tp" data-tab="event" role="tabpanel">
 <div id="evtab">
-<h2>이벤트 내전</h2>
-<p class="sub">조건을 단 협곡 내전(랜덤 챔프·진영 대결·3대5)이에요. 여기서 새로 열면 ‘오늘의 내전 → 내전 방’에서 팀을 짜고 기록해요.</p>
+<div class="hh"><h2>이벤트 내전</h2><details class="hp"><summary>도움말</summary></details><p class="sub">조건을 단 협곡 내전(랜덤 챔프·진영 대결·3대5)이에요. 여기서 새로 열면 ‘오늘의 내전 → 내전 방’에서 팀을 짜고 기록해요.</p></div>
 <div class="bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px"><select id="evkind"><option value="evr">랜덤 챔프</option><option value="evf">진영 대결</option><option value="ev35">3대5</option><option value="evv">라이벌 대전</option></select><button class="go" id="evnew" type="button">새 이벤트 내전 열기</button></div>
 <div class="box" id="evrooms" style="padding:4px"></div>
 <h2 style="margin-top:22px">종류별 규칙</h2>
@@ -1065,23 +1087,20 @@ html.st-lock,html.st-lock body{overflow:hidden}
 <div data-rv="games"><div class="gmon" id="gmon" role="group" aria-label="월별로 보기"></div><div class="grf"><input id="gq" placeholder="이름으로 찾기" aria-label="이름으로 경기 찾기"><label class="filebtn">리플 등록<input type="file" id="grff" accept=".rofl" multiple hidden></label></div><p class="sc grfh">이미 기록된 경기의 리플(.rofl)을 올리면 그 경기에 세부 내역이 채워져요. 여러 개를 한 번에 올릴 수 있어요.</p><div id="grfo"></div><div id="gcards"></div></div>
 <div data-rv="ext" hidden>
 <div id="exsec">
-<h2>외전 전적</h2>
-<p class="sub">외전 방(우리 5명 vs 외부 5명)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호에는 들어가지 않고, 토토 포인트는 출전 1000P·승리 1000P를 더 받아요(외전은 베팅 없음).</p>
+<div class="hh"><h2>외전 전적</h2><details class="hp"><summary>도움말</summary></details><p class="sub">외전 방(우리 5명 vs 외부 5명)에서 기록한 경기만 따로 모았어요. 내전 점수·칭호에는 들어가지 않고, 토토 포인트는 출전 1000P·승리 1000P를 더 받아요(외전은 베팅 없음).</p></div>
 <div class="box scroll" id="exstat"></div>
 <div class="box scroll" id="exlist" style="margin-top:10px"></div>
 </div>
 </div>
 <div data-rv="evg" hidden>
 <div id="evsec" hidden>
-<h2>이벤트 전적</h2>
-<p class="sub">이벤트 내전(랜덤 챔프·진영 대결·3대5·라이벌 대전)에서 기록한 경기만 따로 모았어요. 라이벌 대전은 라이벌 라인을 강조해 두 사람의 픽과 승패를 보여 줘요. 내전 점수·칭호·토토에는 들어가지 않아요.</p>
+<div class="hh"><h2>이벤트 전적</h2><details class="hp"><summary>도움말</summary></details><p class="sub">이벤트 내전(랜덤 챔프·진영 대결·3대5·라이벌 대전)에서 기록한 경기만 따로 모았어요. 라이벌 대전은 라이벌 라인을 강조해 두 사람의 픽과 승패를 보여 줘요. 내전 점수·칭호·토토에는 들어가지 않아요.</p></div>
 <div class="box scroll" id="evstat"></div>
 <div class="box" id="evlist" style="margin-top:10px"></div>
 </div>
 </div>
 <div data-rv="perf" hidden>
-<h2>활약 점수</h2>
-<p class="sub">리플로 기록한 협곡 경기의 세부 기록으로 계산한 활약 점수예요. <b>보정값은 그 라인 점수에 더해져 팀 짜기에 반영돼요.</b> 같은 라인끼리 비교해 최근 10판 평균을 냈어요. <b>사람·라인별로 따로</b> 계산해요(한 사람이 여러 라인을 가면 라인마다 한 줄). 보정은 활약 지수 × 0.5, 최대 ±0.5점이고 그 라인 리플이 3판 미만이면 적용하지 않아요. 머리글을 누르면 정렬돼요.</p>
+<div class="hh"><h2>활약 점수</h2><details class="hp"><summary>도움말</summary></details><p class="sub">리플로 기록한 협곡 경기의 세부 기록으로 계산한 활약 점수예요. <b>보정값은 그 라인 점수에 더해져 팀 짜기에 반영돼요.</b> 같은 라인끼리 비교해 최근 10판 평균을 냈어요. <b>사람·라인별로 따로</b> 계산해요(한 사람이 여러 라인을 가면 라인마다 한 줄). 보정은 활약 지수 × 0.5, 최대 ±0.5점이고 그 라인 리플이 3판 미만이면 적용하지 않아요. 머리글을 누르면 정렬돼요.</p></div>
 <div class="pfwl" role="group" aria-label="라인별 비중 · 누르면 그 라인 줄을 강조"><b class="pfwh">라인별 비중 (%) <small>라인을 누르면 표에서 그 라인을 강조해요</small></b>
 <button type="button" data-pfl="0"><b>탑</b><span>KDA 30 · 딜 35 · 골드 25 · 포탑 파괴 10</span></button>
 <button type="button" data-pfl="1"><b>정글</b><span>KDA 30 · 딜 20 · 골드 20 · 시야 10 · 오브젝트(용·바론·전령·유충) 20</span></button>
@@ -1138,8 +1157,7 @@ html.st-lock,html.st-lock body{overflow:hidden}
 </section>
 <section class="tp" data-tab="sugg" role="tabpanel">
 <div id="sgadm" hidden>
-<h2>건의함</h2>
-<p class="sub">공개 화면(기사단 내전 신청&amp;팀 편성) “건의하기” 탭으로 들어온 건의예요. 카드의 “공개”를 체크한 건의만 이름을 빼고 공개 화면에 올라가요(다음 공개 화면 갱신 때 반영). 상태와 답변은 구글 시트 “건의 답변” 탭에 기록돼요.</p>
+<div class="hh"><h2>건의함</h2><details class="hp"><summary>도움말</summary></details><p class="sub">공개 화면(기사단 내전 신청&amp;팀 편성) “건의하기” 탭으로 들어온 건의예요. 카드의 “공개”를 체크한 건의만 이름을 빼고 공개 화면에 올라가요(다음 공개 화면 갱신 때 반영). 상태와 답변은 구글 시트 “건의 답변” 탭에 기록돼요.</p></div>
 <div class="sgpubbar" id="sgpubbar" hidden><button type="button" class="go" id="sgpubnow">공개 화면에 지금 반영</button><span class="sc" id="sgpubmsg" role="status"></span></div>
 <div class="sgtools"><div class="sgstat" id="sgstat"></div><input id="sgq" placeholder="제목·내용·이름으로 찾기" aria-label="건의 찾기"></div>
 <p class="sc" id="sgast" role="status"></p>
@@ -1151,7 +1169,7 @@ html.st-lock,html.st-lock body{overflow:hidden}
 </section>
 <section class="tp" data-tab="rules" role="tabpanel">
 <div class="rules">
-<h2>기사단 내전 규칙</h2>
+<div class="hh"><h2>기사단 내전 규칙</h2><button type="button" class="sm" id="rfold">모두 펼치기</button></div>
 <p class="sub">팀 밸런스 계산에 실제로 쓰는 기준이에요. 숫자를 바꾸고 싶으면 운영진에게 말해 주세요.</p>
 
 <div class="rbox"><h3>점수 계산</h3>
@@ -1256,26 +1274,22 @@ html.st-lock,html.st-lock body{overflow:hidden}
 <div class="rbox" id="evrulesbox" style="margin-top:14px"></div>
 </div>
 <div id="apadm" hidden style="margin-top:32px">
-<h2>사과게임 랭킹 관리 <button type="button" class="thbtn" id="apadre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2>
-<p class="sub">점수는 <b>진행 기록</b>(판 시드 + 지운 네모·시각)을 처음부터 다시 돌려 맞을 때만 랭킹에 들어가요. 12/26까지 접수된 옛 기록은 진행 기록 없이도 인정돼요. 이상한 기록은 <b>지우기</b>로 빼면 공개 화면이 다시 갱신돼요.</p>
+<div class="hh"><h2>사과게임 랭킹 관리 <button type="button" class="thbtn" id="apadre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2><details class="hp"><summary>도움말</summary></details><p class="sub">점수는 <b>진행 기록</b>(판 시드 + 지운 네모·시각)을 처음부터 다시 돌려 맞을 때만 랭킹에 들어가요. 12/26까지 접수된 옛 기록은 진행 기록 없이도 인정돼요. 이상한 기록은 <b>지우기</b>로 빼면 공개 화면이 다시 갱신돼요.</p></div>
 <div class="box" style="padding:8px 10px;overflow-x:auto"><h3 style="margin:4px 0 6px;font-size:15px">실시간 랭킹 <span class="sc">(공개 화면에 바로 뜨는 기록)</span></h3><div id="aplive"></div>
 <h3 style="margin:16px 0 6px;font-size:15px">접수된 기록 <span class="sc">(공개 화면 갱신 때 랭킹에 반영)</span></h3><div id="apinb"></div><div class="sc" id="apadmsg" style="margin-top:6px"></div></div>
 </div>
 <div id="iconsec" hidden style="margin-top:32px">
-<h2>라인 아이콘</h2>
-<p class="sub">주인에게만 보입니다. 여기 올린 이미지가 로그인 없는 사람과 초대받지 않은 사람이 보는 확정 화면의 라인 아이콘으로 쓰입니다. 정사각형 PNG나 SVG를 권장하며, 올리지 않은 라인은 기본 아이콘으로 나옵니다.</p>
+<div class="hh"><h2>라인 아이콘</h2><details class="hp"><summary>도움말</summary></details><p class="sub">주인에게만 보입니다. 여기 올린 이미지가 로그인 없는 사람과 초대받지 않은 사람이 보는 확정 화면의 라인 아이콘으로 쓰입니다. 정사각형 PNG나 SVG를 권장하며, 올리지 않은 라인은 기본 아이콘으로 나옵니다.</p></div>
 <div class="box" id="ilist" style="padding:12px 14px"></div>
 </div>
 </section>
 <section class="tp" data-tab="push" role="tabpanel">
 <div id="pushsec" hidden>
-<h2>알림 보내기</h2>
-<p class="sub">공개 화면의 “🔔 알림 설정”에서 알림을 켠 기기로 보내요. <b>내전 신청 열림(제목 있는 새 모집) · 팀 확정 · 토토 마감 10분 전</b>은 알림 서버가 1분마다 확인해 자동으로 보내고, 여기서는 운영진 공지를 직접 보내요.</p>
+<div class="hh"><h2>알림 보내기</h2><details class="hp"><summary>도움말</summary></details><p class="sub">공개 화면의 “🔔 알림 설정”에서 알림을 켠 기기로 보내요. <b>내전 신청 열림(제목 있는 새 모집) · 팀 확정 · 토토 마감 10분 전</b>은 알림 서버가 1분마다 확인해 자동으로 보내고, 여기서는 운영진 공지를 직접 보내요.</p></div>
 <div class="box" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><span id="pushcnt" class="sc">불러오는 중…</span><input id="pusht" maxlength="60" placeholder="제목 (예: 오늘 21시 내전 인원 2명 부족해요)"><input id="pushb" maxlength="200" placeholder="내용 (선택)"><div style="display:flex;gap:8px;align-items:center"><button type="button" class="go" id="pushgo">공지 보내기</button><span id="pushmsg" class="sc"></span></div></div>
 </div>
 <div id="pushdevsec" hidden style="margin-top:32px">
-<h2>등록 기기 <button type="button" class="thbtn" id="pushre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2>
-<p class="sub">알림을 켠 기기 목록이에요. <b>시험</b>은 그 기기 한 대에만 시험 알림을 보내요. 같은 사람·같은 기기가 두 줄이면 <b>중복</b>으로 표시돼요(같은 폰의 브라우저 두 곳에서 켜면 알림이 2번 와요). 끊긴 기기는 알림을 보낼 때 자동으로 지워져요. 기기 칸이 비어 있으면 그 기기에서 알림 설정을 한 번 다시 저장하면 나와요.</p>
+<div class="hh"><h2>등록 기기 <button type="button" class="thbtn" id="pushre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2><details class="hp"><summary>도움말</summary></details><p class="sub">알림을 켠 기기 목록이에요. <b>시험</b>은 그 기기 한 대에만 시험 알림을 보내요. 같은 사람·같은 기기가 두 줄이면 <b>중복</b>으로 표시돼요(같은 폰의 브라우저 두 곳에서 켜면 알림이 2번 와요). 끊긴 기기는 알림을 보낼 때 자동으로 지워져요. 기기 칸이 비어 있으면 그 기기에서 알림 설정을 한 번 다시 저장하면 나와요.</p></div>
 <div class="box" id="pushdev" style="padding:8px 10px;overflow-x:auto"></div>
 </div>
 </section>
@@ -1298,18 +1312,15 @@ html.st-lock,html.st-lock body{overflow:hidden}
 <div class="box" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><input id="dcpt" maxlength="100" placeholder="제목 (예: 오늘 21시 내전 2명 부족해요)"><textarea id="dcpb" maxlength="1800" rows="3" placeholder="내용 (선택)"></textarea><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="sc"><input type="checkbox" id="dcpe"> @everyone 알림</label><button type="button" class="go" id="dcpgo">채널에 올리기</button><span class="sc" id="dcpmsg"></span></div></div>
 </div>
 <div id="dcsec" hidden style="margin-top:32px">
-<h2>디스코드 연결 <button type="button" class="thbtn" id="dcre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2>
-<p class="sub">디스코드에서 <b>/등록 이름 태그</b> 로 보낸 이름 연결 신청이에요. 태그가 명단과 같으면 ✔, 다르면 <b>불일치</b>로 표시돼요. <b>승인</b>하면 /신청·/칭호·[내 팀 보기] 와 닉네임 칭호가 그 이름으로 동작해요. 같은 이름이 둘 이상이면 <b>겹침</b>으로 표시돼요.</p>
+<div class="hh"><h2>디스코드 연결 <button type="button" class="thbtn" id="dcre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2><details class="hp"><summary>도움말</summary></details><p class="sub">디스코드에서 <b>/등록 이름 태그</b> 로 보낸 이름 연결 신청이에요. 태그가 명단과 같으면 ✔, 다르면 <b>불일치</b>로 표시돼요. <b>승인</b>하면 /신청·/칭호·[내 팀 보기] 와 닉네임 칭호가 그 이름으로 동작해요. 같은 이름이 둘 이상이면 <b>겹침</b>으로 표시돼요.</p></div>
 <div class="box" id="dclist" style="padding:8px 10px;overflow-x:auto"></div>
-<h2 style="margin-top:28px">🔊 음성 이동 <button type="button" class="thbtn" id="vcre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2>
-<p class="sub">팀이 확정되면 자동으로 블루/레드 음성방으로 옮겨요(1분 안). 여기서 다시 옮기거나 대기실로 모을 수 있어요. <b>/등록</b>으로 연결되고 <b>음성 채널에 들어와 있는</b> 사람만 옮겨져요. 음성방은 위 <b>봇 설정</b>에서 정해요.</p>
+<div class="hh" style="margin-top:28px"><h2>🔊 음성 이동 <button type="button" class="thbtn" id="vcre" style="font-size:12px;padding:2px 8px;margin-left:6px">새로고침</button></h2><details class="hp"><summary>도움말</summary></details><p class="sub">팀이 확정되면 자동으로 블루/레드 음성방으로 옮겨요(1분 안). 여기서 다시 옮기거나 대기실로 모을 수 있어요. <b>/등록</b>으로 연결되고 <b>음성 채널에 들어와 있는</b> 사람만 옮겨져요. 음성방은 위 <b>봇 설정</b>에서 정해요.</p></div>
 <div class="box" id="vclist" style="padding:8px 10px;overflow-x:auto"></div>
 </div>
 </section>
 <section class="tp" data-tab="bet" role="tabpanel">
 <div id="betsec" hidden>
-<h2>솔랭 챌린지 설정</h2>
-<p class="sub">솔랭 챌린지 페이지(bet.html)의 기간·규칙·참가자를 여기서 바꿀 수 있어요. 운영진 로그인으로 확인하니 비밀번호는 필요 없어요. 저장하면 챌린지 페이지에 바로 반영됩니다. <a href="bet.html" target="_blank" rel="noopener">챌린지 페이지 열기</a></p>
+<div class="hh"><h2>솔랭 챌린지 설정</h2><a href="bet.html" target="_blank" rel="noopener">챌린지 페이지 열기</a><details class="hp"><summary>도움말</summary></details><p class="sub">솔랭 챌린지 페이지(bet.html)의 기간·규칙·참가자를 여기서 바꿀 수 있어요. 운영진 로그인으로 확인하니 비밀번호는 필요 없어요. 저장하면 챌린지 페이지에 바로 반영됩니다.</p></div>
 <div class="box betbox">
 <form id="betrule" class="betf" autocomplete="off">
 <label class="w2"><span>제목</span><input name="title" maxlength="40"></label>
@@ -1345,8 +1356,7 @@ html.st-lock,html.st-lock body{overflow:hidden}
 </section>
 <section class="tp" data-tab="cal" role="tabpanel">
 <div id="calsec" hidden>
-<h2>달력</h2>
-<p class="sub">내전·증칼·이벤트 내전·외전이 열린 날(경기 기록)과 솔랭 챌린지 기간이 자동으로 표시돼요. 날짜를 누르면 그날 내용을 보고 메모를 적을 수 있어요. 메모는 운영진에게만 보여요.</p>
+<div class="hh"><h2>달력</h2><details class="hp"><summary>도움말</summary></details><p class="sub">내전·증칼·이벤트 내전·외전이 열린 날(경기 기록)과 솔랭 챌린지 기간이 자동으로 표시돼요. 날짜를 누르면 그날 내용을 보고 메모를 적을 수 있어요. 메모는 운영진에게만 보여요.</p></div>
 <div class="box calbox">
 <div class="calh"><button type="button" class="sm" id="calprev" aria-label="이전 달">◀</button><b id="calttl"></b><button type="button" class="sm" id="calnext" aria-label="다음 달">▶</button><button type="button" class="sm" id="caltoday">오늘</button><span id="calsum" class="sc"></span></div>
 <div class="calg" id="calg"></div>
@@ -3968,29 +3978,50 @@ function drawGCards(){const el=document.getElementById('gcards'),sm=document.get
     DB.doc('games/'+b.dataset.gd).delete().catch(()=>{});});})();
 /* ---------- 오늘의 내전: 내전 신청 / 내전 방 ---------- */
 let TVW='room';try{const v=localStorage.getItem('lol-tv');if(v==='signup'||v==='room'||v==='toto')TVW=v;}catch(e){}
+const curTab=()=>{const p=document.querySelector('.tp.on');return p?p.dataset.tab:'today';};
 function setTV(v){const sb=document.querySelector('[data-tvb="signup"]'),canS=!document.getElementById('sgsec').hidden;
   if(sb&&sb.hidden!==!canS)sb.hidden=!canS;if(!canS&&v==='signup')v='room';TVW=v;
   document.querySelectorAll('[data-tv]').forEach(p=>{const h=p.dataset.tv!==v;if(p.hidden!==h)p.hidden=h;});
-  document.querySelectorAll('[data-tvb]').forEach(b=>{const a=b.dataset.tvb===v?'true':'false';if(b.getAttribute('aria-selected')!==a)b.setAttribute('aria-selected',a);});}
+  document.querySelectorAll('[data-tvb]').forEach(b=>{const a=b.dataset.tvb===v&&curTab()==='today'?'true':'false';if(b.getAttribute('aria-selected')!==a)b.setAttribute('aria-selected',a);});}
 (()=>{const t=document.querySelector('.tvtabs');if(!t)return;setTV(TVW);
-  t.addEventListener('click',e=>{const b=e.target.closest('[data-tvb]');if(!b)return;try{localStorage.setItem('lol-tv',b.dataset.tvb);}catch(_){}setTV(b.dataset.tvb);});
+  t.addEventListener('click',e=>{const b=e.target.closest('[data-tvb]');if(!b)return;try{localStorage.setItem('lol-tv',b.dataset.tvb);}catch(_){}TVW=b.dataset.tvb;setTab('today',true);window.scrollTo({top:0});});
   /* 권한이 정해지면(신청 칸이 보이거나 숨겨지면) 다시 맞춤 */
   new MutationObserver(()=>setTV(TVW)).observe(document.getElementById('sgsec'),{attributes:true,attributeFilter:['hidden']});})();
 /* ---------- 탭: 주소 끝(#today 등)과 이 브라우저에 마지막 탭을 기억. 내용이 모두 숨겨진 탭은 버튼도 숨김 ---------- */
-const TABS=[...document.querySelectorAll('[data-tabbtn]')].map(b=>b.dataset.tabbtn);
+const TABS=[...document.querySelectorAll('.tp')].map(p=>p.dataset.tab);
+/* 위 탭 묶음 → 안에 든 화면(섹션 data-tab). 주소(#cal 등)·저장값 'lol-tab'은 화면 키 그대로, 묶음마다 마지막 화면은 'lol-gl' */
+const GRPS={today:['today','event'],rec:['records','cal'],vb:['vb'],pool:['pool'],comp:['league','bet'],sugg:['sugg'],set:['rules','push','dc']},grpOf=k=>Object.keys(GRPS).find(g=>GRPS[g].includes(k));
+let GLAST={};try{GLAST=JSON.parse(localStorage.getItem('lol-gl'))||{};}catch(_){}
+function grpSync(){const g=grpOf(curTab()),nav=document.querySelector('.gtabs');let n=0;
+  document.querySelectorAll('[data-tabgrp]').forEach(b=>{const k=b.dataset.tabgrp,on=k===g,h=!GRPS[k].some(tabHasContent);b.classList.toggle('on',on);if(b.getAttribute('aria-selected')!==String(on))b.setAttribute('aria-selected',on);if(b.hidden!==h)b.hidden=h;});
+  nav.querySelectorAll('[data-g]').forEach(d=>{const h=d.dataset.g!==g;if(d.hidden!==h)d.hidden=h;if(!h)n=[...d.children].filter(b=>!b.hidden).length;});
+  if(!document.body.classList.contains('snap')&&nav.hidden!==n<2)nav.hidden=n<2;}
 function tabCnt(k,n){const e=document.querySelector('[data-tabcnt="'+k+'"]');if(e){if(e.textContent!==String(n))e.textContent=n;if(e.hidden!==!n)e.hidden=!n;}}
 function tabHasContent(k){const p=document.querySelector('.tp[data-tab="'+k+'"]');return !!p&&[...p.children].some(c=>!c.hidden);}
-function setTab(k,push){if(!TABS.includes(k))k='today';
+/* 처음 열 때 보려던 화면: 로그인 확인 전이라 비어 있으면 잠깐 오늘의 내전을 보이고, 내용이 생기면 그 화면으로 돌아감(누르면 취소) */
+let TABWANT='';
+function setTab(k,push,tmp){if(!TABS.includes(k))k='today';if(push)TABWANT='';
   document.querySelectorAll('.tp').forEach(p=>p.classList.toggle('on',p.dataset.tab===k));
   document.querySelectorAll('[data-tabbtn]').forEach(b=>{const on=b.dataset.tabbtn===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
-  try{localStorage.setItem('lol-tab',k);}catch(e){}
+  setTV(TVW);if(k==='rules')foldRules();if(tmp){grpSync();return;}GLAST[grpOf(k)]=k;grpSync();
+  try{localStorage.setItem('lol-tab',k);localStorage.setItem('lol-gl',JSON.stringify(GLAST));}catch(e){}
   if(push&&location.hash!=='#'+k){try{history.replaceState(null,'','#'+k);}catch(e){}}}
 function tabSync(){TABS.forEach(k=>{const b=document.querySelector('[data-tabbtn="'+k+'"]'),h=!tabHasContent(k);if(b&&b.hidden!==h)b.hidden=h;});
-  const cur=document.querySelector('.tp.on');if(cur&&!tabHasContent(cur.dataset.tab))setTab('today',true);}
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tabbtn]');if(!b)return;setTab(b.dataset.tabbtn,true);window.scrollTo({top:0});});
+  const cur=document.querySelector('.tp.on');if(TABWANT&&TABWANT!==curTab()&&tabHasContent(TABWANT))setTab(TABWANT,false);
+  else if(cur&&!tabHasContent(cur.dataset.tab))setTab('today',!TABWANT,!!TABWANT);grpSync();}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tabgrp]');if(!b)return;const g=b.dataset.tabgrp,L=GRPS[g].filter(tabHasContent);setTab(L.includes(GLAST[g])?GLAST[g]:L[0]||'today',true);window.scrollTo({top:0});});
+document.querySelector('.gtabs').addEventListener('click',e=>{const b=e.target.closest('[data-tabbtn]');if(!b)return;setTab(b.dataset.tabbtn,true);window.scrollTo({top:0});});
+/* 설정 > 규칙: 항목 제목을 누르면 펼침(처음엔 모두 접힘). 공개 화면은 rulesMount 가 복사해 쓰므로 접기 표시를 뺌 */
+function foldRules(){document.querySelectorAll('section[data-tab="rules"] .rules>.rbox>h3:first-child').forEach(h=>{if(h.hasAttribute('aria-expanded'))return;h.setAttribute('role','button');h.tabIndex=0;h.setAttribute('aria-expanded','false');});}
+function foldSet(h,on){h.setAttribute('aria-expanded',String(on));h.parentElement.classList.toggle('op',on);}
+(()=>{const R=document.querySelector('section[data-tab="rules"]'),q=()=>[...R.querySelectorAll('.rules>.rbox>h3[aria-expanded]')],all=document.getElementById('rfold');
+  const lb=()=>{all.textContent=q().every(h=>h.getAttribute('aria-expanded')==='true')?'모두 접기':'모두 펼치기';};
+  const tg=e=>{const h=e.target.closest('.rules>.rbox>h3[aria-expanded]');if(!h)return;e.preventDefault();foldSet(h,h.getAttribute('aria-expanded')!=='true');lb();};
+  R.addEventListener('click',tg);R.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')tg(e);});
+  all.addEventListener('click',()=>{const on=all.textContent==='모두 펼치기';q().forEach(h=>foldSet(h,on));lb();});})();
 addEventListener('hashchange',()=>{let k=location.hash.slice(1);if(k==='signup')k='today';if(k==='stats'||k==='rel'){setRV(k==='stats'?'champ':'rel');k='records';}if(TABS.includes(k))setTab(k,false);});
-(()=>{let k=location.hash.slice(1);if(k==='signup')k='today';if(k==='stats'||k==='rel'){setRV(k==='stats'?'champ':'rel');k='records';}if(!TABS.includes(k)){try{k=localStorage.getItem('lol-tab')||'';}catch(e){k='';}}setTab(TABS.includes(k)?k:'today',false);
-  let tsQ=false;new MutationObserver(ms=>{if(tsQ||ms.every(m=>m.target.closest&&m.target.closest('.tabs')))return;tsQ=true;requestAnimationFrame(()=>{tsQ=false;tabSync();});}).observe(document.querySelector('main'),{subtree:true,attributes:true,attributeFilter:['hidden']});tabSync();})();
+(()=>{let k=location.hash.slice(1);if(k==='signup')k='today';if(k==='stats'||k==='rel'){setRV(k==='stats'?'champ':'rel');k='records';}if(!TABS.includes(k)){try{k=localStorage.getItem('lol-tab')||'';}catch(e){k='';}}if(!TABS.includes(k))k='today';setTab(k,false);TABWANT=k;setTimeout(()=>{TABWANT='';},20000);
+  let tsQ=false;new MutationObserver(ms=>{if(tsQ||ms.every(m=>m.target.closest&&m.target.closest('.tabs,.gtabs')))return;tsQ=true;requestAnimationFrame(()=>{tsQ=false;tabSync();});}).observe(document.querySelector('main'),{subtree:true,attributes:true,attributeFilter:['hidden']});tabSync();})();
 /* ---------- 내전 신청: 참여자는 signup/{본인}, 모집 정보는 sgmeta/info ---------- */
 const SGLN=['탑','정글','미드','원딜','서폿'],SGLA=SGLN.concat(['전라인']);
 /* 내전 시작 시간 (신청할 때 필수). any=상관없음, 값이 없으면(예전 신청) 상관없음으로 본다 */
@@ -5425,7 +5456,7 @@ function rulesMount(n){const src=document.querySelector('section[data-tab="rules
   const sec=document.createElement('section');sec.id='rulePub';sec.className='hx-rulepub';
   sec.innerHTML='<header class="hx-top"><div class="hx-tt"><h1>내전 규칙</h1></div></header><p class="sub" style="margin:0 0 16px">팀 밸런스 계산에 실제로 쓰는 기준이에요. 팀짜기 보드도 같은 기준으로 계산해요.</p>';
   const w=document.createElement('div');w.className='rules';
-  [...src.querySelectorAll(':scope>.rbox')].filter(b=>/점수 계산|내전 점수표|팀 짜기 체크|견습 기사단원|활약 보정|최근 폼 보정|오더 보정|핸디캡/.test((b.querySelector('h3')||{}).textContent||'')).forEach(b=>{const c=b.cloneNode(true);c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));w.appendChild(c);});
+  [...src.querySelectorAll(':scope>.rbox')].filter(b=>/점수 계산|내전 점수표|팀 짜기 체크|견습 기사단원|활약 보정|최근 폼 보정|오더 보정|핸디캡/.test((b.querySelector('h3')||{}).textContent||'')).forEach(b=>{const c=b.cloneNode(true);c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));c.classList.remove('op');c.querySelectorAll('h3').forEach(h=>['role','tabindex','aria-expanded'].forEach(a=>h.removeAttribute(a)));w.appendChild(c);});
   const tb=document.createElement('div');tb.className='hx-rtabs';tb.setAttribute('role','tablist');tb.setAttribute('aria-label','규칙 보기');
   tb.innerHTML='<button type="button" role="tab" data-rt="base" aria-selected="true">기본 규칙</button><button type="button" role="tab" data-rt="ev" aria-selected="false">이벤트 규칙</button>';
   const ev=document.createElement('div');ev.className='hx-evrules hx-rtev';ev.hidden=true;ev.innerHTML=evRulesBody();
