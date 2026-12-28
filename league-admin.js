@@ -306,7 +306,7 @@ function auPub(){const g=G();if(!g||!g.DB||!g.CAN||!L||!L.au)return;const P=auPa
 let AUL=null;const AUSEEN=new Set();
 function auListen(){const g=G();if(AUL||!g||!g.OWNER||!window.firebase||!firebase.firestore)return;
   try{const fs=firebase.firestore(),TS=firebase.firestore.Timestamp;
-    AUL=fs.collection('inbox').where('t','>',TS.fromMillis(Date.now()-30*6e4)).onSnapshot(q=>{const add=[];
+    AUL=(window.kgsFresh||((r,n,e)=>r.onSnapshot(n,e)))(fs.collection('inbox').where('t','>',TS.fromMillis(Date.now()-30*6e4)),q=>{const add=[];
       q.docs.forEach(d=>{if(AUSEEN.has(d.id))return;const x=d.data({serverTimestamps:'estimate'})||{},c=String(x.c||''),m=c.match(/#A1:([A-Za-z0-9_-]+)/);if(!m){AUSEEN.add(d.id);return;}
         let o=null;try{o=b64d(m[1]);}catch(_){}AUSEEN.add(d.id);if(o)add.push(Object.assign(o,{_t:x.t&&x.t.toMillis?x.t.toMillis():Date.now(),_id:d.id}));});
       if(add.length)auTake(add.sort((a,b)=>a._t-b._t));},err=>{console.warn('경매 입찰 읽기',err&&err.code);AUL=null;});}catch(e){console.warn(e);}}

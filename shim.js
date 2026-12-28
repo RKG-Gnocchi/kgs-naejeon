@@ -50,12 +50,43 @@ const dcIn=DCH?(async()=>{await domReady();let st='';try{st=localStorage.getItem
   try{const prev=auth.currentUser;await tryIn(1);console.log('[디스코드] 로그인',auth.currentUser&&auth.currentUser.uid,'이전',prev&&(prev.email||prev.uid));
     setTimeout(()=>toast('디스코드로 로그인했어요.'),800);}
   catch(e){console.warn('[디스코드] 로그인 실패',e);say('디스코드 로그인 실패: '+((e&&(e.code||e.message))||'오류')+(e&&e.code==='auth/network-request-failed'?'\n\n광고 차단·보안 확장 프로그램을 끄거나 다른 브라우저(폰)에서 다시 시도해 주세요.':''));}})():Promise.resolve();
+/* ---------- 읽기 줄이기: 운영진 화면은 받은 자료를 이 기기에 저장(IndexedDB)해 두고, 새로고침 때 바뀐 문서만 받음(30분 안에 다시 열 때) ----------
+   · 저장해 둔 값은 낡았을 수 있어 화면에 넘기지 않음: 아래 fresh() 가 서버 확인(fromCache=false) 뒤에만 넘김. 한 번 읽기(get)도 항상 서버 값
+   · 서버에 못 보낸 저장(문서 통째로 덮어쓰기)이 기기에 남았다가 한참 뒤 새 기록을 덮어쓰지 않게: 보내는 중이면 표시(kgs-fsw-…)를 남기고, 다음에 열 때 1분 넘은 표시가 있으면 저장해 둔 것을 비움
+   · 운영진으로 로그인한 적이 있는 기기만(kgs-staff). 로그아웃하면 비움. 켠 뒤 15초 안에 못 열리면 하루 동안 끄고 다시 엶(kgs-nofc) */
+let CACHE=false,WN=0,WD=0;const WP='kgs-fsw-',WK=WP+Math.random().toString(36).slice(2);
+const marks=()=>{const L=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(WP)&&k!==WK)L.push(k);}return L;};
+function wr(p){if(CACHE){if(!WN++)try{localStorage.setItem(WK,String(Date.now()));}catch(_){}const d=()=>{if(!--WN)try{localStorage.removeItem(WK);}catch(_){}};p.then(d,d);}return p;}
+async function cacheOn(u){let free=null;
+  try{if(!navigator.locks||!fs.enablePersistence||/\/league\//.test(location.pathname))return;/* 대회 페이지는 받는 게 적어서 안 씀(잠금을 쥐면 운영진 화면이 못 씀) */if(Date.now()-(+localStorage.getItem('kgs-nofc')||0)<864e5)return;
+    const had=localStorage.getItem('kgs-fsc'),ok=!!u&&low(localStorage.getItem('kgs-staff'))===low(u.email);if(!ok&&!had)return;
+    /* 한 창만 씀(잠금). 같이 켠 다른 창은 저장 없이 서버에서 받음: SDK 10.12.2 는 여러 창이 나눠 쓰면 둘째 창에 '서버 확인됨'이 안 옴. 새로고침이면 앞 화면이 잠금을 놓을 때까지 잠깐 기다림 */
+    if(!await new Promise(r=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),800);
+      navigator.locks.request('kgs-fs',{signal:ac.signal},()=>{clearTimeout(t);r(true);return new Promise(x=>{free=x;});}).catch(()=>r(false));}))return;
+    WD=setTimeout(()=>{try{localStorage.setItem('kgs-nofc',String(Date.now()));}catch(_){}location.reload();},15000);
+    const L=marks(),old=L.some(k=>Date.now()-(+localStorage.getItem(k)||0)>6e4);
+    if(!ok||old){await fs.clearPersistence();L.forEach(k=>localStorage.removeItem(k));localStorage.removeItem('kgs-fsc');}
+    if(!ok){clearTimeout(WD);free();return;}
+    localStorage.setItem('kgs-fsc','1');await fs.enablePersistence();CACHE=true;
+    /* 방금 닫은 창이 보내던 저장은 이어서 보내고, 다 보내면 표시를 지움 */
+    if(L.length&&!old)fs.waitForPendingWrites().then(()=>L.forEach(k=>localStorage.removeItem(k))).catch(()=>{});
+  }catch(e){clearTimeout(WD);if(free)free();console.warn('기기 저장 안 씀',e&&(e.code||e.message));}}
+async function cacheOff(){if(!CACHE)return;try{await Promise.race([(async()=>{await fs.terminate();await fs.clearPersistence();})(),new Promise(r=>setTimeout(r,3000))]);}catch(_){}try{marks().concat(WK,'kgs-fsc').forEach(k=>localStorage.removeItem(k));}catch(_){}}
+/* 구독: 서버가 확인한 값부터 넘김. 그 뒤로는 내용이 바뀔 때만(저장 상태만 바뀐 알림은 버림) */
+let FRESH=false;
+function fresh(ref,n,e){let ok=false,k0;const key=s=>s.docs?null:JSON.stringify([s.exists,s.exists?s.data():0]);
+  return ref.onSnapshot({includeMetadataChanges:true},s=>{if(!ok){if(s.metadata.fromCache)return;ok=FRESH=true;k0=key(s);n(s);return;}
+    if(s.docs){if(!s.docChanges().length)return;}else{const k=key(s);if(k===k0)return;k0=k;}n(s);},e||(()=>{}));}
+const SV1={source:'server'};
 const authReady=new Promise(res=>{Promise.all([persistP,dcIn]).then(()=>{const un=auth.onAuthStateChanged(async u=>{un();
   if(u&&(u.isAnonymous||/^dc_/.test(u.uid)))u=null;
-  if(u){let r={};try{const s=await fs.doc('cfg/roles').get();r=s.exists?s.data():{};}catch(_){}
+  await cacheOn(u);
+  if(u){let r={};
+    try{const s=await fs.doc('cfg/roles').get(SV1);r=s.exists?s.data():{};}catch(_){}clearTimeout(WD);
     const e=low(u.email),own=(r.owner||[]).map(low).includes(e),ed=own||(r.editors||[]).map(low).includes(e);
     ROLE={u,email:u.email||'',owner:own,edit:ed};
-    if(ed)fs.doc('users/'+u.uid).set(enc({name:u.displayName||u.email||'',email:u.email||''})).catch(()=>{});}
+    if(ed){wr(fs.doc('users/'+u.uid).set(enc({name:u.displayName||u.email||'',email:u.email||''}))).catch(()=>{});
+      setTimeout(()=>{if(!FRESH)toast('서버 답을 기다리는 중이에요. 인터넷이 끊겼거나 Firestore 하루 사용량을 넘었을 수 있어요.',1);},12000);}}
   try{if(ROLE&&ROLE.edit)localStorage.setItem('kgs-staff',ROLE.email);}catch(_){}
   res(ROLE);if(!ROLE)setTimeout(()=>window.kgsAuth(),300);});});});
 
@@ -65,17 +96,17 @@ function dec(d){if(d&&typeof d.j==='string'){try{return JSON.parse(d.j);}catch(_
 function dsnap(s){return {exists:s.exists,id:s.id,data:()=>s.exists?dec(s.data()):undefined};}
 function csnap(q){const docs=q.docs.map(dsnap);return {docs,size:docs.length,empty:!docs.length,forEach:f=>docs.forEach(f)};}
 function docW(path){const r=fs.doc(path);return {id:r.id,path,
-  get:async()=>dsnap(await r.get()),
-  set:d=>r.set(enc(d)),
+  get:async()=>dsnap(await r.get(SV1)),
+  set:d=>wr(r.set(enc(d))),
   update:d=>fs.runTransaction(async tx=>{const s=await tx.get(r);if(!s.exists)throw {code:'not_found',message:'no document '+path};
     const cur=dec(s.data())||{};Object.keys(d||{}).forEach(k=>{const v=d[k];if(v&&typeof v==='object'&&v.__delete__===true)delete cur[k];else cur[k]=v;});tx.set(r,enc(cur));}),
-  delete:()=>r.delete(),
-  onSnapshot:(n,e)=>r.onSnapshot(s=>n(dsnap(s)),e||(()=>{}))};}
+  delete:()=>wr(r.delete()),
+  onSnapshot:(n,e)=>fresh(r,s=>n(dsnap(s)),e)};}
 function colW(name){const c=fs.collection(name);return {id:name,
   doc:id=>docW(name+'/'+(id||c.doc().id)),
-  get:async()=>csnap(await c.get()),
-  add:async d=>{const ref=c.doc();await ref.set(enc(d));return docW(name+'/'+ref.id);},
-  onSnapshot:(n,e)=>c.onSnapshot(q=>n(csnap(q)),e||(()=>{}))};}
+  get:async()=>csnap(await c.get(SV1)),
+  add:async d=>{const ref=c.doc();await wr(ref.set(enc(d)));return docW(name+'/'+ref.id);},
+  onSnapshot:(n,e)=>fresh(c,q=>n(csnap(q)),e)};}
 const DBW={doc:docW,collection:colW};
 
 /* ---------- 사용자 ---------- */
@@ -90,7 +121,7 @@ function tsLog(ms){return new Date(ms+KST).toISOString().slice(0,19).replace('T'
 const tms=t=>t&&t.toMillis?t.toMillis():(+t||Date.now());
 const LIVE={};
 function live(col,fmt){if(LIVE[col])return LIVE[col].ready;const o=LIVE[col]={rows:[]};
-  o.ready=new Promise(res=>{fs.collection(col).orderBy('t').onSnapshot(q=>{
+  o.ready=new Promise(res=>{fresh(fs.collection(col).orderBy('t'),q=>{
     o.rows=q.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return [x.ts||fmt(tms(x.t)),String(x.c||'')];});o.raw=q.docs;res();
       /* 새 줄이 들어오면 화면에 알림 → 운영진 화면이 백그라운드여도 바로 처리 */
       try{window.dispatchEvent(new CustomEvent('fb-live',{detail:col}));}catch(_){}},err=>{console.warn(col,err);res();});});
@@ -99,16 +130,16 @@ const MCP={callTool:async(server,tool,a)=>{a=a||{};
   if(server==='Google Sheets'&&tool==='get_values'){
     const col=a.range===SGLOGR?'sglog':'inbox';await live(col,col==='sglog'?tsLog:tsInbox);return {payload:{values:LIVE[col].rows.slice()}};}
   if(server==='Google Sheets'&&tool==='append_values'){
-    for(const v of (a.values||[]))await fs.collection('sglog').add({ts:String(v[0]||tsLog(Date.now())),c:String(v[1]||''),t:SV()});return {payload:{ok:true}};}
+    for(const v of (a.values||[]))await wr(fs.collection('sglog').add({ts:String(v[0]||tsLog(Date.now())),c:String(v[1]||''),t:SV()}));return {payload:{ok:true}};}
   if(tool==='fire_trigger'){const tx=String(a.text||'');if(!tx.startsWith('SNAP_JSON:'))throw {code:'bad_request'};
-    await fs.doc('pub/snap').set({j:tx.slice(10),at:SV()});return {payload:{ok:true}};}
+    await wr(fs.doc('pub/snap').set({j:tx.slice(10),at:SV()}));return {payload:{ok:true}};}
   throw {code:'not_supported',message:server+'/'+tool};}};
 
 /* 접수함 정리(운영진 화면): rows 는 이미 구독 중인 줄을 그대로 씀(읽기가 더 들지 않음). del 은 처리한 줄 수(sgmeta/gf n)를 같은 묶음에서 맞춤 */
-window.kgsInbox={
+window.kgsFresh=fresh;window.kgsInbox={
   rows:async()=>{await live('inbox',tsInbox);return (LIVE.inbox.raw||[]).map((d,i)=>{const x=d.data({serverTimestamps:'estimate'});return {id:d.id,ts:LIVE.inbox.rows[i][0],c:String(x.c||''),t:tms(x.t),...(x.ts?{ts0:x.ts}:{})};});},
   flush:()=>fs.waitForPendingWrites?fs.waitForPendingWrites():Promise.resolve(),
-  del:async(ids,left,cb)=>{for(let i=0;i<ids.length;i+=400){const p=ids.slice(i,i+400),n=i+p.length,b=fs.batch();p.forEach(id=>b.delete(fs.doc('inbox/'+id)));b.set(fs.doc('sgmeta/gf'),enc({n:left(n),at:Date.now()}));await b.commit();
+  del:async(ids,left,cb)=>{for(let i=0;i<ids.length;i+=400){const p=ids.slice(i,i+400),n=i+p.length,b=fs.batch();p.forEach(id=>b.delete(fs.doc('inbox/'+id)));b.set(fs.doc('sgmeta/gf'),enc({n:left(n),at:Date.now()}));await wr(b.commit());
     /* 구독 목록에서도 빠진 뒤에 넘어감(옛 목록으로 줄 수를 다시 세지 않게) */
     const S=new Set(p);for(let k=0;k<200&&LIVE.inbox.raw.some(d=>S.has(d.id));k++)await new Promise(r=>setTimeout(r,50));cb(n);}}};
 
@@ -147,7 +178,7 @@ function bar(){const st=document.createElement('style');st.textContent=CSS;docum
     if(k==='in'){const pv=new firebase.auth.GoogleAuthProvider();
       try{await persistP;await auth.signInWithPopup(pv);location.reload();}
       catch(err){if(err&&/popup/.test(err.code||'')&&!STANDALONE)auth.signInWithRedirect(pv);else toast('로그인하지 못했어요 ('+((err&&err.code)||'오류')+')'+(STANDALONE?' · 앱에서 안 되면 브라우저에서 로그인해 보세요':''),1);}}
-    if(k==='out'){try{localStorage.removeItem('kgs-staff');}catch(_){}await auth.signOut();location.reload();}
+    if(k==='out'){try{localStorage.removeItem('kgs-staff');}catch(_){}await auth.signOut();await cacheOff();location.reload();}
     if(k==='clip'){let s='';try{s=await navigator.clipboard.readText();}catch(_){toast('클립보드를 읽지 못했어요. 파일로 가져와 주세요.',1);return;}importText(s);}});
   b.addEventListener('change',e=>{const i=e.target;if(i.dataset.fb==='imp'&&i.files&&i.files[0])i.files[0].text().then(importText).finally(()=>{i.value='';});});}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -166,7 +197,7 @@ async function importText(s){
   const rows=(arr,col,pre)=>{let last=0;arr.forEach((r,i)=>{let ms=parseTs(r[0])||last;if(ms<=last)ms=last+1;last=ms;
     W.push([fs.doc(col+'/'+pre+String(i).padStart(5,'0')),{ts:String(r[0]||''),c:String(r[1]||''),t:TS.fromMillis(ms)}]);});};
   rows(inb,'inbox','m');rows(lg,'sglog','m');
-  let n=0;try{for(let i=0;i<W.length;i+=40){const b=fs.batch();W.slice(i,i+40).forEach(([r,d])=>b.set(r,d));await b.commit();n+=Math.min(40,W.length-i);toast('가져오는 중… '+n+'/'+W.length);}
+  let n=0;try{for(let i=0;i<W.length;i+=40){const b=fs.batch();W.slice(i,i+40).forEach(([r,d])=>b.set(r,d));await wr(b.commit());n+=Math.min(40,W.length-i);toast('가져오는 중… '+n+'/'+W.length);}
     toast('가져오기 완료: '+W.length+'개. 새로고침합니다.');setTimeout(()=>location.reload(),1500);}
   catch(err){toast('가져오다 멈췄어요 ('+n+'/'+W.length+', '+((err&&err.code)||'오류')+')',1);}}
 /* 접수함 정리 때 받은 백업 되돌리기: 지금 없는 줄만 원래 id·시각으로 다시 넣고, 처리한 줄 수도 그만큼 늘림(옛 신청이 새로 등록되지 않게) */
@@ -174,8 +205,8 @@ async function backInbox(rows){
   try{const have=new Set((await window.kgsInbox.rows()).map(r=>r.id)),L=rows.filter(r=>r&&r.id&&r.c&&r.t&&!have.has(r.id));
     if(!L.length){toast('되돌릴 줄이 없어요. 모두 접수함에 있어요.');return;}
     if(!confirm('접수함 백업에서 '+L.length+'줄을 되돌릴까요?'))return;
-    const g=fs.doc('sgmeta/gf'),n0=+(dec((await g.get()).data()||{})||{}).n||0;
-    for(let i=0;i<L.length;i+=400){const p=L.slice(i,i+400),b=fs.batch();p.forEach(r=>b.set(fs.doc('inbox/'+r.id),Object.assign({c:r.c,t:TS.fromMillis(r.t)},r.ts0?{ts:r.ts0}:{})));b.set(g,enc({n:n0+i+p.length,at:Date.now()}));await b.commit();toast('되돌리는 중… '+(i+p.length)+'/'+L.length);}
+    const g=fs.doc('sgmeta/gf'),n0=+(dec((await g.get(SV1)).data()||{})||{}).n||0;
+    for(let i=0;i<L.length;i+=400){const p=L.slice(i,i+400),b=fs.batch();p.forEach(r=>b.set(fs.doc('inbox/'+r.id),Object.assign({c:r.c,t:TS.fromMillis(r.t)},r.ts0?{ts:r.ts0}:{})));b.set(g,enc({n:n0+i+p.length,at:Date.now()}));await wr(b.commit());toast('되돌리는 중… '+(i+p.length)+'/'+L.length);}
     toast('접수함 '+L.length+'줄을 되돌렸어요. 새로고침합니다.');setTimeout(()=>location.reload(),1500);}
   catch(err){toast('되돌리다 멈췄어요 ('+((err&&(err.code||err.message))||'오류')+')',1);}}
 /* 토토 베팅 보충: 빠진 베팅은 더하고, 무효 표시(x)가 붙어 저장된 베팅은 원래 기록으로 바꿈(정상 베팅은 그대로) */
