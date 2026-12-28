@@ -944,6 +944,13 @@ html[data-theme="dark"] .gtabs{--gsel:color-mix(in oklab,var(--text) 20%,var(--b
 .rules>.rbox.op>h3[aria-expanded]::after{transform:rotate(-135deg)}
 .rules>.rbox:not(.op):has(>h3[aria-expanded])>:not(h3:first-child){display:none!important}
 .betf textarea{box-sizing:border-box}
+/* 이번 방 표: 신청 라인 */
+#tb .rlsg{display:block;margin-top:3px;font-size:12px;color:#b45309;white-space:nowrap}
+#tb .rlsg.ok{color:var(--muted)}
+#tb .rlsg button.sm{font-size:11.5px;padding:1px 7px;margin-left:4px}
+.tbsg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:10px 12px;border:1px solid #f0c27a;background:#fff7e8;border-radius:10px;font-size:13.5px}
+.tbsg[hidden]{display:none}
+.tbsg button{margin-left:auto}
 /* ---------- 운영진 화면 모바일(≤640px): 넘침 막기·버튼 40~44px·입력 16px·표 줄이기. 데스크톱·공개 화면은 그대로 ---------- */
 @media (max-width:640px){
   body:not(.snap) nav.tabs{--stl:#000;--str:#000;scroll-behavior:smooth;
@@ -1982,6 +1989,15 @@ function exNow(){try{return !!(RM&&RM.map==='ext');}catch(_){return false;}}
 function v35Now(){try{return !!(RM&&RM.map==='ev35');}catch(_){return false;}}
 /* 3대5 칸 제한: 1~3번(고티어)은 다이아4 이상, 4~8번(저티어)은 에메랄드1 이하 */
 function v35TierOk(name,i){const ix=parseTier((pd(name)||{}).t);if(ix===null||ix===undefined)return false;return i<3?ix<=25:ix>=26;}
+/* 이번 방 표: 신청한 라인 보여 주기·맞추기 */
+function sgRl(n,r){const s=sgOfName(n);if(!s||!sgLines(s))return null;const want=sgRoomLane(s,n),cur=String((r&&r.l)||'').trim();return {s,sl:sgLines(s),want,ok:roles(want).join('|')===roles(cur).join('|')};}
+function sgRlHtml(i,n,r){const o=sgRl(n,r);if(!o)return '';return '<span class="rlsg'+(o.ok?' ok':'')+'">신청 '+esc(o.sl)+(o.ok?' ✓':' <button type="button" class="sm" data-sgl="'+i+'">신청 라인으로</button>')+'</span>';}
+function drawSgBar(){const tb=document.getElementById('tb');if(!tb)return;let b=document.getElementById('tbsg');const box=tb.closest('.box')||tb;
+  if(!b){b=document.createElement('div');b.id='tbsg';b.className='tbsg';box.parentNode.insertBefore(b,box);}
+  const bad=rows.map((r,i)=>[i,sgRl(String(r.n||'').trim(),r)]).filter(([i,o])=>o&&!o.ok);
+  b.hidden=!bad.length;b.innerHTML=bad.length?'<span>신청 라인과 다른 사람 <b>'+bad.length+'명</b>: '+bad.map(([i,o])=>esc(String(rows[i].n).trim())+' <small>('+esc(o.sl)+')</small>').join(', ')+'</span><button type="button" data-sgl="all">모두 신청 라인으로</button>':'';}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-sgl]');if(!t||SNAPMODE)return;const v=t.dataset.sgl,ix=v==='all'?rows.map((_,i)=>i):[+v];let ch=0;
+  ix.forEach(i=>{const r=rows[i];if(!r)return;const o=sgRl(String(r.n||'').trim(),r);if(o&&!o.ok){r.l=o.want;ch++;}});if(ch){save();draw();try{drawManual();}catch(_){}}});
 function draw(){
   drawHist();drawSignup();
   const names=pool.map(p=>String(p.n).trim()).filter(Boolean);
@@ -1990,7 +2006,8 @@ function draw(){
   rows.map((r,i)=>{const n=String(r.n||'').trim(),p=pd(n);
     const v5o=v35Now(),opts='<option value="">(선택)</option>'+names.filter(x=>x===n||(!used.has(x)&&(!v5o||(i<8&&v35TierOk(x,i))))).map(x=>`<option${x===n?' selected':''}>${esc(x)}</option>`).join('')+(n&&!p?`<option selected>${esc(n)}</option>`:'');
     const v5=v35Now(),gh=v5&&(i===0||i===3)?`<tr class="v35grp ${i?'lo':'hi'}"><td colspan="20">${i?'저티어 (5명) · 4~8번 · 에메랄드 이하':'고티어 (3명) · 1~3번 · 다이아 이상'}</td></tr>`:'';
-    return gh+`<tr${(exNow()&&i>=5)||(v5&&i>=8)?' hidden':''}><td class="i">${i+1}</td><td><select data-i="${i}" data-k="n">${opts}</select></td>`+(p?`<td class="sc">${esc(p.t)||'-'}</td><td class="rl"><input data-i="${i}" data-k="l" value="${esc(r.l||'')}" placeholder="${esc(p.r||'라인 미등록')}" aria-label="${esc(n)} 이번 방 포지션">${String(r.l||'').trim()&&String(r.l).trim()!==String(p.r||'').trim()?'<span class="rlo">풀: '+esc(p.r||'없음')+' · 다르면 오프 감점</span>':''}</td><td class="sc" style="text-align:center"><input type="checkbox" data-i="${i}" data-k="f"${r.f?' checked':''}></td><td class="sc">${esc(cw(p))}</td><td class="sc">${esc(p.a)||'0'}</td><td class="sc">${esc(p.x)||'-'}</td><td class="sc">${scTxt(n)}</td><td class="sc">${curScore(n,String(r.l||'').trim())}</td>`:`<td class="sc" colspan="8">${n?'풀에 없는 이름입니다':'이름을 선택하세요'}</td>`)+'</tr>';}).join('')+'</tbody>';
+    return gh+`<tr${(exNow()&&i>=5)||(v5&&i>=8)?' hidden':''}><td class="i">${i+1}</td><td><select data-i="${i}" data-k="n">${opts}</select></td>`+(p?`<td class="sc">${esc(p.t)||'-'}</td><td class="rl"><input data-i="${i}" data-k="l" value="${esc(r.l||'')}" placeholder="${esc(p.r||'라인 미등록')}" aria-label="${esc(n)} 이번 방 포지션">${String(r.l||'').trim()&&String(r.l).trim()!==String(p.r||'').trim()?'<span class="rlo">풀: '+esc(p.r||'없음')+' · 다르면 오프 감점</span>':''}${sgRlHtml(i,n,r)}</td><td class="sc" style="text-align:center"><input type="checkbox" data-i="${i}" data-k="f"${r.f?' checked':''}></td><td class="sc">${esc(cw(p))}</td><td class="sc">${esc(p.a)||'0'}</td><td class="sc">${esc(p.x)||'-'}</td><td class="sc">${scTxt(n)}</td><td class="sc">${curScore(n,String(r.l||'').trim())}</td>`:`<td class="sc" colspan="8">${n?'풀에 없는 이름입니다':'이름을 선택하세요'}</td>`)+'</tr>';}).join('')+'</tbody>';
+  drawSgBar();
 }
 document.getElementById('tb').addEventListener('change',e=>{if(e.target.dataset.k==='n'){rows[+e.target.dataset.i].f=false;rows[+e.target.dataset.i].l='';save();draw();drawManual();try{if(exNow()&&!EXL)exDrawCard();}catch(_){}}
   else if(e.target.dataset.k==='l'){rows[+e.target.dataset.i].l=String(e.target.value).trim();save();draw();}});
@@ -4083,6 +4100,10 @@ async function rmEndCheck(){if(rmEndBusy||SNAPMODE||!DB||!CAN||!SGREADY||!ROOMSR
 setInterval(rmEndCheck,5000);
 const nid=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
 const sgLines=s=>[s.r1,s.r2].filter(Boolean).join('|');
+/* 신청 라인을 이번 방 포지션으로: 풀 라인과 같으면 '' (풀 라인 그대로), 다르면 신청 라인 */
+function sgRoomLane(s,nm){const sl=sgLines(s),pp=pd(nm);return sl&&!(pp&&roles(pp.r).join('|')===roles(sl).join('|'))?sl:'';}
+/* 이번 방 참가자 이름에 맞는 이번 모집 신청(없으면 null) */
+function sgOfName(n){try{if(!n||!SG||!SGL)return null;const k=nid(n);return SGL.filter(s=>s.ev===SG.ev&&s.n&&s.map!=='aram').find(s=>{const p=sgPool(s);return p?nid(p.n)===k:nid(s.n)===k;})||null;}catch(_){return null;}}
 function sgPool(s){if(s.pl){const q=pool.find(p=>nid(p.n)===nid(s.pl));if(q)return q;}const g=nid(s.g),n=nid(s.n);return (g&&pool.find(p=>nid(p.g)===g))||(n&&pool.find(p=>nid(p.n)===n))||null;}
 const sgFmt=t=>{if(!t)return'';const d=new Date(t),p=n=>String(n).padStart(2,'0');return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes());};
 function sgHead(){const o=document.getElementById('sgopen'),t=document.getElementById('sgt'),st=document.getElementById('sgst');if(!o)return;
@@ -4196,7 +4217,7 @@ addEventListener('resize',sgFit);
       if(rows.some(r=>nid(r.n)===nid(nm))){dup++;return;}
       const i=rows.findIndex(r=>!String(r.n||'').trim());if(i<0){full++;return;}
       /* 신청한 라인을 이번 방 포지션으로: 풀 라인과 같으면 비워 둠(풀 라인 그대로), 다르면 신청 라인으로 배치 */
-      const sl=sgLines(s),pp=pd(nm),l=sl&&!(pp&&roles(pp.r).join('|')===roles(sl).join('|'))?sl:'';
+      const l=sgRoomLane(s,nm);
       rows[i]={n:nm,f:!!s.f,l};put++;});
     sgSel.clear();draw();save();drawManual();
     msg(put+'명을 “'+(RM.n||'내전')+'” 방에 넣었습니다.'+(added?' 풀에 없던 '+added+'명은 풀에 새로 추가했습니다(티어·라인 확인 필요).':'')+(dup?' '+dup+'명은 이미 방에 있습니다.':'')+(full?' 빈자리가 없어 '+full+'명은 넣지 못했습니다.':''));};
@@ -4504,7 +4525,7 @@ async function sgAuto(){
     const name=(SG.title||autoRoomName().replace(/ \d\d:\d\d 내전$/,' 내전'))+' · '+hName(h)+(mp==='aram'?' · 칼바람':'');
     const vote=(arr,opts,def)=>{const c={};arr.forEach(v=>{if(opts.includes(v))c[v]=(c[v]||0)+1;});let best=def,bn=0;opts.forEach(o=>{if((c[o]||0)>bn){best=o;bn=c[o];}});return best;};
     const dmv=mp==='aram'?'':vote(ten.map(s=>s.dm==='cap'?'cap':'staff'),['staff','cap'],'staff')==='cap'?'cap':'',md=+vote(ten.map(s=>s.m),['1','3','5'],'1'),fr=md>1?vote(ten.map(s=>s.p),['y','n'],'y')==='y':false;
-    const ref=await DB.collection('rooms').add({n:name,t:Date.now(),mode:md,fear:mp==='aram'?false:fr,map:mp==='aram'?'aram':'',...(dmv?{dm:dmv}:{}),rows:names.map((n,i)=>({n,f:mp==='aram'?false:!!ten[i].f})),set:null});
+    const ref=await DB.collection('rooms').add({n:name,t:Date.now(),mode:md,fear:mp==='aram'?false:fr,map:mp==='aram'?'aram':'',...(dmv?{dm:dmv}:{}),rows:names.map((n,i)=>({n,f:mp==='aram'?false:!!ten[i].f,l:mp==='aram'?'':sgRoomLane(ten[i],n)})),set:null});
     AUTO={ev:SG.ev,done:done.concat([{h,map:mp==='aram'?'aram':'',room:ref.id,name,uids:ten.map(s=>s.uid)}]),at:Date.now()};await DB.doc('sgmeta/auto').set(AUTO);
     RID=ref.id;try{localStorage.setItem(RKEY,ref.id);}catch(_){}
     const ok=await waitFor(()=>RM&&RM.id===ref.id&&names.every(n=>pd(n)),25000);
@@ -5641,7 +5662,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   if(CAN){DB.doc('sgmeta/gf').onSnapshot(s=>{const d=s.exists?cl(s.data()):null;if(GFN==null||(d&&d.n>GFN))GFN=d?+d.n||0:0;if(!GFREADY){GFREADY=true;setTimeout(gfLoop,1500);}},()=>{GFREADY=true;setTimeout(gfLoop,1500);});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)gfLoop();});}
   DB.doc('sgmeta/auto').onSnapshot(s=>{AUTO=s.exists?cl(s.data()):null;AUTOREADY=true;setTimeout(sgAuto,0);},()=>{AUTOREADY=true;});
-  DB.collection('signup').onSnapshot(s=>{SGL=s.docs.map(d=>Object.assign({},cl(d.data()),{uid:d.id}));drawSignup();kalRec();schedulePub(1500);},()=>{});
+  DB.collection('signup').onSnapshot(s=>{SGL=s.docs.map(d=>Object.assign({},cl(d.data()),{uid:d.id}));drawSignup();try{const tb=document.getElementById('tb');if(tb&&!tb.contains(document.activeElement))draw();}catch(_){}kalRec();schedulePub(1500);},()=>{});
   document.getElementById('roomsec').hidden=false;document.getElementById('rnew').hidden=!CAN;document.getElementById('roflb').hidden=!CAN||isEx()||is35();updateView();
   DB.collection('rooms').onSnapshot(sn=>{
     const all=sn.docs.map(d=>Object.assign({id:d.id},cl(d.data()))).sort((a,b)=>b.t-a.t),now=Date.now();
