@@ -940,7 +940,7 @@ html.st-lock,html.st-lock body{overflow:hidden}
 <main>
 <header class="top"><h1>기사단 운영실</h1><span class="topm">운영진</span></header>
 <p class="sub">내전 신청·팀 짜기(티어·라인별 점수 균형)·결과 기록, 리그전 팀 구성·일정·순위, 솔랭 챌린지 기간·참가자·정산까지 한곳에서 운영합니다.</p>
-<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button><button role="tab" data-tabbtn="push" aria-selected="false">알림 기기</button><button role="tab" data-tabbtn="dc" aria-selected="false">디스코드</button></nav>
+<nav class="tabs" role="tablist" aria-label="화면 선택"><button role="tab" data-tabbtn="today" aria-selected="false">오늘의 내전<span class="cnt" data-tabcnt="today" hidden></span></button><button role="tab" data-tabbtn="records" aria-selected="false">내전 기록<span class="cnt" data-tabcnt="records" hidden></span></button><button role="tab" data-tabbtn="event" aria-selected="false">이벤트 내전</button><button role="tab" data-tabbtn="vb" aria-selected="false">모의 밴픽</button><button role="tab" data-tabbtn="bet" aria-selected="false">솔랭 챌린지</button><button role="tab" data-tabbtn="league" aria-selected="false">리그전</button><button role="tab" data-tabbtn="pool" aria-selected="false">기사단원<span class="cnt" data-tabcnt="pool" hidden></span></button><button role="tab" data-tabbtn="cal" aria-selected="false">달력</button><button role="tab" data-tabbtn="sugg" aria-selected="false">건의함<span class="cnt" data-tabcnt="sugg" hidden></span></button><button role="tab" data-tabbtn="rules" aria-selected="false">설정·규칙<span class="cnt" data-tabcnt="rules" hidden></span></button><button role="tab" data-tabbtn="push" aria-selected="false">알림 기기</button><button role="tab" data-tabbtn="dc" aria-selected="false">디스코드</button></nav>
 <div id="snapnote" class="box" hidden></div>
 <section class="tp" data-tab="today" role="tabpanel">
 <div class="rvtabs tvtabs" role="tablist" aria-label="오늘의 내전 보기"><button type="button" role="tab" data-tvb="signup" aria-selected="false">내전 신청<span class="cnt" id="tvcnt" hidden></span></button><button type="button" role="tab" data-tvb="room" aria-selected="true">내전 방</button><button type="button" role="tab" data-tvb="toto" aria-selected="false">내전 토토</button></div>
@@ -1043,6 +1043,7 @@ html.st-lock,html.st-lock body{overflow:hidden}
 <div class="rbox" id="evrules"></div>
 </div>
 </section>
+<section class="tp" data-tab="vb" role="tabpanel"><div id="vbroot"></div></section>
 <section class="tp" data-tab="records" role="tabpanel">
 <h2>내전 기록</h2>
 <div class="rsum" id="rsum"></div>
@@ -4592,9 +4593,9 @@ function vbSave(){try{localStorage.setItem(VBK,JSON.stringify(VB));}catch(_){}}
 const vbTurn=()=>VBO[VB.o][VB.seq.length]||'';
 function vbView(){const V={b:{B:[],P:vbE5()},r:{B:[],P:vbE5()}};VB.seq.forEach((x,i)=>{const s=VBO[VB.o][i];if(s[1]==='B')V[s[0]].B.push(x.c);else V[s[0]].P[x.L]=x.c;});return V;}
 /* 기록실 경기에서 사람별로 많이 한 챔피언 3개 [이름, 판수, 승수] */
-function vbMost(n){if(!n||!MYREL)return [];if(!VBMOST){const m={};(MYREL.games||[]).forEach(g=>Object.entries(g.pc||{}).forEach(([p,c])=>{c=vbCh(c);if(!c)return;const o=m[p]||(m[p]={}),q=o[c]||(o[c]=[c,0,0]);q[1]++;if((g.w||[]).includes(p))q[2]++;}));VBMOST={};Object.keys(m).forEach(p=>{VBMOST[p]=Object.values(m[p]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).slice(0,3);});}
+function vbMost(n){const G=SNAPMODE?MYREL&&MYREL.games:games;if(!n||!G)return [];if(!VBMOST){const m={};G.forEach(g=>Object.entries(g.pc||{}).forEach(([p,c])=>{c=vbCh(c);if(!c)return;const o=m[p]||(m[p]={}),q=o[c]||(o[c]=[c,0,0]);q[1]++;if((g.w||[]).includes(p))q[2]++;}));VBMOST={};Object.keys(m).forEach(p=>{VBMOST[p]=Object.values(m[p]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).slice(0,3);});}
   return Object.prototype.hasOwnProperty.call(VBMOST,n)?VBMOST[n]:[];}
-const vbRooms=()=>((SNAP&&SNAP.rooms)||[]).filter(r=>!r.end&&!r.map&&r.pick&&(r.pick.L||[]).length===5&&Date.now()<=roomExp(r));
+const vbRooms=()=>(SNAPMODE?(SNAP&&SNAP.rooms)||[]:snapRooms()).filter(r=>!r.end&&!r.map&&r.pick&&(r.pick.L||[]).length===5&&Date.now()<=roomExp(r));
 function vbPut(c){const s=vbTurn();if(!s)return;if(!c&&s[1]==='P')return;if(c&&(vbLock(VB).has(c)||VB.seq.some(x=>x.c===c)))return;
   if(s[1]==='B')VB.seq.push({c});else{const P=vbView()[s[0]].P,L=VBSEL&&VBSEL.t===s[0]&&!P[VBSEL.L]?VBSEL.L:P.indexOf('');VB.seq.push({c,L});}
   VBSEL=null;const q=document.getElementById('vbq');if(q&&q.value){q.value='';vbFilter();}
@@ -4623,7 +4624,7 @@ function vbDraw(){const el=document.getElementById('vbPub');if(!el)return;const 
   VB.seq.forEach((x,i)=>{if(x.c)used[x.c]=VBO[VB.o][i];});
   $('#vbopt').innerHTML='<div class="vb-seg" role="group" aria-label="밴픽 방식">'+[['t','대회 방식'],['r','랭크 방식']].map(([k,l])=>'<button type="button" data-vo="'+k+'" aria-pressed="'+(VB.o===k)+'">'+l+'</button>').join('')+'</div><label class="vb-fl"><input type="checkbox" id="vbfl"'+(VB.fl?' checked':'')+'> 피어리스</label>'+
     vbRooms().map(r=>'<button type="button" class="vb-b" data-vr="'+bdE(r.id)+'">'+bdE(r.n||'내전')+' 팀 불러오기</button>').join('')+
-    '<button type="button" class="vb-b" data-va="bd">팀짜기 보드 팀 불러오기</button><button type="button" class="vb-b" data-va="swap">팀 진영 바꾸기</button>';
+    (SNAPMODE?'<button type="button" class="vb-b" data-va="bd">팀짜기 보드 팀 불러오기</button>':'')+'<button type="button" class="vb-b" data-va="swap">팀 진영 바꾸기</button>';
   const T=$('#vbturn');T.className='vb-turn '+(turn?turn[0]:'end');
   T.innerHTML='<div class="vb-now" aria-live="polite"><b>'+(turn?vbTm(turn[0])+(turn[1]==='B'?' 밴':' 픽'):'밴픽 끝!')+'</b><small>'+(turn?(VB.hist.length?(VB.hist.length+1)+'판 · ':'')+(VB.seq.length+1)+' / 20':'픽 두 개를 차례로 누르면 라인을 바꿀 수 있어요')+'</small></div><div class="vb-act">'+
     (turn&&turn[1]==='B'?'<button type="button" class="vb-b" data-va="skip">밴 안 함</button>':'')+
@@ -4663,13 +4664,19 @@ function vbMount(n){
     '<p id="vbnone" hidden>찾는 챔피언이 없어요.</p></div></div><div class="vb-team r" id="vbtr"></div></div>'+
     '<div class="vb-share"><button type="button" class="vb-b" data-va="text">결과 글 복사</button><button type="button" class="vb-b" data-va="link">공유 링크 복사</button></div><p id="vbmsg" role="status"></p><div id="vbhist"></div>'+
     '<ul class="vb-help"><li>팀을 불러오면 이름 옆에 내전에서 많이 한 챔피언이 나와요. 누르면 바로 밴·픽돼요.</li><li>빈 라인 칸을 먼저 누르면 다음 픽이 그 라인으로 들어가요. 픽한 칸을 누르고 같은 팀의 다른 칸을 누르면 라인이 바뀌어요.</li><li>대회 방식은 밴 3개씩 → 픽 3개씩 → 밴 2개씩 → 픽 2개씩, 랭크 방식은 밴 5개씩 → 픽 5개씩이에요.</li><li>견습 기사단원 노밴(🐣 모스트 3 · 🐤 모스트 2 · 🐥 모스트 1)은 자동으로 막지 않으니 서로 지켜 주세요.</li></ul>';
-  if(!document.getElementById('vbcss')){const st=document.createElement('style');st.id='vbcss';st.textContent=VBCSS;document.head.appendChild(st);}
+  if(!document.getElementById('vbcss')){const st=document.createElement('style');st.id='vbcss';st.textContent=SNAPMODE?VBCSS:vbStaffCss();document.head.appendChild(st);}
   n.appendChild(sec);sec.addEventListener('click',vbClick);
   sec.addEventListener('change',e=>{if(e.target.id!=='vbfl')return;const on=e.target.checked?1:0,h=new Set(VB.hist.flatMap(x=>x.b.concat(x.r)));
     if(on&&VB.seq.some(x=>x.c&&h.has(x.c))){if(!confirm('지난 판에 쓴 챔피언이 지금 판에 있어요. 지금 판을 지우고 피어리스를 켤까요?')){e.target.checked=false;return;}VB.seq=[];}VB.fl=on;vbSave();vbDraw();});
   const q=sec.querySelector('#vbq');q.addEventListener('input',vbFilter);
   q.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!q.value.trim())return;e.preventDefault();const b=[...sec.querySelectorAll('#vbgrid [data-vc]')].find(x=>!x.hidden&&!x.disabled);if(b)vbPut(b.dataset.vc);});
-  vbDraw();myRel();if(MYRELP)MYRELP.then(()=>{VBMOST=null;vbDraw();});}
+  vbDraw();if(!SNAPMODE)return;myRel();if(MYRELP)MYRELP.then(()=>{VBMOST=null;vbDraw();});}
+/* 운영진 화면 '모의 밴픽' 탭: 같은 판을 #vbroot 에 띄우고 색만 운영진 색 변수로 바꿈. 방·경기 기록이 바뀌면 다시 그림 */
+const vbStaffCss=()=>{const M={'#fff':'card','#16191e':'text','#23272e':'text','#5b616b':'muted','#4a4f58':'muted','#d6d3ca':'line','#e4e2dc':'line','#ecebe6':'line','#f6f5f1':'bg','#1f5fbf':'blue','#e6effb':'blue-bg','#b3372f':'red','#fbeae8':'red-bg'};
+  return VBCSS.replace(/#[0-9a-f]{3,6}\b/g,c=>M[c]?'var(--'+M[c]+')':c).replace('top:60px','top:env(safe-area-inset-top,0px)')+'#vbPub .hx-top{padding-bottom:0;border:0}#vbPub .hx-top h1{color:var(--text);font-size:22px}';};
+function vbStaff(){const root=document.getElementById('vbroot');if(!root||SNAPMODE)return;const link=/[?&]vb=/.test(location.search);vbMount(root);if(link)setTab('vb',true);
+  const sig=()=>JSON.stringify(vbRooms().map(r=>[r.id,r.n]))+games.length+':'+games.reduce((a,g)=>a+(+g.t||0)+Object.keys(g.pc||{}).length,0);let s0=sig();
+  setInterval(()=>{if(document.hidden||!root.parentNode.classList.contains('on'))return;const s=sig();if(s!==s0){s0=s;VBMOST=null;vbDraw();}},2000);}
 const VBCSS=`#vbPub [hidden]{display:none!important}
 #vbPub .vb-lead{margin:14px 0;font-size:15px;color:#5b616b}
 #vbopt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
@@ -5353,7 +5360,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   if(OWNER){document.getElementById('pubnow').hidden=false;document.getElementById('pubnow').onclick=()=>autoPublish(true);
     DB.doc('sgmeta/pub').onSnapshot(s=>{PUBKEY=s.exists?(cl(s.data()).key||null):null;PUBSLK=s.exists?(cl(s.data()).slk||null):null;PUBREADY=true;schedulePub(500);},()=>{PUBREADY=true;});}
   if(OWNER){DB.doc('meta/icons').onSnapshot(s=>{ICONS=(s.exists&&cl(s.data()).ids)||{};drawIcons();schedulePub(1500);},()=>{});}
-  showImport();}catch(e){DB=null;}})().then(()=>{if(!DB)snapMode();else{document.title='기사단 운영실';sgInit();}});
+  showImport();}catch(e){DB=null;}})().then(()=>{if(!DB)snapMode();else{document.title='기사단 운영실';sgInit();vbStaff();}});
 </script>
 <script>
 /* 공개 화면 탭: 신청 / 이번 내전 / 토토 / 팀짜기 보드 / 내 점수 / 기록실(라이벌·동료·원수는 기록실 어워드 안에 있음) / 건의하기 */
