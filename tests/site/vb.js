@@ -17,6 +17,14 @@ module.exports=async({page,ctx,errs,out})=>{
  await free();await free();await free();await free();
  await page.click('[data-vs="b2"]');await free();assert.equal(await page.evaluate(()=>VB.seq[6].L),2);
  await page.click('[data-vs="b2"]');await page.click('[data-vs="b0"]');assert.equal(await page.evaluate(()=>VB.seq[6].L),0);
+
+ // 라인 바꾸기: 사람 + 고른 챔피언이 같이 이동, 상대 팀·순서는 그대로, 새로고침해도 유지
+ const st=()=>page.evaluate(()=>({b:VB.P.b.slice(),r:VB.P.r.slice(),v:vbView(),n:VB.seq.length})),A=await st();
+ await page.selectOption('[data-vl="b0"]','3');const B=await st();
+ assert.deepEqual([B.b[3],B.b[0],B.v.b.P[3],B.v.b.P[0]],[A.b[0],A.b[3],A.v.b.P[0],A.v.b.P[3]]);assert(B.v.b.P[3]);assert.deepEqual([B.r,B.v.r,B.v.b.B,B.n],[A.r,A.v.r,A.v.b.B,A.n]);
+ assert.equal(await page.evaluate(()=>document.activeElement.dataset.vl),'b3');assert.match(await page.textContent('#vbroom'),/팀으로 하는 중/);
+ await page.evaluate(()=>{vbAuto();vbDraw();});assert.deepEqual((await st()).b,B.b);assert.deepEqual(await page.evaluate(()=>vbNorm(JSON.parse(localStorage.getItem('lol-vb'))).P.b),B.b);
+ await page.selectOption('[data-vl="b3"]','0');assert.deepEqual(await st(),A);
  for(const w of [1200,390]){await page.setViewportSize({width:w,height:900});await page.waitForTimeout(300);await page.screenshot({path:out+'/vb-mid-'+w+'.png'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+w);}
  await page.reload();await page.waitForSelector('#vbgrid button');assert.equal((await seq()).length,7);
  assert.equal(await run(),'rP rP bP bP rP rB bB rB bB rP bP bP rP');
