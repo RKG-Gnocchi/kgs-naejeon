@@ -11,7 +11,7 @@ module.exports=async({page,out})=>{
   assert.equal(await f.locator('#ysel').count(),0);assert(await f.locator('#mons [data-mon^="2026-"]').count()>=3);
   // 가짜 2027년: 2026년 경기를 1·2·12월로 복사. old=연도(y)가 없는 예전 저장본
   const N=await page.evaluate(async old=>{const D=await relUnpack(SNAP.rel),G=D.games.map(g=>({...g,y:2026})),c=(L,f)=>L.map(g=>({...g,y:2027,d:f(g)}));
-   const L=G.slice(-20),dd=G[G.length-1].d;D.games=G.concat(c(L.slice(0,8),()=>'01/05'),c(L.slice(8,14),()=>'02/09'),c(L.slice(14),()=>dd));if(old)D.games.forEach(g=>delete g.y);
+   const L=G.slice(-20),e=G[G.length-1],dd=(e.room&&G.find(g=>g.room===e.room)||e).d/* 세트가 자정을 넘기면 첫 판 날짜로 묶여 보임 */;D.games=G.concat(c(L.slice(0,8),()=>'01/05'),c(L.slice(8,14),()=>'02/09'),c(L.slice(14),()=>dd));if(old)D.games.forEach(g=>delete g.y);
    SNAP.rel=D;document.getElementById('relFrame').srcdoc=relDoc(D);return {a:G.length,dd};},old);
   await f.locator('#ysel').waitFor({state:'attached'});await page.waitForTimeout(500);
   const shot=async n=>{await page.waitForTimeout(500);await page.screenshot({path:out+'/yy-'+d+n+'.png'});};
