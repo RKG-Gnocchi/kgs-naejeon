@@ -2583,7 +2583,7 @@ let PUBKEY=null,PUBREADY=false,PUBSLK=null;
 /* 이 화면의 버전 = BUILD(tools/kgs.py 가 index.html 을 고칠 때마다 올림). 저장할 때 sgmeta/pub 에 b 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
    서버의 Last-Modified 는 쓰면 안 됨: 같은 배포라도 '/' 와 '/index.html' 이 몇 초 달라 새로고침해도 옛 버전으로 나왔음. v 는 그 방식이던 12/28 판 화면을 멈추려고 적기만 함
    (버전이 다른 두 화면은 key 가 영원히 달라 서로 끝없이 번갈아 덮어씀). https 가 아니면(테스트·내 컴퓨터) 0 */
-const BUILD=1798526759303;
+const BUILD=1798526931130;
 const PUBV=location.protocol==='https:'?BUILD:0;let PUBVER=0;
 function pubOld(){const old=PUBVER>PUBV;let el=document.getElementById('pubold');if(!old){if(el)el.hidden=true;return false;}
   if(!el){el=document.createElement('div');el.id='pubold';el.setAttribute('role','alert');el.innerHTML='<span><b>이 화면은 옛 버전이에요.</b> 새 버전이 나와서, 여기서는 공개 화면을 갱신하지 않아요.</span><button type="button" class="go">새로고침</button>';
@@ -2599,7 +2599,7 @@ async function autoPublish(force){
   if(pubBusy||SNAPMODE||!DB||!OWNER)return;
   if(!SGREADY||!PUBREADY||!SGLREADY||!ROOMSREADY||!TOTOREADY||!(STKREADY||STKERR)){schedulePub(3000);return;}
   if(pubOld()){AUTOPUB=0;clearTimeout(apAT);apAT=null;pubMsg('옛 버전 화면이라 공개 화면을 갱신하지 않았습니다. 새로고침해 주세요.');return;}
-  const SR=snapRooms(),key=sgHash(snapKey(SR,ICONS,snapSu(),snapSl(),snapRv(SR))+JSON.stringify(sgSnap())+JSON.stringify(ttSnap())+JSON.stringify(totoSnap())+JSON.stringify([arSnap(),arSnap(EVG),exSnap()])+JSON.stringify(bpSnap())+relKey()+JSON.stringify(apSnap())+'|code:'+(typeof SRC==='string'?SRC.length:0)),bt=document.getElementById('pubnow');
+  const SR=snapRooms(),key=sgHash(snapKey(SR,ICONS,snapSu(),snapSl(),snapRv(SR))+JSON.stringify(sgSnap())+JSON.stringify(ttSnap())+JSON.stringify(totoSnap())+JSON.stringify([arSnap(),arSnap(EVG),exSnap()])+JSON.stringify(bpSnap())+relKey()+JSON.stringify(apSnap())+JSON.stringify(Object.entries(hxSnap()).sort((a,b)=>a[0]<b[0]?-1:1))+'|code:'+(typeof SRC==='string'?SRC.length:0)),bt=document.getElementById('pubnow');
   /* 반영 안 된 변경이 생기면 5초 뒤 자동 반영(버튼으로 즉시 반영도 가능) */
   if(!force){const dirty=key!==PUBKEY;if(bt){bt.classList.toggle('go',dirty);bt.textContent=dirty?'공개 화면 지금 갱신 (반영 안 된 변경 있음)':'공개 화면 지금 갱신';}
     if(dirty){if(!AUTOPUB){AUTOPUB=Date.now()+AP_WAIT;clearTimeout(apAT);apAT=setTimeout(autoPubTick,AP_WAIT);}
@@ -5940,7 +5940,7 @@ let PFS='b',PFD=1,PFL=-1;
 /* 활약 보정(팀 짜기 반영): 사람·라인별 보정값. 운영진만 경기 기록으로 계산(공개 화면에는 종류별 값을 올리지 않고 합계 SNAP.hx만) */
 const PFC={k:'',m:{}};
 function pfMap(){if(typeof SNAPMODE!=='undefined'&&SNAPMODE)return {};const G=(typeof games!=='undefined'&&games)||[],key=G.length+':'+G.reduce((a,g)=>a+(+g.t||0)+(g.st?1:0),0);
-  if(PFC.k!==key){const m={};try{perfCalc().forEach(x=>{if(x.cnt>=PFMIN&&x.b)(m[x.n]||(m[x.n]=[0,0,0,0,0]))[x.lane]=x.b;});}catch(_){}PFC.k=key;PFC.m=m;}return PFC.m;}
+  /* 경기·명단을 새로 받으면 다시 계산(명단이 경기보다 늦게 와도 값이 같게) */if(PFC.k!==key||PFC.g!==games||PFC.p!==pool){const m={};try{perfCalc().forEach(x=>{if(x.cnt>=PFMIN&&x.b)(m[x.n]||(m[x.n]=[0,0,0,0,0]))[x.lane]=x.b;});}catch(_){}PFC.k=key;PFC.g=games;PFC.p=pool;PFC.m=m;}return PFC.m;}
 function pfB(n,L){const a=pfMap()[String(n||'').trim()];return a?(+a[L]||0):0;}
 /* 최근 폼 보정(팀 짜기 반영): 최근 10번 최종 승패(다전제는 시리즈 하나) 승률 − 50% × 0.4, 최대 ±0.2, 3번 이상부터. 모든 라인에 같은 값 */
 const FMN=10,FMK=0.4,FMCAP=0.2,FMMIN=3;
@@ -5950,7 +5950,7 @@ function fmCalc(G){G=(G||[]).filter(g=>(g.w||[]).length&&(g.l||[]).length).slice
   const R={};out.forEach(o=>{const c={};o.L.forEach(g=>{g.w.forEach(n=>{n=String(n).trim();c[n]=(c[n]||0)+1;});g.l.forEach(n=>{n=String(n).trim();c[n]=(c[n]||0)-1;});});Object.keys(c).forEach(n=>(R[n]||(R[n]=[])).push(c[n]>0));});
   const m={};Object.keys(R).forEach(n=>{const r=R[n];if(r.length<FMMIN)return;const rc=r.slice(-FMN),v=Math.max(-FMCAP,Math.min(FMCAP,Math.round((rc.filter(Boolean).length/rc.length-.5)*FMK*100)/100));if(v)m[n]=[v,rc.filter(Boolean).length,rc.length];});return m;}
 const FMC={k:'',m:{}};
-function fmMap(){if(typeof SNAPMODE!=='undefined'&&SNAPMODE)return {};const G=(typeof games!=='undefined'&&games)||[],key=G.length+':'+G.reduce((a,g)=>a+(+g.t||0),0);if(FMC.k!==key){try{FMC.m=fmCalc(G);}catch(_){FMC.m={};}FMC.k=key;}return FMC.m;}
+function fmMap(){if(typeof SNAPMODE!=='undefined'&&SNAPMODE)return {};const G=(typeof games!=='undefined'&&games)||[],key=G.length+':'+G.reduce((a,g)=>a+(+g.t||0),0);if(FMC.k!==key||FMC.g!==games){try{FMC.m=fmCalc(G);}catch(_){FMC.m={};}FMC.k=key;FMC.g=games;}return FMC.m;}
 function fmB(n){const a=fmMap()[String(n||'').trim()];return a?(+a[0]||0):0;}
 /* 숨김 보정 합계(활약+최근 폼, 라인별): 공개 저장본에는 종류를 나누지 않은 합계(hx)만 올려 공개 화면 점수에 적용 */
 function hxSnap(){const P=pfMap(),F=fmMap(),o={};new Set(Object.keys(P).concat(Object.keys(F))).forEach(n=>{const v=[0,1,2,3,4].map(L=>Math.round((pfB(n,L)+fmB(n))*100)/100);if(v.some(Boolean))o[n]=v;});return o;}
