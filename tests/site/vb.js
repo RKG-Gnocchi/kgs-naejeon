@@ -19,6 +19,16 @@ module.exports=async({page,ctx,errs,out,tab})=>{
   await page.selectOption('[data-vl="b2"]','0');assert.deepEqual(await at(0),[[],[],'탑 내전 픽']);assert.match(await page.textContent('#vbstat .vb-ln .vb-p.b .vb-no'),/탑 라인으로 뛴 내전이 없어요/);
   assert.equal(await page.evaluate(()=>vbQuick(VB.P.b[0])[0][0]),'쓰레쉬','팀짜기 보드는 라인 상관없이');
   await page.evaluate(o=>{VB=vbNorm(JSON.parse(o[0]));MYREL.games=o[1];VBMOST=null;vbSave();vbDraw();},keep);}
+ // 줄 맞춤: 한 명만 그 라인 내전이 없어도 두 팀의 같은 줄·가운데 목록이 나란하고, 이름이 길어도 칸 밖으로 안 나감. 빈 팀도 같음
+ {const keep=await page.evaluate(()=>{const o=JSON.stringify(VB),P={b:[],r:[]},u=new Set();[0,1,2,3,4].forEach(L=>{const N=bdP().map(p=>p.n).filter(n=>!u.has(n)&&vbLaneTop(n,L).length>2).sort((a,b)=>b.length-a.length);['b','r'].forEach((t,i)=>{P[t][L]=N[i];u.add(N[i]);});});
+   P.r[1]=bdP().map(p=>p.n).find(n=>!u.has(n)&&!vbLaneTop(n,1).length);VB=vbNew();VB.P=P;vbDraw();return o;}),size=page.viewportSize();
+  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#vbtr .vb-row')].map(r=>!!r.querySelector('.vb-most'))),[true,false,true,true,true]);
+  for(const k of ['팀','빈 팀']){if(k==='빈 팀')await page.evaluate(()=>{VB=vbNew();vbDraw();});for(const w of [1200,1000,861,800,390,360]){await page.setViewportSize({width:w,height:900});await page.waitForTimeout(150);
+   const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),q=s=>[...document.querySelectorAll(s)],y=(e,k)=>Math.round(R(e)[k]),T=['b','r'].map(t=>document.getElementById('vbt'+t)),pool=document.querySelector('.vb-pool');
+    return {rows:T.map(t=>[...t.querySelectorAll('.vb-row')].map(r=>y(r,'top')+'~'+y(r,'bottom')).join()),box:T.concat(innerWidth>860?pool:[]).map(e=>y(e,'top')+'~'+y(e,'bottom')),grid:Math.round(R(pool).bottom-R(document.getElementById('vbgrid')).bottom),h:R(document.getElementById('vbgrid')).height,
+     out:T.flatMap(t=>[...t.querySelectorAll('*')].filter(e=>e.offsetWidth&&!e.closest('em')&&(R(e).right>R(t).right+.5||R(e).bottom>R(t).bottom+.5)).map(e=>e.className||e.tagName)),wide:document.documentElement.scrollWidth-innerWidth};});
+   assert.equal(m.rows[0],m.rows[1],'두 팀 줄 '+k+w);assert.equal(new Set(m.box).size,1,'칸 위아래 '+k+w+' '+m.box);assert.equal(m.grid,0);assert(m.h>200,'목록 높이 '+m.h);assert.deepEqual(m.out,[],'칸 밖 '+k+w);assert(m.wide<=0);}}
+  await page.setViewportSize(size);await page.evaluate(o=>{VB=vbNorm(JSON.parse(o));vbSave();vbDraw();},keep);}
  // 대회 순서
  await act('skip');assert.deepEqual(await seq(),['']);await act('undo');assert.equal((await seq()).length,0);
  await page.fill('#vbq','ㅌㅇㅅㅌㄷ');await page.press('#vbq','Enter');assert.deepEqual(await seq(),['트위스티드 페이트']);
