@@ -10,6 +10,15 @@ module.exports=async({page,ctx,errs,out,tab})=>{
  await page.evaluate(()=>{const N=bdP().filter(p=>p.w>3).slice(0,10).map(p=>p.n);SNAP.rooms=[{id:'x1',n:'시험 내전',t:Date.now(),mode:3,pick:{L:[0,1,2,3,4].map(i=>[N[i],0,0,1,N[i+5],0,0,1])}}];SNAP.bp.find(p=>p[0]===N[0])[14]=[['아리',12,58]];BDP=null;vbAuto();vbDraw();});
  await page.waitForSelector('.vb-most button');assert.match(await page.textContent('#vbroom'),/시험 내전 팀으로 하는 중/);assert.match(await page.textContent('#vbstat .vb-mc'),/아리12판 58%/);await page.screenshot({path:out+'/vb-stat.png',fullPage:true});
  assert.equal(await page.locator('.vb-nm em').count(),10);
+ // 많이 한 챔피언·내전 픽은 지금 맡은 라인으로 뛴 내전만: 서폿 하던 사람을 미드로 옮기면 서폿 챔피언은 안 나옴(라인 기록 없는 경기도 빠짐)
+ {const keep=await page.evaluate(()=>{const o=[JSON.stringify(VB),MYREL.games],n=VB.P.b[4],T=['x1','x2','x3'],g=(L,c,w)=>{const a=T.concat('x4');a.splice(L,0,n);return {w:w?a:[],l:w?[]:a,pc:{[n]:c},ln:w?{w:a,l:[]}:{w:[],l:a},kda:{[n]:'4/2/4'}};};
+   MYREL.games=[g(4,'쓰레쉬',1),g(4,'쓰레쉬',0),g(4,'레오나',1),g(2,'아리',1),{w:[n],l:[],pc:{[n]:'가렌'}}];VBMOST=null;vbDraw();return o;});
+  const at=i=>page.evaluate(i=>{const r=document.querySelectorAll('#vbtb .vb-row')[4],c=document.querySelectorAll('#vbstat .vb-ln')[i].querySelector('.vb-p.b');return [[...r.querySelectorAll('.vb-most button')].map(b=>b.title),[...c.querySelectorAll(':scope>.vb-cr')].map(b=>b.dataset.vm),[...c.querySelectorAll('h4')].pop().textContent];},i);
+  assert.deepEqual(await at(4),[['쓰레쉬 서폿 2판 1승','레오나 서폿 1판 1승'],['쓰레쉬','레오나'],'서폿 내전 픽']);
+  await page.selectOption('[data-vl="b4"]','2');assert.deepEqual(await at(2),[['아리 미드 1판 1승'],['아리'],'미드 내전 픽']);
+  await page.selectOption('[data-vl="b2"]','0');assert.deepEqual(await at(0),[[],[],'탑 내전 픽']);assert.match(await page.textContent('#vbstat .vb-ln .vb-p.b .vb-no'),/탑 라인으로 뛴 내전이 없어요/);
+  assert.equal(await page.evaluate(()=>vbQuick(VB.P.b[0])[0][0]),'쓰레쉬','팀짜기 보드는 라인 상관없이');
+  await page.evaluate(o=>{VB=vbNorm(JSON.parse(o[0]));MYREL.games=o[1];VBMOST=null;vbSave();vbDraw();},keep);}
  // 대회 순서
  await act('skip');assert.deepEqual(await seq(),['']);await act('undo');assert.equal((await seq()).length,0);
  await page.fill('#vbq','ㅌㅇㅅㅌㄷ');await page.press('#vbq','Enter');assert.deepEqual(await seq(),['트위스티드 페이트']);

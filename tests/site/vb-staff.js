@@ -1,7 +1,7 @@
 /* 운영진 화면 모의 밴픽 탭: 방 팀·모스트 불러오기, 밴픽, 공유 링크. node tests/site/run.js tests/site/vb-staff.js */
 const assert=require('assert');
 module.exports=async({page,errs,out})=>{const N=['가람','나래','다온','라온','마루','바다','사랑','아라','자람','차오'],J=o=>({j:JSON.stringify(o),u:1}),t=Date.now(),fs={'cfg/roles':{owner:['o@x.com'],editors:[]}};
- page.on('dialog',d=>d.accept());N.forEach((n,i)=>{fs['pool/p'+i]=J({n,t:'골드1',r:'탑',c:'일반',m:i?'':'Ahri 12판 58%, 자유 글, LeeSin 3판'});});fs['games/g1']=J({w:N.slice(0,5),l:N.slice(5),t:t-9e6,m:1,pc:{'가람':'아리','바다':'제드'},kda:{'바다':'3/2/5'}});
+ page.on('dialog',d=>d.accept());N.forEach((n,i)=>{fs['pool/p'+i]=J({n,t:'골드1',r:'탑',c:'일반',m:i?'':'Ahri 12판 58%, 자유 글, LeeSin 3판'});});fs['games/g1']=J({w:N.slice(0,5),l:N.slice(5),t:t-9e6,m:1,ln:{w:N.slice(0,5),l:N.slice(5)},pc:{'가람':'아리','바다':'제드'},kda:{'바다':'3/2/5'}});
  fs['rooms/r1']=J({n:'시험 방',t,mode:1,pickAt:t,pick:{L:[0,1,2,3,4].map(i=>[N[i],0,0,1,N[i+5],0,0,1]),s:[5,5],ch:[],nm:[]}});
  await page.addInitScript(()=>{window.__FAKEUSER={uid:'u1',email:'o@x.com',displayName:'O'};});
  await page.goto('http://kgs.test/');await page.evaluate(f=>{localStorage.clear();localStorage.setItem('fakefs',JSON.stringify(f));},fs);await page.goto('http://kgs.test/');
