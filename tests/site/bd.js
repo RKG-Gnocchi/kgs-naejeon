@@ -2,7 +2,7 @@
    python3 tests/site/live.py && node tests/site/run.js tests/site/bd.js --live */
 const assert=require('assert');
 module.exports=async({page,ctx,out})=>{await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});page.on('dialog',d=>d.accept());
- const U='http://kgs.test/',act=a=>page.click('#bdBoard [data-act="'+a+'"]'),ev=(f,a)=>page.evaluate(f,a),shot=async n=>{for(const w of [1200,360,390]){await page.setViewportSize({width:w,height:900});await ev(()=>scrollTo(0,0));await page.waitForTimeout(250);assert(await ev(()=>document.documentElement.scrollWidth<=innerWidth),n+' 가로 넘침 '+w);await page.locator('#bdBoard').screenshot({path:out+'/bd-'+n+'-'+w+'.png',style:'.stabs{position:static!important}'});}};
+ const U='http://kgs.test/',act=a=>page.click('#bdBoard [data-act="'+a+'"]'),ev=(f,a)=>page.evaluate(f,a),shot=async n=>{for(const w of [1200,360,390]){await page.setViewportSize({width:w,height:900});await ev(()=>scrollTo(0,0));await page.waitForTimeout(250);assert(await ev(()=>document.documentElement.scrollWidth<=innerWidth),n+' 가로 넘침 '+w);await page.locator('#bdBoard').screenshot({path:out+'/bd-'+n+'-'+w+'.png',style:'body header.top.top.top.top{position:static}'});}};
  await page.goto(U);await ev(()=>localStorage.clear());await page.goto(U+'?tab=bd');await page.waitForSelector('#bdnames button');await ev(()=>MYRELP);
  // 아무도 없고 신청자도 없으면 자동 넣기 버튼이 없음
  assert.equal(await ev(()=>{const f=window.suList;window.suList=()=>[];bdDraw();const n=document.querySelectorAll('#bdBoard [data-act=auto]').length;window.suList=f;bdDraw();return n;}),0);

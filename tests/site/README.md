@@ -15,7 +15,7 @@
 | `me.js` | 내 정보(이름·태그 한 번 저장) 자동 채우기·옮겨 오기·지우기 확인. `--live` 로 실행해요. |
 | `room.js` | 이번 내전(팀·라인 / 내전 토토) 안쪽 탭, 토토 표시·버튼·마감, 옛 링크 확인. `--live` 로 실행해요. |
 | `year.js` | 기록실 기간의 연도 구분(PC 버튼 / 폰 고르기 상자, 가짜 2027년 데이터). `--live` 로 실행해요. |
-| `nav.js` | 폰 왼쪽 메뉴(☰): 탭 목록·고르기·닫기·머리글·빨간 점·가로 넘침, PC 탭 줄 그대로인지. 그냥 실행하면 운영진, `--live` 로 실행하면 공개 화면. |
+| `nav.js` | 왼쪽 메뉴: 넓은 화면(펼침·접기·기억)과 좁은 화면(☰ 로 열기·닫기), 탭 목록·머리글·빨간 점·가로 넘침. 그냥 실행하면 운영진, `--live` 로 실행하면 공개 화면. |
 | `relbar.js` | 기록실 모든 탭에 안쪽 스크롤바·잘림이 없는지 여러 너비로 확인. `--live --bars`(스크롤바 보이게) 로 실행해요. |
 | `vb.js` | 모의 밴픽 확인(순서·피어리스·공유 링크). `--live` 로 실행해요. |
 | `staff.js` | 운영진 화면 틀: 묶은 탭·안쪽 탭·옛 주소·도움말·규칙 접기·너비별 넘침. |
@@ -30,5 +30,5 @@ python3 tests/site/live.py                           # 실제 공개 데이터 �
 node tests/site/run.js tests/site/example-live.js --live
 ```
 
-- 테스트 파일은 `module.exports=async({page,errs,tab,out})=>{…}` 모양이에요. 탭은 `await tab('me')`로 고르세요(PC는 탭 줄, 폰은 ☰ 메뉴). 결과물은 `out/`에 저장되고 커밋되지 않아요.
+- 테스트 파일은 `module.exports=async({page,errs,tab,out})=>{…}` 모양이에요. 탭은 `await tab('me')`로 고르세요(왼쪽 메뉴에서 고름, 탭 줄은 모든 너비에서 숨어 있어요). 결과물은 `out/`에 저장되고 커밋되지 않아요.
 - 운영진 화면을 띄우려면 `fakefs`에 `'cfg/roles':{owner:['o@x.com'],editors:[]}`를 넣고, `page.addInitScript`로 `window.__FAKEUSER={uid:'u1',email:'o@x.com'}`를 먼저 넣어요.

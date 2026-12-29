@@ -12,7 +12,7 @@ if(LIVE)await ctx.route(/firestore\.googleapis\.com/,r=>r.fulfill({status:404,bo
 await ctx.route('http://kgs.test/**',r=>{const u=new URL(r.request().url());const f=u.pathname==='/'?(LIVE?path.join(__dirname,'out/index-live.html'):path.join(ROOT,'index.html')):path.join(ROOT,u.pathname);if(fs.existsSync(f))r.fulfill({path:f});else r.fulfill({status:404,body:''});});
 const errs=[];const page=await ctx.newPage();page.on('pageerror',e=>errs.push('PAGEERR '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/ERR_TUNNEL|404/.test(m.text()))errs.push(m.text());});
 await require('./ddmock.js')({page});
-const step=require(path.resolve(process.argv[2]));/* 탭 고르기: PC 는 탭 줄, 폰(≤640px)은 ☰ 왼쪽 메뉴로 */
-const tab=async k=>{const q='[data-st="'+k+'"],[data-tabgrp="'+k+'"]',L=page.locator(q);if(await L.first().isVisible())return L.first().click();await page.click('.nv-btn');await page.click('[data-nv="'+k+'"]');await page.waitForFunction(()=>getComputedStyle(document.querySelector('.nv')).visibility==='hidden');};
+const step=require(path.resolve(process.argv[2]));/* 탭 고르기: 왼쪽 메뉴로. 넓은 화면(≥1024px)은 펼쳐진 목록에서 바로, 좁으면 ☰ 를 눌러 열고 고름 */
+const tab=async k=>{const x='[data-nv="'+k+'"]';await page.waitForSelector('[data-st="'+k+'"],[data-tabgrp="'+k+'"]',{state:'attached'});if(await page.evaluate(()=>document.documentElement.classList.contains('nv-pin')))return page.click(x);await page.click('.nv-btn');await page.click(x);await page.waitForFunction(()=>getComputedStyle(document.querySelector('.nv')).visibility==='hidden');};
 await step({b,ctx,page,errs,tab,out:path.join(__dirname,'out')});
 console.log('errors:',errs.length?errs.join('\n'):'none');await b.close();})().catch(e=>{console.error(e);process.exit(1);});

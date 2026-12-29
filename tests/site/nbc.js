@@ -1,5 +1,5 @@
 /* 신입 점검: 3전 3승 + 맞라인 우세 → 🔴 +2, 3전 3패(리플 없음) → 🟡 −1. 보정 적용·이대로 두기·팀 짜기 경고. node tests/site/run.js tests/site/nbc.js */
-module.exports=async({page,errs})=>{const assert=require('assert'),V=['가람','나래','다온','라온','마루','바다','사랑','아라','자람','차오'],J=o=>({j:JSON.stringify(o),u:1}),fs={'cfg/roles':{owner:['o@x.com'],editors:[]}},t0=Date.now()-30*864e5;
+module.exports=async({page,errs,tab})=>{const assert=require('assert'),V=['가람','나래','다온','라온','마루','바다','사랑','아라','자람','차오'],J=o=>({j:JSON.stringify(o),u:1}),fs={'cfg/roles':{owner:['o@x.com'],editors:[]}},t0=Date.now()-30*864e5;
  V.concat(['새싹','풋내']).forEach((n,i)=>{fs['pool/p'+i]=J({n,t:'골드1',r:'미드',c:'일반',a:''});});
  for(let i=0;i<6;i++){const a=V.slice(0,5),b=V.slice(5);fs['games/v'+i]=J({w:i%2?a:b,l:i%2?b:a,t:t0+i*36e5,k:0.1,m:1});}
  const st=(d,g,c)=>({TOTAL_DAMAGE_DEALT_TO_CHAMPIONS:d,GOLD_EARNED:g,MINIONS_KILLED:c,NEUTRAL_MINIONS_KILLED:0,CHAMPIONS_KILLED:8,NUM_DEATHS:2,ASSISTS:6});
@@ -12,7 +12,7 @@ module.exports=async({page,errs})=>{const assert=require('assert'),V=['가람','
  assert.equal(C['새싹'].lv,2);assert.equal(C['새싹'].add,2);assert.ok(C['새싹'].ld>0.25);assert.equal(C['새싹'].C,1);
  assert.equal(C['풋내'].lv,1);assert.equal(C['풋내'].add,-1);assert.equal(C['풋내'].ld,null);
  /* 데이터 풀 표 이름 옆 표시 + 기사단원 탭 패널 */
- await page.click('[data-tabbtn="pool"]');await page.evaluate(()=>setPV('card'));assert.ok(!(await page.isVisible('#nbchk')),'명단 화면에서는 안 뜸');
+ await tab('pool');await page.evaluate(()=>setPV('card'));assert.ok(!(await page.isVisible('#nbchk')),'명단 화면에서는 안 뜸');
  assert.equal((await page.textContent('#pvnb')).trim(),'신입 점검 2');assert.ok(!(await page.isVisible('#pttf')));
  await page.click('[data-pv="nb"]');await page.waitForSelector('#nbchk [data-nbcadj="a"][data-v="1"][data-n="새싹"]',{state:'visible'});assert.ok(!(await page.isVisible('#pgrid')),'탭에선 명단 숨김');
  assert.ok((await page.textContent('#nbchk')).includes('🔴 새싹'));assert.ok((await page.innerHTML('#pt')).includes('nbc-tag'));
