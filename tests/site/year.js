@@ -12,7 +12,7 @@ module.exports=async({page,out})=>{
   // 가짜 2027년: 2026년 경기를 1·2·12월로 복사. old=연도(y)가 없는 예전 저장본
   const N=await page.evaluate(async old=>{const D=await relUnpack(SNAP.rel),G=D.games.map(g=>({...g,y:2026})),c=(L,f)=>L.map(g=>({...g,y:2027,d:f(g)}));
    const L=G.slice(-20),dd=G[G.length-1].d;D.games=G.concat(c(L.slice(0,8),()=>'01/05'),c(L.slice(8,14),()=>'02/09'),c(L.slice(14),()=>dd));if(old)D.games.forEach(g=>delete g.y);
-   SNAP.rel=D;document.getElementById('relFrame').srcdoc=relExtTab(relTitleTab(REL_T.replace('__RELDATA__',()=>JSON.stringify(D).replace(/</g,'\\u003c'))));return {a:G.length,dd};},old);
+   SNAP.rel=D;document.getElementById('relFrame').srcdoc=relDoc(D);return {a:G.length,dd};},old);
   await f.locator('#ysel').waitFor({state:'attached'});await page.waitForTimeout(500);
   const shot=async n=>{await page.waitForTimeout(500);await page.screenshot({path:out+'/yy-'+d+n+'.png'});};
   const days=()=>f.locator('#tlbox').evaluate(e=>e.textContent);

@@ -19,8 +19,9 @@
 | `vb.js` | 모의 밴픽 확인(순서·피어리스·공유 링크). `--live` 로 실행해요. |
 | `staff.js` | 운영진 화면 틀: 묶은 탭·안쪽 탭·옛 주소·도움말·규칙 접기·너비별 넘침. |
 | `vb-staff.js` | 운영진 화면 모의 밴픽 탭 확인. |
+| `build.js` | 최종 빌드·룬: 리플 통계가 든 가짜 경기 → 저장본 → 기록실 타임라인·챔피언, 내 점수, 운영진 세부 내역. 라인 퀘스트 칸, 너비별 겹침·넘침까지 봐요. |
 | `fakefb.js` | 가짜 Firebase. 데이터는 `localStorage 'fakefs'`(문서 경로 → 객체)에 넣어요. 로그인은 `window.__FAKEUSER`로 해요. |
-| `ddmock.js` | 가짜 Data Dragon. 챔피언 그림은 주황 네모로 나와요. |
+| `ddmock.js` | 가짜 Data Dragon. 챔피언·아이템·룬 그림은 주황 네모로 나와요. 아이템·룬 이름은 `dditem.json`·`ddrune.json`(줄인 목록)에서 읽어요. |
 
 ```bash
 node tests/site/run.js tests/site/check.js          # 기본 확인
