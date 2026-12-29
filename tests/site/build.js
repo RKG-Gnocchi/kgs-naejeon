@@ -1,4 +1,4 @@
-/* 최종 빌드·룬: 운영진 경기(리플 통계 st) → 저장본(relPack) → 공개 화면(기록실 타임라인·챔피언, 내 점수)까지 이어서 확인.
+/* 최종 빌드·룬: 운영진 경기(리플 통계 st) → 저장본(relPack) → 공개 화면(기록실 전적·챔피언, 내 점수)까지 이어서 확인.
    node tests/site/run.js tests/site/build.js */
 const assert=require('assert');
 /* 라인별 챔피언·빌드 [챔피언,아이템 6,장신구,라인 퀘스트 칸,주문,룬 6] */
@@ -38,7 +38,7 @@ module.exports=async({page,ctx,errs,tab,out})=>{const T=Date.UTC(2026,11,27,12),
   await page.goto('http://kgs.test/?tab=rel');const f=page.frameLocator('#relFrame');await f.locator('[data-tab="tl"]').click();
   assert.equal(await f.locator('.tlgo').count(),2,'빌드 단추(시리즈 1 + 단판 1)');assert.equal(await f.locator('.tlno').innerText(),'리플 기록 없음');
   await f.locator('.tlgo').first().click();await f.locator('.bx-w .bx-r').first().waitFor();assert.equal(await f.locator('.bx-r').count(),10);await f.locator('.bx-q[data-n="라인 퀘스트 · 신속의 장화"]').waitFor();
-  assert.equal(await f.locator('.bx-sg [data-bxi]').count(),2);await lap(f.locator('#tlbox'),'타임라인');assert.equal(await f.locator('.bx-nm').last().evaluate(e=>e.firstChild.textContent),'별<u>사탕','이름은 글자 그대로');await wide('타임라인');await page.waitForTimeout(150);await page.screenshot({path:out+'/bx-tl-'+w+'.png',fullPage:true});
+  assert.equal(await f.locator('.bx-sg [data-bxi]').count(),2);await lap(f.locator('#tlbox'),'전적');assert.equal(await f.locator('.bx-nm').last().evaluate(e=>e.firstChild.textContent),'별<u>사탕','이름은 글자 그대로');await wide('전적');await page.waitForTimeout(150);await page.screenshot({path:out+'/bx-tl-'+w+'.png',fullPage:true});
   await f.locator('.bx-r .bx-i[data-n="삼위일체"]').first().click();assert.equal(await f.locator('.bx-tip').innerText(),'삼위일체');
   await f.locator('[data-bxi="1"]').click();assert.equal(await f.locator('[data-bxi="1"]').getAttribute('aria-pressed'),'true');await f.locator('[data-bxv="r"]').click();assert.equal(await f.locator('.bx-u').count(),10);await lap(f.locator('#tlbox'),'룬');await page.waitForTimeout(100);await page.screenshot({path:out+'/bx-rune-'+w+'.png',fullPage:true});
   await f.locator('.tlgo').first().click();assert.equal(await f.locator('.bx-w').count(),0,'다시 누르면 접힘');
