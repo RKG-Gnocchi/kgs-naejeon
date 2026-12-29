@@ -15,6 +15,8 @@ module.exports=async({b,ctx,page,errs,out})=>{const LIVE=process.argv.includes('
   assert(!await page.isVisible(BAR),'폰에서 탭 줄이 보임');assert(await page.isVisible('.nv-btn'));
   const T=await names(BAR);assert(T.length>=7);await page.click('.nv-btn');await W(300);assert(await op());
   assert.deepEqual(await page.$$eval('[data-nv] b',L=>L.map(x=>x.textContent)),T,'메뉴 = 탭 줄');assert.equal(await page.textContent('[data-nv][aria-current] b'),await cur());
+  // 안쪽 탭이 있는 탭은 이름 아래 작은 설명
+  for(const k of LIVE?['room','rel','plan','info']:['today','rec','pool','comp','set'])assert(await page.locator('[data-nv="'+k+'"] small').count()===1,'설명 없음 '+k);
   if(w===390)await page.screenshot({path:out+'/nav-'+(LIVE?'pub':'staff')+'.png'});
   // 모든 탭: 이름·맨 위·머리글 위치·가로 넘침
   const K=await page.$$eval('[data-nv]',L=>L.map(x=>x.dataset.nv));
