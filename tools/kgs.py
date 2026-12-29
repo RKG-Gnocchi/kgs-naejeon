@@ -7,9 +7,9 @@
     with s.rel() as r: r.rep('…', '…')          # 기록실 iframe(REL_T) 안 고치기
     s.patch('🆕 <b>무엇</b>: 설명', md='🆕 **무엇**: 설명')   # 패치 노트 두 곳(PATCH·패치노트.md)에 오늘 버전으로 추가
     s.patch('🛡️ 운영진 전용 …', public=False)   # 패치노트.md 에만
-    s.save()                                    # 여기서만 파일에 씀
+    s.save()                                    # 여기서만 파일에 씀. index.html 이 바뀌었으면 화면 버전(const BUILD)도 올림
 """
-import json, os, re, datetime
+import json, os, re, time, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, 'index.html'); MD = os.path.join(ROOT, '패치노트.md')
 
@@ -29,7 +29,7 @@ class _Rel:
 
 class Site:
     def __init__(self):
-        self.S = open(P, encoding='utf-8').read(); self.md = open(MD, encoding='utf-8').read(); self._md0 = self.md
+        self.S = open(P, encoding='utf-8').read(); self.md = open(MD, encoding='utf-8').read(); self._md0 = self.md; self._S0 = self.S
     def rep(self, a, b): self.rep_all(a, b, 1)
     def rep_all(self, a, b, n):
         c = self.S.count(a)
@@ -54,7 +54,13 @@ class Site:
         if not h: raise AssertionError(f'패치노트.md 에 {ver} 제목이 없음')
         nxt = self.md.find('\n## ', h.end()); nxt = len(self.md) if nxt < 0 else nxt
         body = self.md[h.end():nxt].rstrip('\n'); self.md = self.md[:h.end()] + body + '\n- ' + md + '\n\n' + self.md[nxt:].lstrip('\n')
+    def _build(self):
+        """화면 버전 올리기: 옛 화면이 공개 저장본을 덮어쓰지 않게 비교하는 번호(항상 커져야 함)."""
+        m = re.findall(r'const BUILD=(\d+);', self.S)
+        if len(m) != 1: raise AssertionError(f'const BUILD 가 {len(m)}번 있음(기대 1)')
+        self.S = self.S.replace(f'const BUILD={m[0]};', f'const BUILD={max(int(m[0]) + 1, int(time.time() * 1000))};')
     def save(self):
+        if self.S != self._S0: self._build(); self._S0 = self.S
         open(P, 'w', encoding='utf-8').write(self.S)
         if self.md != self._md0: open(MD, 'w', encoding='utf-8').write(self.md)
         print('저장했어요: index.html' + (' · 패치노트.md' if self.md != self._md0 else ''))
