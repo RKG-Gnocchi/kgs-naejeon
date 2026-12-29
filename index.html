@@ -2469,9 +2469,11 @@ function schedulePub(ms){clearTimeout(apT);apT=setTimeout(()=>{if(rsT){scheduleP
 /* 공개 화면(별도 페이지)은 예약 작업 “내전 공개 화면 갱신”이 다시 만든다. 주인 화면이 바뀐 내용을 감지하면 그 작업을 실행 */
 const PUBTRIG='trig_01LWQ6fPga5E6jGrvLZYrDhY';
 let PUBKEY=null,PUBREADY=false,PUBSLK=null;
-/* 이 화면의 버전 = 배포된 index.html 의 시각(Last-Modified). 저장할 때 sgmeta/pub 에 v 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
+/* 이 화면의 버전 = BUILD(tools/kgs.py 가 index.html 을 고칠 때마다 올림). 저장할 때 sgmeta/pub 에 b 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
+   서버의 Last-Modified 는 쓰면 안 됨: 같은 배포라도 '/' 와 '/index.html' 이 몇 초 달라 새로고침해도 옛 버전으로 나왔음. v 는 그 방식이던 12/28 판 화면을 멈추려고 적기만 함
    (버전이 다른 두 화면은 key 가 영원히 달라 서로 끝없이 번갈아 덮어씀). https 가 아니면(테스트·내 컴퓨터) 0 */
-const PUBV=location.protocol==='https:'?Date.parse(document.lastModified)||0:0;let PUBVER=0;
+const BUILD=1798523656588;
+const PUBV=location.protocol==='https:'?BUILD:0;let PUBVER=0;
 function pubOld(){const old=PUBVER>PUBV;let el=document.getElementById('pubold');if(!old){if(el)el.hidden=true;return false;}
   if(!el){el=document.createElement('div');el.id='pubold';el.setAttribute('role','alert');el.innerHTML='<span><b>이 화면은 옛 버전이에요.</b> 새 버전이 나와서, 여기서는 공개 화면을 갱신하지 않아요.</span><button type="button" class="go">새로고침</button>';
     el.querySelector('button').onclick=()=>location.reload();document.querySelector('header.top').after(el);}
@@ -2502,7 +2504,7 @@ async function autoPublish(force){
     const kk=new Date(Date.now()+9*36e5),pp=n=>String(n).padStart(2,'0'),snap={at:(kk.getUTCMonth()+1)+'/'+kk.getUTCDate()+' '+pp(kk.getUTCHours())+':'+pp(kk.getUTCMinutes()),rooms:snapRooms().filter(r=>Date.now()<=roomExp(r)),icons:ICONS,su:snapSu(),sl:snapSl(),bp:bpSnap(),sg:sgSnap(),tt:ttSnap(),to:totoSnap(),ar:arSnap(),hx:hxSnap(),evg:arSnap(EVG,1),ex:exSnap(),ap:apSnap(),rel:await relPack()};{const x=snapRv(snap.rooms);if(x){snap.rv=x.rv;if(x.rb)snap.rb=x.rb;if(x.tm&&Object.keys(x.tm).length)snap.tm=x.tm;if(x.tb)snap.tb=x.tb;if(x.en&&Object.keys(x.en).length)snap.en=x.en;if(x.eb)snap.eb=x.eb;}}const sj=JSON.stringify(snap);
     await M.callTool('Claude Code Remote','fire_trigger',{trigger_id:PUBTRIG,text:'SNAP_JSON:'+sj});
     try{sessionStorage.setItem('lol-pubt',String(Date.now()));}catch(e){}
-    PUBKEY=key;PUBSLK=slk;PUBVER=PUBV;DB.doc('sgmeta/pub').set({key,slk,at:Date.now(),v:PUBV}).catch(()=>{});psuClean(psd);if(bt){bt.classList.remove('go');bt.textContent='공개 화면 지금 갱신';}
+    PUBKEY=key;PUBSLK=slk;PUBVER=PUBV;DB.doc('sgmeta/pub').set({key,slk,at:Date.now(),b:PUBV,v:PUBV}).catch(()=>{});psuClean(psd);if(bt){bt.classList.remove('go');bt.textContent='공개 화면 지금 갱신';}
     const k=new Date(Date.now()+9*36e5),p=n=>String(n).padStart(2,'0');
     pubMsg(p(k.getUTCHours())+':'+p(k.getUTCMinutes())+' 공개 화면을 갱신했습니다.');}
   catch(e){const c=e&&e.code;pubMsg(c==='not_granted'||c==='consent_required'?'Claude Code Remote 연결을 허용해야 공개 화면이 갱신됩니다.':'공개 화면 갱신을 요청하지 못했습니다'+(c?' ('+c+')':'')+'.');if(c==='rate_limited'||c==='upstream_error')setTimeout(()=>schedulePub(1),60000);}
@@ -5730,7 +5732,7 @@ const PATCH=[["v1.14", "12/29", "", ["🔧 \u003cb>폰 왼쪽 메뉴\u003c/b>: �
 /* 안내실 '패치 노트': 업데이트 내역(최신순, 운영진 전용 기능은 뺌) */
 function patchMount(n){const sec=document.createElement('section');sec.id='patchPub';sec.className='hx-guide';
   sec.innerHTML='<header class="hx-top"><div class="hx-tt"><h1>패치 노트</h1></div></header><p class="sub" style="margin:0 0 16px">기사단 내전 페이지가 어떻게 바뀌어 왔는지 정리했어요. 최신 버전이 위에 있어요. 🆕 새 기능 · 🔧 변경 · 🐞 버그 수정</p>'+
-    '<div class="rules">'+PATCH.map(([v,d,t,L],i)=>'<details class="rbox pn"'+(i<2?' open':'')+'><summary><h3 class="gd-h" style="display:inline">'+v+' <small style="font-weight:400;color:var(--muted,#5b616b)">'+d+'</small></h3>'+(t?'<div class="pn-t">'+t+'</div>':'')+'</summary><ul class="rl">'+L.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>').join('')+'</div>';
+    '<div class="rules">'+PATCH.filter(p=>p[3].length).map(([v,d,t,L],i)=>'<details class="rbox pn"'+(i<2?' open':'')+'><summary><h3 class="gd-h" style="display:inline">'+v+' <small style="font-weight:400;color:var(--muted,#5b616b)">'+d+'</small></h3>'+(t?'<div class="pn-t">'+t+'</div>':'')+'</summary><ul class="rl">'+L.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>').join('')+'</div>';
   if(!document.getElementById('pncss')){const st=document.createElement('style');st.id='pncss';st.textContent='#patchPub details.pn>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}#patchPub details.pn>summary::-webkit-details-marker{display:none}#patchPub details.pn>summary>h3{flex:1 1 auto;min-width:0;margin:0}#patchPub details.pn>summary::after{content:"펼치기 ▾";order:2;flex:none;white-space:nowrap;font-size:12.5px;color:#5b616b}#patchPub details.pn[open]>summary::after{content:"접기 ▴"}#patchPub .pn-t{order:3;flex:1 1 100%;font-size:13.5px;color:#5b616b;margin-top:2px}body.snap #patchPub details.pn>summary{margin-block:0;padding-block:6px;min-height:44px;box-sizing:border-box}#patchPub .rl ul{margin:4px 0 2px;padding-left:18px}#patchPub .rl ul li{font-size:.95em}';document.head.appendChild(st);}
   n.appendChild(sec);}
 /* 공개 화면 '안내실' 탭: 안쪽 탭으로 내전 규칙(rule)·사용 설명서(guide)·패치 노트(patch). 고른 안쪽 탭은 localStorage 'lol-inf', 옛 주소 ?tab=rule·guide·patch 도 그대로 열림 */
@@ -5949,7 +5951,7 @@ document.getElementById('rooms').addEventListener('click',e=>{
   DB.doc('meta/kal').onSnapshot(s=>{KAL=s.exists?(cl(s.data()).m||{}):{};KALREADY=true;kalRec();},()=>{KALREADY=true;});
   DB.doc('meta/pcm').onSnapshot(s=>{PCM=s.exists?(cl(s.data()).m||{}):{};drawPGrid();},()=>{});
   if(OWNER){document.getElementById('pubnow').hidden=false;document.getElementById('pubnow').onclick=()=>autoPublish(true);
-    DB.doc('sgmeta/pub').onSnapshot(s=>{PUBKEY=s.exists?(cl(s.data()).key||null):null;PUBSLK=s.exists?(cl(s.data()).slk||null):null;PUBVER=s.exists?+cl(s.data()).v||0:0;PUBREADY=true;pubOld();schedulePub(500);},()=>{PUBREADY=true;});}
+    DB.doc('sgmeta/pub').onSnapshot(s=>{PUBKEY=s.exists?(cl(s.data()).key||null):null;PUBSLK=s.exists?(cl(s.data()).slk||null):null;PUBVER=s.exists?+cl(s.data()).b||0:0;PUBREADY=true;pubOld();schedulePub(500);},()=>{PUBREADY=true;});}
   if(OWNER){DB.doc('meta/icons').onSnapshot(s=>{ICONS=(s.exists&&cl(s.data()).ids)||{};drawIcons();schedulePub(1500);},()=>{});}
   showImport();}catch(e){DB=null;}})().then(()=>{if(!DB)snapMode();else{document.title='기사단 운영실';sgInit();vbStaff();}});
 </script>
