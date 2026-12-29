@@ -40,5 +40,7 @@ module.exports=async({page,ctx,errs,tab})=>{const U='http://kgs.test/',J=o=>({j:
   return {old:rcParse(ta).map(x=>[x.ps.length,x.z]),now:rcParse(hr).map(x=>[x.ps.length,!!x.z]),two:rcParse(hr+'\n'+ta+'. 끝').length,long:rcParse(ta+'.'+'a'.repeat(27000)).map(x=>x.z),bad:await stUnz('abcd'),big:await stUnz(await gz('"'+'a'.repeat(5e6)+'"')),nine:await stUnz(await gz({k:['A'],v:ten([1]).slice(1),m:{}})),odd:[odd.S[0],odd.m,Object.getPrototypeOf(odd.S[0])===Object.prototype]};},[hr,ta]);
  assert.deepEqual(r,{old:[[10,undefined]],now:[[10,true]],two:2,long:[undefined],bad:null,big:null,nine:null,odd:[{GOLD_EARNED:5},{gameLength:1},true]});
  /* 깨진 통계여도 승패는 기록 */
- await page.evaluate(([c,t])=>{__FS['inbox/zz']={c,t};localStorage.setItem('fakefs',JSON.stringify(__FS));},[ta+'.abcd',Date.now()+5]);o=await staff();await o.waitForFunction(()=>Object.keys(__FS).filter(k=>k.startsWith('games/')).length===3,null,{timeout:15000});g=(await G(o)).filter(x=>!x.st);assert.equal(g.length,1);assert.equal(Object.keys(g[0].kda).length,10);await o.close();
+ await page.evaluate(([c,t])=>{__FS['inbox/zz']={c,t};localStorage.setItem('fakefs',JSON.stringify(__FS));},[ta+'.abcd',Date.now()+5]);o=await staff();await o.waitForFunction(()=>Object.keys(__FS).filter(k=>k.startsWith('games/')).length===3,null,{timeout:15000});g=(await G(o)).filter(x=>!x.st);assert.equal(g.length,1);assert.equal(Object.keys(g[0].kda).length,10);
+ /* 통계 없이 기록된 경기는 운영진 "리플 등록"으로 채움(새 경기로 늘지 않음) */
+ await o.setInputFiles('#grff',file('KR-103.rofl',N));await o.waitForFunction(()=>/채웠어요/.test(document.getElementById('grfo').textContent),null,{timeout:15000});g=await G(o);assert.equal(g.length,3);assert(g.every(x=>Object.keys(x.st).length===10));await o.close();
  console.log('공개 화면 리플 OK');};
