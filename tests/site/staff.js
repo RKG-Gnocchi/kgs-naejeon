@@ -5,7 +5,7 @@ module.exports=async({page,errs,out})=>{const N=['가람','나래','다온','라
  fs['rooms/r1']=J({n:'월요일 내전',t,mode:3,pickAt:t,pick:{L:[0,1,2,3,4].map(i=>[N[i],0,0,1,N[i+5],0,0,1]),s:[5,5],ch:[],nm:[]}});
  await page.addInitScript(()=>{window.__FAKEUSER={uid:'u1',email:'o@x.com',displayName:'O'};});
  await page.setViewportSize({width:1200,height:900});await page.goto(U);await page.evaluate(f=>{localStorage.clear();localStorage.setItem('fakefs',JSON.stringify(f));},fs);
- const load=async h=>{await page.goto('about:blank');await page.goto(U+(h||''));await page.waitForSelector('[data-tabgrp="set"]:visible');await page.waitForTimeout(300);};
+ const load=async h=>{await page.goto('about:blank');await page.goto(U+(h||''));await page.waitForSelector('[data-tabgrp="set"]:not([hidden])',{state:'attached'});await page.waitForTimeout(300);};
  const vis=q=>page.$$eval(q,L=>L.filter(x=>x.offsetWidth).map(x=>x.firstChild.textContent)),on=()=>page.evaluate(()=>[curTab(),document.querySelector('.tabs [aria-selected=true]').dataset.tabgrp,[...document.querySelectorAll('.gtabs [aria-selected=true]')].filter(b=>b.offsetWidth).map(b=>b.firstChild.textContent).join()]);
  await load();assert.deepEqual(await vis('.tabs button'),['오늘의 내전','기록','모의 밴픽','기사단원','대회','건의함','설정']);
  assert.deepEqual(await vis('.gtabs button'),['내전 신청','내전 방','이벤트 내전','내전 토토']);assert.deepEqual(await on(),['today','today','내전 방']);
@@ -27,7 +27,7 @@ module.exports=async({page,errs,out})=>{const N=['가람','나래','다온','라
  await page.click('#rfold');assert(await body.isVisible());assert.equal(await page.textContent('#rfold'),'모두 접기');await page.click('#rfold');assert(await body.isHidden());
  // 너비별: 가로 넘침·머리 한 줄·방 이름·입력칸
  for(const w of [1200,760,390,360]){await page.setViewportSize({width:w,height:900});await load('#today');
-  const r=await page.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),h=q('header.top h1'),b=q('header.top .pgrp');return {one:Math.abs((h.top+h.bottom)/2-(b.top+b.bottom)/2)<6,rt:q('.rm .rt').width,top:Math.round(q('.tp.on').top)};});
+  const r=await page.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),h=q('header.top h1'),c=document.querySelector('header.top .nv-cur'),e=c.offsetWidth?c.getBoundingClientRect():h/* 폰: 제목 + 지금 탭 이름 */,b=q('header.top .pgrp');return {one:Math.abs((h.top+e.bottom)/2-(b.top+b.bottom)/2)<6&&e.right<=b.left,rt:q('.rm .rt').width,top:Math.round(q('.tp.on').top)};});
   assert(r.one,'머리가 한 줄이 아님 '+w);assert(r.rt>150,'방 이름 칸이 좁음 '+w+' '+r.rt);console.log(w,'내용 시작',r.top);
   for(const k of await page.evaluate(()=>TABS)){await page.evaluate(k=>{setTab(k,true);scrollTo(0,0);},k);await page.waitForTimeout(120);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+w+' '+k);if(w===1200||w===390)await page.screenshot({path:out+'/st-'+w+'-'+k+'.png'});
    if(k==='bet')assert(await page.evaluate(()=>{const t=document.querySelector('.betf textarea').getBoundingClientRect(),b=document.querySelector('.betbox').getBoundingClientRect();return t.right<=b.right-8;}),'내기 규칙 칸 넘침');}}

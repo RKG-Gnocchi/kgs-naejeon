@@ -1,7 +1,7 @@
 /* 모의 밴픽: 대회·랭크 순서, 되돌리기, 라인 바꾸기, 피어리스 잠금, 새로고침 유지, 공유 링크, 방 팀 불러오기.
    python3 tests/site/live.py && node tests/site/run.js tests/site/vb.js --live */
 const assert=require('assert');
-module.exports=async({page,ctx,errs,out})=>{
+module.exports=async({page,ctx,errs,out,tab})=>{
  page.on('dialog',d=>d.accept());await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});
  const U='http://kgs.test/';await page.goto(U);await page.evaluate(()=>{localStorage.clear();});await page.goto(U+'?tab=vb');await page.waitForSelector('#stRoom:not(.soff) #vbPub:not([hidden]) #vbgrid button');
  const seq=()=>page.evaluate(()=>VB.seq.map(x=>x.c)),free=()=>page.click('#vbgrid button:not([disabled])'),turn=()=>page.textContent('#vbturn b'),act=a=>page.click('#vbPub [data-va="'+a+'"]');
@@ -54,7 +54,7 @@ module.exports=async({page,ctx,errs,out})=>{
  for(const w of [1200,390]){await page.setViewportSize({width:w,height:900});await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(300);await page.screenshot({path:out+'/st-bd-'+w+'.png'});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'보드 가로 넘침 '+w);}
  await page.click('#bdBoard [data-act="vb"]');assert(await page.isVisible('#vbPub'));assert(await page.isHidden('#bdBoard'));assert.deepEqual(await page.evaluate(()=>[VB.P.b,VB.P.r,VB.rs]),await page.evaluate(()=>[BD.a,BD.b,'']));
  await page.goto(U);await page.waitForSelector('#vbPub:not([hidden])');assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'plan');
- await page.click('.stabs [data-st="info"]');await page.click('[data-inf="guide"]');await page.click('[data-gdgo="bd"]');assert(await page.isVisible('#bdBoard'));
+ await tab('info');await page.click('[data-inf="guide"]');await page.click('[data-gdgo="bd"]');assert(await page.isVisible('#bdBoard'));
  await page.goto(U+'?tab=vb');await page.waitForSelector('#vbgrid button');assert(await page.isVisible('#vbPub'));
  // 망가진 코드·이상한 값
  const bad=await page.evaluate(()=>{const x='<img src=x onerror=window.XSS=1>',v=vbNorm({P:{b:[x,1,null]},seq:[{c:'없는챔프'},{c:'아리'},{c:'아리'},{c:'제드'}],hist:[null,{b:'x'}]});VB=v;vbDraw();return [v.seq.length,v.hist.length,window.XSS];});assert.deepEqual(bad,[2,1,undefined]);

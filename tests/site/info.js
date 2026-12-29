@@ -1,22 +1,22 @@
 /* 안내실: 안쪽 탭 바꾸기, 새로고침 유지, 옛 주소(?tab=rule·guide·patch), 설명서의 '열기' 버튼, 가로 넘침.
    python3 tests/site/live.py && node tests/site/run.js tests/site/info.js --live */
 const assert=require('assert');
-module.exports=async({page,out})=>{const U='http://kgs.test/',ids={rule:'rulePub',guide:'guidePub',patch:'patchPub'};
+module.exports=async({page,out,tab})=>{const U='http://kgs.test/',ids={rule:'rulePub',guide:'guidePub',patch:'patchPub'};
  const on=async k=>{await page.waitForSelector('#infoRoom:not(.soff) #'+ids[k]+':not([hidden])');for(const x in ids)assert.equal(await page.isVisible('#'+ids[x]),x===k,k+' 에서 '+x);assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'info');assert.equal(await page.getAttribute('#infoRoom>.hx-rtabs [aria-selected=true]','data-inf'),k);};
- await page.goto(U);await page.evaluate(()=>localStorage.clear());await page.goto(U);await page.click('.stabs [data-st="info"]');await on('rule');
+ await page.goto(U);await page.evaluate(()=>localStorage.clear());await page.goto(U);await tab('info');await on('rule');
  assert.equal(await page.locator('.stabs :is([data-st=rule],[data-st=guide],[data-st=patch])').count(),0);
  for(const k in ids){await page.goto(U+'?tab='+k);await on(k);}
  await page.goto(U);await on('patch');
  await page.click('[data-inf="guide"]');await on('guide');await page.click('[data-gdgo="rule"]');await on('rule');
  await page.click('[data-rt="ev"]');assert(await page.isVisible('#rulePub .hx-evrules'));await page.click('[data-rt="base"]');
- await page.click('[data-inf="guide"]');await page.click('[data-gdgo="rel"]');assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'rel');await page.click('.stabs [data-st="info"]');
+ await page.click('[data-inf="guide"]');await page.click('[data-gdgo="rel"]');assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'rel');await tab('info');
  for(const w of [1200,360])for(const k in ids){await page.setViewportSize({width:w,height:900});await page.click('[data-inf="'+k+'"]');await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(500);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+k+w);await page.screenshot({path:out+'/inf-'+k+'-'+w+'.png'});}
- // 머리글은 한 줄: 제목 + 버튼 묶음(.pgrp: 내 정보·앱 설치·알림·밝기). 가운데 높이가 같고, 겹치거나 화면·머리글 밖으로 나가지 않음 (제목 x 는 칸이 아니라 글자 폭)
+ // 머리글은 한 줄: (폰은 ☰ +) 제목(폰은 아래에 지금 탭 이름) + 버튼 묶음(.pgrp: 내 정보·앱 설치·알림·밝기). 가운데 높이가 같고, 겹치거나 화면·머리글 밖으로 나가지 않음 (제목 x 는 칸이 아니라 글자 폭)
  for(const w of [1200,360,327]){await page.setViewportSize({width:w,height:700});await page.goto(U);await page.waitForSelector('body.snap header.top>.pgrp>.thtog');
-  const r=await page.evaluate(()=>{const h=document.querySelector('header.top'),h1=h.querySelector(':scope>h1'),g=h.querySelector(':scope>.pgrp'),bx=e=>{const b=e.getBoundingClientRect();return {l:b.left,r:b.right,c:(b.top+b.bottom)/2};},tx=document.createRange();tx.selectNodeContents(h1);const t=bx(tx);
-   return {h:bx(h),t:{l:t.l,r:t.r,c:bx(h1).c},g:bx(g),b:[...g.children].filter(e=>e.offsetWidth).map(e=>({k:e.className,...bx(e)})),no:['.mebtn','.pbtn-app','.pbtn:not(.pbtn-app)','.thtog'].filter(q=>{const e=g.querySelector(':scope>'+q);return !e||!e.offsetWidth;}),out:h.querySelectorAll(':scope>.thbtn').length,sw:document.documentElement.scrollWidth,iw:innerWidth};});
+  const r=await page.evaluate(()=>{const h=document.querySelector('header.top'),h1=h.querySelector(':scope>h1'),g=h.querySelector(':scope>.pgrp'),bx=e=>{const b=e.getBoundingClientRect();return {l:b.left,r:b.right,c:(b.top+b.bottom)/2};},tx=document.createRange();tx.selectNodeContents(h1);const t=bx(tx),cu=h.querySelector(':scope>.nv-cur'),mb=h.querySelector(':scope>.nv-btn'),a=h1.getBoundingClientRect(),z=(cu.offsetWidth?cu:h1).getBoundingClientRect();if(cu.offsetWidth){tx.selectNodeContents(cu);t.r=Math.max(t.r,bx(tx).r);}
+   return {h:bx(h),t:{l:t.l,r:t.r,c:(a.top+z.bottom)/2},m:mb.offsetWidth?bx(mb):null,cu:cu.offsetWidth?cu.textContent:'',g:bx(g),b:[...g.children].filter(e=>e.offsetWidth).map(e=>({k:e.className,...bx(e)})),no:['.mebtn','.pbtn-app','.pbtn:not(.pbtn-app)','.thtog'].filter(q=>{const e=g.querySelector(':scope>'+q);return !e||!e.offsetWidth;}),out:h.querySelectorAll(':scope>.thbtn').length,sw:document.documentElement.scrollWidth,iw:innerWidth};});
   const say=m=>'머리글 '+w+' '+m+' '+JSON.stringify(r),E=.5;
-  assert.deepEqual(r.no,[],say('버튼 없음'));assert.equal(r.out,0,say('묶음 밖 버튼'));
+  assert.deepEqual(r.no,[],say('버튼 없음'));assert.equal(!!r.m,w<=640,say('☰'));assert.equal(r.cu,w<=640?'안내실':'',say('지금 탭 이름'));if(r.m)assert(Math.abs(r.m.c-r.g.c)<3&&r.m.l>=r.h.l-E&&r.m.r<=r.t.l+E,say('☰ 위치'));assert.equal(r.out,0,say('묶음 밖 버튼'));
   assert(Math.abs(r.t.c-r.g.c)<3,say('제목·버튼 묶음 가운데 높이'));for(const b of r.b)assert(Math.abs(b.c-r.t.c)<3,say('버튼 가운데 높이 '+b.k));
   assert(r.t.r<=r.g.l+E,say('제목과 버튼 겹침'));r.b.forEach((b,i)=>assert(b.l>=(i?r.b[i-1].r:r.g.l)-E&&b.r<=r.g.r+E,say('버튼 겹침·묶음 밖 '+b.k)));
   assert(r.t.l>=r.h.l-E&&r.g.r<=r.h.r+E&&r.h.r<=r.iw&&r.sw<=r.iw,say('가로 넘침'));}
