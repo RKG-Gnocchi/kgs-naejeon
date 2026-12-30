@@ -17,7 +17,7 @@ module.exports=async({page,out})=>{const U='http://kgs.test/',J=o=>({j:JSON.stri
  /* 전적에도 킬이 없으면 킬 관여도 모름. 같은 판의 상대 팀, 다른 판은 그대로 */
  assert.equal(at(1,N[5],4).kp,null);S[0].forEach((a,j)=>{if(a.full)['kda','dmg','gold','vis','tur','obj','kp','tank','cc'].forEach(k=>assert.equal(a[k],S[1][j][k]));});assert.equal(S[0].filter(s=>!s.full).length,12);
  /* 점수: 모르는 값은 0(평균)으로, 비교 평균에도 넣지 않음 */
- {const W0={kda:.3,dmg:.35,gold:.25,tur:.1},s=at(1,N[0],2),z0=sum(Object.keys(W0).map(k=>{if(s[k]==null)return 0;const v=S[1].filter(x=>x.L===0&&x[k]!=null).map(x=>x[k]),m=sum(v)/v.length;return W0[k]*(s[k]-m)/Math.sqrt(sum(v.map(x=>(x-m)**2))/v.length);}));near(s.z0,z0,'라인 점수');assert.equal(S[1].filter(x=>x.L===0&&x.dmg!=null).length,15);}
+ {const W0={kda:.3,dmg:.35,gold:.25,tur:.1},W1={kda:.3,dmg:.15,gold:.15,tur:.1,tank:.2,cc:.1},s=at(1,N[0],2),q=(W,f)=>sum(Object.keys(W).map(k=>{if(s[k]==null)return 0;const v=S[1].filter(x=>x.L===0&&x[k]!=null&&f(x)).map(x=>x[k]),m=sum(v)/v.length;return W[k]*(s[k]-m)/Math.sqrt(sum(v.map(x=>(x-m)**2))/v.length);})),z0=(9*q(W1,x=>x.ty==='탱커')+10*q(W0,()=>true))/19;assert.equal(s.ty,'탱커');assert.equal(S[1].filter(x=>x.L===0&&x.ty==='탱커').length,9);near(s.z0,z0,'유형별 점수');near(s.z,s.z0,'티어가 모두 같으면 티어 보정 없음');assert.equal(S[1].filter(x=>x.L===0&&x.dmg!=null).length,15);}
  /* 팀 짜기·공개 저장본·운영진 표는 PFFULL 값. 인분·지표는 고치기와 상관없음 */
  const R=await page.evaluate(()=>[false,true].map(f=>perfCalc(f).map(x=>({n:x.n,L:x.lane,b:x.b,cnt:x.cnt})))),on=await page.evaluate(()=>PFFULL);assert.equal(on,false,'적용하면 이 검사와 미리 보기 글을 같이 고칠 것');
  const pf=await page.evaluate(()=>{PFC.k='';return pfMap();});R[+on].forEach(x=>assert.equal((pf[x.n]||[])[x.L]||0,x.b||0,x.n));
