@@ -548,11 +548,14 @@ body.snap .banrow input.cebad{border-color:#b8323f;background:#fbe7e9}
 .hx-rpa .hx-go{border-color:#23272e;background:#23272e;color:#ffffff;font-weight:800}.hx-rpa button:disabled{opacity:.6;cursor:default}
 body.snap #snapnote .hx-past{gap:0;word-break:keep-all;margin:0 0 22px;padding:16px 20px;border:1px solid #e4e2dc;border-radius:14px;background:#fffffe}body.snap #snapnote .hx-room+.hx-past{margin-top:16px}body.snap #snapnote .hx-room:not([data-none])+.hx-past{margin-top:44px}.hx-past .hx-rp{margin:0;padding:0;border:0}.hx-past .hx-rpp{margin:16px 0 0;padding:16px 0 0;border:0;border-top:1px solid #e4e2dc;background:none}
 .ctl details{border-top:1px solid var(--line)}.ctl summary{cursor:pointer;padding:12px 0;word-break:keep-all}.ctl summary small{color:var(--muted);font-size:13px;margin-left:4px}.ctl dl{margin:0;padding-bottom:6px}.ctl dl>div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 12px;padding:0 0 12px}.ctl dt{font-weight:700;font-size:14px;line-height:26px}.ctl dt small{color:var(--muted);font-weight:400}.ctl dd{margin:0;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px}.ctl dd span{display:inline-flex;align-items:center;gap:5px;min-height:26px;white-space:nowrap}.ctl dd img{width:24px;height:24px;border-radius:6px;background:var(--line)}@media(max-width:600px){.ctl dl>div{grid-template-columns:minmax(0,1fr)}}#czb{margin:2px 0 12px}#czed .cz-t{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:520px}#czed .cz-t button{padding-inline:4px;white-space:nowrap}#czed .cz-t button[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:var(--blue-bg);font-weight:700}#czed .cz-t small{display:inline-block;min-width:18px;margin-left:6px;border-radius:9px;background:var(--blue);color:var(--card);font-size:11.5px;line-height:18px;text-align:center}
-.cz-h{margin:12px 0;font-size:14px;word-break:keep-all}.cz-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.cz-f input{width:180px}.cz-f>div{display:flex;flex-wrap:wrap;gap:6px}.cz-f p,.cz-z p{margin:0;color:var(--muted);font-size:13.5px}
-.cz-g{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}@media(max-width:700px){.cz-g{grid-template-columns:minmax(0,1fr)}}.cz-z{border:1px solid var(--line);border-radius:12px;padding:10px 12px 14px;min-height:104px}.cz-z.un{border-style:dashed;grid-column:1/-1;min-height:86px}.cz-z h4{margin:0 0 6px}.cz-z h4 button{border:0;background:none;padding:4px 0;font:inherit;font-size:15px;font-weight:700;color:inherit;text-align:left;width:100%;cursor:inherit}.cz-z h4 small{color:var(--muted);font-weight:400}.cz-z>div{display:flex;flex-wrap:wrap;gap:6px}
+.cz-h{margin:12px 0;font-size:14px;word-break:keep-all}.cz-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.cz-f input{width:180px}.cz-f>div{display:flex;flex-wrap:wrap;gap:6px}.cz-f p,.cz-cs p{margin:0;color:var(--muted);font-size:13.5px}
+.cz-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 12px}/* 한 줄에 놓인 유형끼리 머리·챔피언·수치 줄 높이를 맞춤(subgrid) */.cz-z{grid-column:span var(--s,6);grid-row:span 3;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;gap:0;margin-bottom:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px}.cz-z.un{border-style:dashed;grid-row:span 2}@media(max-width:760px){.cz-z{grid-column:1/-1}}
+.cz-hd{display:flex;align-items:center;gap:6px;min-height:36px;margin-bottom:6px}.cz-hd h4{flex:1;min-width:0;margin:0}.cz-hd h4 button{border:0;background:none;padding:4px 0;font:inherit;font-size:15px;font-weight:700;color:inherit;text-align:left;width:100%;cursor:inherit}.cz-hd h4 small{color:var(--muted);font-weight:400}.cz-hd input{flex:1;min-width:0}.cz-hd .sm,.cz-m .sm{flex:none;min-height:32px;padding:4px 10px;font-size:13px}.cz-cs{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;min-height:38px}
+.cz-m{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px}.cz-m p{margin:6px 0 0;color:var(--muted);word-break:keep-all}.cz-m p b{color:var(--text)}.cz-m h5{margin:12px 0 6px;font-size:13.5px}.cz-m h5 small{margin-left:4px;color:var(--muted);font-weight:400;font-size:13px}#czed .no{color:var(--bad);font-weight:700}.cz-x{display:flex;flex-wrap:wrap;gap:6px}.cz-x button{min-height:34px;padding:4px 10px;font-size:13.5px;font-weight:500}.cz-x button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-bg);color:var(--blue);font-weight:700}
+.cz-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px 14px}.cz-w div{display:flex;align-items:center;gap:4px}.cz-w span{flex:1;white-space:nowrap}.cz-w b{width:42px;text-align:center;font-variant-numeric:tabular-nums}.cz-w .z :is(span,b){color:var(--muted);font-weight:400}.cz-w button{width:34px;min-height:34px;padding:0;font-size:16px}#czed .cz-add{min-height:36px}
 .cz-g.pick .cz-z{cursor:pointer}.cz-z.over{border-color:var(--blue);border-style:solid;background:var(--blue-bg)}@media(hover:hover){.cz-g.pick .cz-z:hover{border-color:var(--blue);border-style:solid;background:var(--blue-bg)}}
 #czed .cz-c{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:3px 10px 3px 5px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:14px;white-space:nowrap;cursor:grab}#czed .cz-c img{width:26px;height:26px;border-radius:6px;background:var(--line)}#czed .cz-c small{color:var(--muted);font-size:12.5px}#czed .cz-c.ch{border-color:var(--blue);color:var(--blue);font-weight:700}#czed .cz-c[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}#czed .cz-c.dg{opacity:.4}
-.cz-s{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 0;background:var(--card)}.cz-s span{font-size:14px;color:var(--muted);flex:1 1 220px}.ctl[hidden],#czed[hidden]{display:none}.pfwtr{margin-top:6px}.pfwtr summary{cursor:pointer;font-weight:600}.pfwtr ul{margin:6px 0 0}.hx-pst{display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:16px}.hx-pst label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:#2a2e35;flex:0 1 220px;min-width:0}.hx-pst p,.hx-pok{flex:1 1 100%;margin:0;font-size:13px;line-height:1.55;color:#5b616b}.hx-pok{margin-bottom:16px}.hx-pok b{color:#16191e}
+.cz-s{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 0;background:var(--card)}.cz-s span{word-break:keep-all;font-size:14px;color:var(--muted);flex:1 1 220px}.ctl[hidden],#czed[hidden]{display:none}.pfwtr{margin-top:6px}.pfwtr summary{cursor:pointer;font-weight:600}.pfwtr ul{margin:6px 0 0}.hx-pst{display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:16px}.hx-pst label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:#2a2e35;flex:0 1 220px;min-width:0}.hx-pst p,.hx-pok{flex:1 1 100%;margin:0;font-size:13px;line-height:1.55;color:#5b616b}.hx-pok{margin-bottom:16px}.hx-pok b{color:#16191e}
 html.pdark:not([data-theme="light"]) body.snap .hx-pst input{color-scheme:dark}body.snap .hx-pst input,body.snap .hx-pst select{width:100%;min-width:0;height:44px;box-sizing:border-box;font:inherit;font-size:14px;font-weight:500;background:#f6f5f1;border:1px solid #e4e2dc;color:#2a2e35;padding:8px 10px;border-radius:0}body.snap .hx-pst input.cebad{border-color:#b8323f;background:#fbe7e9}
 .hx-rpm{font-size:13.5px;margin-top:10px;color:#5b616b}.hx-rpm.bad{color:#b8323f}.hx-rpm.ok{color:#0f5c39;margin-top:0}
 body.snap .cbox{background:#fffffe;border-color:#e4e2dc;color:#2a2e35}body.snap .copt:hover,body.snap .copt.on{background:#e4eefb;color:#fff}
@@ -1299,8 +1302,8 @@ html.boot[data-theme="dark"],html.boot[data-theme="dark"] :is(body,#boot){backgr
 <li>리플레이로 기록한 협곡 경기의 세부 기록으로 <b>사람·라인별</b> 활약 점수를 내서, 그 라인 점수에 <b>최대 ±0.5점</b>을 더해요.</li>
 <li>같은 라인에서 <b>같은 유형의 챔피언끼리</b> 비교해요(탱커는 탱커끼리, 딜러는 딜러끼리). 어떤 챔피언이 어느 유형인지는 아래 ‘챔피언 유형 분류’에 있어요. 그래서 유형을 고르는 것만으로는 점수가 크게 오르내리지 않아요.</li>
 <li><b>티어도 감안해요.</b> 마스터의 1인분과 실버의 1인분은 다르니까, 그 티어에 기대하는 만큼과 비교해요. 그 판 10명 평균보다 티어가 높으면 더 잘해야 본전이고, 낮으면 덜 나와도 본전이에요. 티어마다 얼마나 다른지는 기록된 내전에서 라인·지표마다 계산해요(기록이 적으면 조금만 반영).</li>
-<li>유형마다 보는 지표가 달라요. 탱커는 탱킹·CC를, 갱킹형 정글과 로밍 서폿은 킬 관여율을 더 봐요. <b>탱킹</b>은 팀에서 받은 피해 비중에서 죽은 비중을 뺀 값(많이 맞고도 덜 죽으면 높음), <b>CC</b>는 분당 CC 시간이에요.
-<details class="pfwtr" id="pfwtr"><summary>유형별 비중 보기 (%)</summary><ul><li><b>탑 탱커</b> — KDA 30·딜 15·골드 15·포탑 파괴 10·탱킹 20·CC 10</li><li><b>탑 브루저</b> — KDA 30·딜 30·골드 20·포탑 파괴 10·탱킹 10</li><li><b>탑 스플릿·캐리</b> — KDA 30·딜 30·골드 25·포탑 파괴 15</li><li><b>정글 탱커형</b> — KDA 30·딜 5·골드 10·시야 10·오브젝트 20·탱킹 15·CC 10</li><li><b>정글 갱킹형</b> — KDA 30·딜 15·골드 10·시야 10·오브젝트 20·킬 관여율 15</li><li><b>정글 성장·캐리형</b> — KDA 30·딜 25·골드 25·오브젝트 20</li><li><b>미드 탱커·유틸</b> — KDA 30·딜 15·골드 15·킬 관여율 20·탱킹 10·CC 10</li><li><b>미드 원거리 딜러형</b> — KDA 30·딜 40·골드 30</li><li><b>원딜 유틸·포킹</b> — KDA 30·딜 35·골드 20·킬 관여율 15</li><li><b>서폿 탱커·이니시</b> — KDA 30·시야 35·킬 관여율 10·탱킹 10·CC 15</li><li><b>서폿 유틸</b> — KDA 35·시야 40·킬 관여율 20·CC 5</li><li><b>서폿 딜폿·메이지</b> — KDA 30·딜 25·골드 10·시야 25·킬 관여율 10</li><li><b>서폿 로밍</b> — KDA 35·시야 30·킬 관여율 25·CC 10</li></ul></details></li>
+<li>유형마다 보는 지표와 비중이 달라요. <b>탱킹</b>은 팀에서 받은 피해 비중에서 죽은 비중을 뺀 값(많이 맞고도 덜 죽으면 높음), <b>CC</b>는 분당 CC 시간이에요.
+<details class="pfwtr" id="pfwtr"><summary>유형별 비중 보기 (%)</summary><ul></ul></details></li>
 <li>위에 없는 유형과 분류되지 않은 챔피언은 라인 비중을 써요 — 탑: KDA 30·딜 35·골드 25·포탑 파괴 10 / 정글: KDA 30·딜 20·골드 20·시야 10·오브젝트 20 / 미드: KDA 30·딜 35·골드 25·킬 관여율 10 / 원딜: KDA 30·딜 40·골드 30 / 서폿: KDA 35·딜 10·골드 10·시야 35·킬 관여율 10 (%). 유형 판수가 적을 때도 이 라인 비중 점수를 섞어요(그 유형이 10판이면 반반).</li>
 <li>그 라인 최근 10판 평균을 쓰고, 그 라인 리플이 3판 미만이면 보정이 없어요. 리플 없이 승패만 기록한 경기는 들어가지 않아요.</li>
 </ul>
@@ -2653,7 +2656,7 @@ let PUBKEY=null,PUBREADY=false,PUBSLK=null;
 /* 이 화면의 버전 = BUILD(tools/kgs.py 가 index.html 을 고칠 때마다 올림). 저장할 때 sgmeta/pub 에 b 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
    서버의 Last-Modified 는 쓰면 안 됨: 같은 배포라도 '/' 와 '/index.html' 이 몇 초 달라 새로고침해도 옛 버전으로 나왔음. v 는 그 방식이던 12/28 판 화면을 멈추려고 적기만 함
    (버전이 다른 두 화면은 key 가 영원히 달라 서로 끝없이 번갈아 덮어씀). https 가 아니면(테스트·내 컴퓨터) 0 */
-const BUILD=1798602110497;
+const BUILD=1798603677462;
 const PUBV=location.protocol==='https:'?BUILD:0;let PUBVER=0;
 function pubOld(){const old=PUBVER>PUBV;let el=document.getElementById('pubold');if(!old){if(el)el.hidden=true;return false;}
   if(!el){el=document.createElement('div');el.id='pubold';el.setAttribute('role','alert');el.innerHTML='<span><b>이 화면은 옛 버전이에요.</b> 새 버전이 나와서, 여기서는 공개 화면을 갱신하지 않아요.</span><button type="button" class="go">새로고침</button>';
@@ -3264,6 +3267,7 @@ document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest
   const k=d.mxc!=null?'[data-mxc="'+CSS.escape(d.mxc)+'"]':d.mxm!=null?'[data-mxm="'+d.mxm+'"]':'[data-mxa]',P=s.parentNode;s.outerHTML=mxCh(n);const f=P.querySelector('[data-mxn] '+k);if(f)f.focus({preventScroll:true});});
 
 function snapMode(){
+  /* 주인이 고친 챔피언 유형(규칙 표·플레이 지표 칸이 그려지기 전에) */try{if(SNAP.cls)psSet(SNAP.cls);}catch(_){}
   if(!SNAP||!SNAP.at)return;
   SNAPMODE=true;POOLW=false;
   {const h=document.querySelector('header.top h1');if(h)h.textContent='기사단 내전';}
@@ -3897,57 +3901,6 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ttfn]');if(!b)return;try{setPV('card');}catch(_){}if(window.profGo){window.profGo(b.dataset.ttfn);const pb=document.getElementById('profbox');if(pb)setTimeout(()=>pb.scrollIntoView({behavior:'smooth',block:'start'}),50);}});
 /* 운영진: 픽에 따른 플레이 스타일(라인별 챔피언 성향) */
 const PSCL={"탑": [["탱커", ["문도 박사", "세주아니", "말파이트", "초가스", "뽀삐", "사이온", "오른", "쉔", "크산테"]], ["브루저", ["워윅", "올라프", "레넥톤", "세트", "트런들", "암베사", "사일러스", "그라가스", "나르", "럼블", "볼리베어", "다리우스", "가렌", "모데카이저"]], ["스플릿·캐리", ["요네", "갱플랭크", "제이스", "그웬", "케일", "이렐리아", "잭스", "카밀", "피오라", "나서스", "트린다미어", "야스오", "리븐"]], ["메이지·원거리", ["카르마", "조이", "애니비아", "니코", "케넨", "티모", "빅토르", "벡스"]]], "정글": [["갱킹형", ["리 신", "자르반 4세", "바이", "녹턴", "신 짜오", "니달리", "탈리야", "나피리", "제드", "카직스", "오공", "엘리스", "렉사이"]], ["성장·캐리형", ["그레이브즈", "비에고", "릴리아", "에코", "그웬", "사일러스", "제이스", "다리우스", "마스터 이", "킨드레드"]], ["탱커형", ["아무무", "세주아니", "마오카이", "초가스", "쉔", "자크", "람머스"]]], "미드": [["암살·근접", ["아칼리", "야스오", "다이애나", "르블랑", "카사딘", "케인", "녹턴", "사일러스", "제드", "가렌", "요네", "나피리", "에코", "카타리나", "키아나", "탈론", "피즈", "로크"]], ["메이지", ["오로라", "신드라", "애니", "리산드라", "조이", "말자하", "아리", "빅토르", "벡스", "베이가", "제라스", "직스", "애니비아", "라이즈", "모르가나", "오리아나", "흐웨이", "럭스", "멜", "아우렐리온 솔", "아지르", "카시오페아", "트위스티드 페이트", "블라디미르", "하이머딩거", "니코", "질리언", "스웨인"]], ["탱커·유틸", ["갈리오", "탈리야", "쉔", "크산테", "볼리베어", "사이온", "초가스"]], ["원거리 딜러형", ["스몰더", "제리", "이즈리얼", "제이스", "코르키", "아크샨"]]], "원딜": [["하이퍼캐리", ["베인", "카이사", "아펠리오스", "코그모", "트리스타나", "스몰더", "제리", "유나라", "자야", "트위치"]], ["라인전 강캐", ["칼리스타", "루시안", "케이틀린", "드레이븐", "미스 포츈"]], ["유틸·포킹", ["진", "애쉬", "이즈리얼", "바루스", "시비르"]], ["메이지 원딜", ["제라스", "베이가", "직스", "세라핀"]]], "서폿": [["탱커·이니시", ["레오나", "블리츠크랭크", "알리스타", "쓰레쉬", "라칸", "뽀삐", "브라움", "노틸러스", "렐", "타릭"]], ["유틸", ["룰루", "세라핀", "카르마", "밀리오", "유미", "소라카", "나미", "잔나", "레나타 글라스크", "소나"]], ["딜폿·메이지", ["스웨인", "럭스", "모르가나", "제라스", "벨코즈", "자이라", "니코", "세나"]], ["로밍", ["파이크", "바드"]]]};
-/* 챔피언 유형 분류 고치기(주인만, 접두어 cz-). 코드의 분류(PSC0)에서 바꾼 것만 meta/pscl {m:{라인:{챔피언:유형, '' = 분류 안 함}}} 에 저장하고 PSCL 에 덮어씀. 공개 화면은 저장본 SNAP.cls 로 같은 분류를 봄.
-   PSK = 지금 분류를 나타내는 글자(활약 보정·플레이 지표 계산을 다시 할지 정하는 키에 들어감) */
-const PSC0=JSON.parse(JSON.stringify(PSCL));let PSM={},PSK='{}',PSREADY=false;
-const psB0=(L,c)=>{const x=PSC0[L].find(x=>x[1].includes(c));return x?x[0]:'';};
-function psClean(m){const o={};Object.keys(PSC0).forEach(L=>{const M=(m||{})[L]||{},r={};Object.keys(M).sort().forEach(c=>{const t=M[c];if(typeof t==='string'&&(t===''||PSC0[L].some(x=>x[0]===t))&&t!==psB0(L,c))r[c]=t;});if(Object.keys(r).length)o[L]=r;});return o;}
-const psWith=(L,M)=>PSC0[L].map(([k,l])=>[k,l.filter(c=>!(c in M)).concat(Object.keys(M).filter(c=>M[c]===k))]);
-function psSet(m){const n=psClean(m),k=JSON.stringify(n);if(k===PSK)return false;PSM=n;PSK=k;Object.keys(PSC0).forEach(L=>{PSCL[L]=psWith(L,n[L]||{});});psRule();return true;}
-/* 설정·규칙 '챔피언 유형 분류': PSCL 을 그대로 그림(공개 안내실은 rulesMount 가 이 칸을 복사) */
-const psIc=c=>'<img alt="" loading="lazy" draggable="false" data-chn="'+esc(c)+'">';
-function psRule(){document.querySelectorAll('.ctl').forEach(e=>{const op=[...e.querySelectorAll('details')].map(d=>d.open);e.innerHTML=Object.entries(PSCL).map(([L,A],i)=>'<details'+((op.length?op[i]:!i)?' open':'')+'><summary><b>'+L+'</b> <small>'+A.map(x=>x[0]).join(', ')+'</small></summary><dl>'+A.map(([k,l])=>'<div><dt>'+k+' <small>'+l.length+'</small></dt><dd>'+l.map(c=>'<span>'+psIc(c)+esc(c)+'</span>').join('')+'</dd></div>').join('')+'</dl></details>').join('');});}
-psRule();
-/* 편집판: L 고른 라인, m 고치는 중인 분류, sel 눌러서 고른 챔피언, drag 끄는 중, q 찾기, msg 안내 */
-const CZE={on:false,L:'탑',m:{},sel:'',drag:'',q:'',msg:''};
-const czDirty=()=>JSON.stringify(psClean(CZE.m))!==PSK,czAt=c=>{const M=CZE.m[CZE.L]||{};return c in M?M[c]:psB0(CZE.L,c);};
-function czMove(c,t){const L=CZE.L,M=Object.assign({},CZE.m[L]);if(!c||czAt(c)===t)return false;if(t===psB0(L,c))delete M[c];else M[c]=t;CZE.m=Object.assign({},CZE.m,{[L]:M});CZE.msg='';return true;}
-/* 그 라인에서 기록된 판수 {챔피언: 판} */
-function czCnt(L){const i=KO.indexOf(L),o={};(games||[]).forEach(g=>{if(!g.ln)return;['w','l'].forEach(s=>{const c=(g.pc||{})[(g.ln[s]||[])[i]];if(c)o[c]=(o[c]||0)+1;});});return o;}
-function czDraw(){const b=document.getElementById('czb'),el=document.getElementById('czed');if(!b||!el)return;b.hidden=!OWNER||SNAPMODE;b.textContent=CZE.on?'고치기 닫기':'분류 고치기';b.setAttribute('aria-expanded',CZE.on);el.hidden=!CZE.on||b.hidden;const v=el.parentNode.querySelector('.ctl');if(v)v.hidden=!el.hidden;if(el.hidden){el.innerHTML='';return;}
-  const L=CZE.L,sv=PSM[L]||{},A=psWith(L,CZE.m[L]||{}),N=czCnt(L),un=[...new Set(Object.keys(N).concat(Object.keys(CZE.m[L]||{}),PSC0[L].flatMap(x=>x[1])))].filter(c=>!czAt(c)).sort((a,b)=>(N[b]||0)-(N[a]||0)||a.localeCompare(b,'ko')),was=c=>c in sv?sv[c]:psB0(L,c),
-    chg=l=>{const a=(psClean(CZE.m)[l]||{}),b=PSM[l]||{};return [...new Set(Object.keys(a).concat(Object.keys(b)))].filter(c=>a[c]!==b[c]).length;},all=KO.reduce((a,l)=>a+chg(l),0),
-    chip=(c,x)=>{const ch=czAt(c)!==was(c);return '<div role="button" tabindex="0" class="cz-c'+(ch?' ch':'')+'" draggable="true" data-czc="'+esc(c)+'" aria-pressed="'+(CZE.sel===c)+'"'+(ch?' title="원래: '+esc(was(c)||'분류 안 함')+'"':'')+'>'+psIc(c)+esc(c)+(x?'<small>'+x+'</small>':'')+'</div>';},
-    zone=(t,l,h)=>'<section class="cz-z'+(t?'':' un')+'" data-czz="'+esc(t)+'"><h4><button type="button" data-czt="'+esc(t)+'">'+(t||'분류 안 함')+' <small>'+l.length+'</small></button></h4><div>'+l.map(c=>chip(c,t?'':N[c]?N[c]+'판':'')).join('')+(l.length?'':'<p>'+h+'</p>')+'</div></section>';
-  el.innerHTML='<div class="cz-t" role="group" aria-label="라인 고르기">'+KO.map(l=>'<button type="button" data-czl="'+l+'" aria-pressed="'+(l===L)+'">'+l+(chg(l)?'<small>'+chg(l)+'</small>':'')+'</button>').join('')+'</div>'+
-    '<p class="cz-h" aria-live="polite">'+(CZE.sel?'<b>'+esc(CZE.sel)+'</b>: 옮길 칸을 누르세요. 챔피언을 다시 누르면 취소돼요.':'챔피언을 끌어다 놓거나, 챔피언을 누른 다음 옮길 칸을 누르세요.')+'</p>'+
-    '<div class="cz-f"><input id="czq" type="search" autocomplete="off" placeholder="챔피언 찾기" aria-label="챔피언 찾기" value="'+esc(CZE.q)+'"><div id="czr"></div></div>'+
-    '<div class="cz-g'+(CZE.sel?' pick':'')+'" style="--n:'+(A.length===4?2:3)+'">'+zone('',un,'기록된 챔피언은 모두 분류했어요. 빼고 싶은 챔피언은 여기에 놓으세요.')+A.map(([k,l])=>zone(k,l,'여기로 끌어다 놓으세요')).join('')+'</div>'+
-    '<div class="cz-s"><button type="button" class="go" data-cza="save"'+(all?'':' disabled')+'>저장</button><button type="button" data-cza="undo"'+(all?'':' disabled')+'>되돌리기</button>'+(PSK!=='{}'||all?'<button type="button" data-cza="base">처음 분류로</button>':'')+'<span role="status">'+(CZE.msg||(all?'바꾼 챔피언 '+all+'명 · 아직 저장 전이에요':'바꾼 챔피언이 없어요'))+'</span></div>';
-  czFind();}
-/* 찾기: 이름·초성. 지금 어느 유형인지도 보여 줌 */
-function czFind(){const r=document.getElementById('czr');if(!r)return;const q=ddK(CZE.q),A=q?CHAMPS.filter(c=>ddK(c).includes(q)||bdCho(c).includes(q)).slice(0,12):[];r.innerHTML=A.map(c=>'<div role="button" tabindex="0" class="cz-c" draggable="true" data-czc="'+esc(c)+'" aria-pressed="'+(CZE.sel===c)+'">'+psIc(c)+esc(c)+'<small>'+(czAt(c)||'분류 안 함')+'</small></div>').join('')||(q?'<p>맞는 챔피언이 없어요.</p>':'');}
-async function czSave(){const B=pfMap(),old=CZE.m,m=psClean(CZE.m),b0=JSON.parse(JSON.stringify(B)),PM=PSM;CZE.msg='저장하는 중…';czDraw();
-  try{await DB.doc('meta/pscl').set({m});}catch(_){CZE.msg='저장하지 못했어요. 다시 눌러 주세요.';czDraw();return;}
-  psSet(m);CZE.m=JSON.parse(JSON.stringify(PSM));CZE.sel='';const A=pfMap(),sg=v=>(v>0?'+':'')+v.toFixed(2),D=[];new Set(Object.keys(A).concat(Object.keys(b0))).forEach(n=>KO.forEach((l,i)=>{const x=(b0[n]||[])[i]||0,y=(A[n]||[])[i]||0;if(Math.abs(x-y)>.004)D.push([n+' '+l,x,y]);}));D.sort((a,b)=>Math.abs(b[2]-b[1])-Math.abs(a[2]-a[1]));
-  CZE.msg='저장했어요. '+(D.length?'활약 보정이 바뀐 곳 '+D.length+'개: '+D.slice(0,5).map(x=>esc(x[0])+' '+sg(x[1])+' → '+sg(x[2])).join(', ')+(D.length>5?' 외 '+(D.length-5)+'개':''):'활약 보정이 바뀐 사람은 없어요.');psDone();}
-/* 분류가 바뀐 뒤 화면 다시 그리기·공개 화면 갱신 */
-function psDone(){try{refresh();}catch(_){}try{perfDraw();}catch(_){}czDraw();schedulePub(1500);}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#czb,#czed [data-czl],#czed [data-czc],#czed [data-cza],#czed [data-czz]');if(!t||!OWNER||SNAPMODE)return;const d=t.dataset;let f='';
-  if(t.id==='czb'){CZE.on=!CZE.on;if(CZE.on&&!czDirty()||!CZE.on&&!czDirty())CZE.m=JSON.parse(JSON.stringify(PSM));CZE.sel='';CZE.msg='';}
-  else if(d.czl){CZE.L=d.czl;CZE.sel='';f='[data-czl="'+d.czl+'"]';}
-  else if(d.cza==='save'){czSave();return;}else if(d.cza){CZE.m=d.cza==='undo'?JSON.parse(JSON.stringify(PSM)):{};CZE.sel='';CZE.msg='';}
-  else if(d.czc&&!(CZE.sel&&CZE.sel!==d.czc&&t.closest('[data-czz]')&&czAt(CZE.sel)!==czAt(d.czc))){CZE.sel=CZE.sel===d.czc?'':d.czc;f='[data-czc="'+CSS.escape(d.czc)+'"]';}
-  else{const z=t.closest('[data-czz]');if(!CZE.sel||!z)return;const c=CZE.sel;czMove(c,z.dataset.czz);CZE.sel='';f='[data-czz] [data-czc="'+CSS.escape(c)+'"]';}
-  czDraw();const x=f&&document.querySelector('#czed '+f);if(x)x.focus({preventScroll:true});});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('#czed .cz-c')){e.preventDefault();e.target.click();}});
-document.addEventListener('input',e=>{if(e.target.id==='czq'){CZE.q=e.target.value;czFind();}});
-{const over=z=>document.querySelectorAll('#czed .over').forEach(x=>{if(x!==z)x.classList.remove('over');});
-document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('#czed [data-czc]');if(!c)return;CZE.drag=c.dataset.czc;c.classList.add('dg');try{e.dataTransfer.setData('text/plain',CZE.drag);e.dataTransfer.effectAllowed='move';}catch(_){}});
-['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if(!CZE.drag)return;const z=e.target.closest&&e.target.closest('#czed [data-czz]');over(z);if(z){e.preventDefault();z.classList.add('over');}}));
-document.addEventListener('drop',e=>{if(!CZE.drag)return;const z=e.target.closest&&e.target.closest('#czed [data-czz]'),c=CZE.drag;CZE.drag='';if(!z)return;e.preventDefault();czMove(c,z.dataset.czz);CZE.sel='';/* 끌던 칸을 여기서 바로 지우면 dragend 가 안 와서 다음 끌기가 막힘 */setTimeout(czDraw,0);});
-document.addEventListener('dragend',()=>{if(CZE.drag){CZE.drag='';czDraw();}});}
-window.addEventListener('beforeunload',e=>{if(CZE.on&&czDirty()){e.preventDefault();e.returnValue='';}});
 function psCls(L,c){const A=PSCL[L]||[];for(const [k,l] of A)if(l.includes(c))return k;return '기타';}
 function psBlock(n){if(SNAPMODE)return '';const KL=['탑','정글','미드','원딜','서폿'],R={};let tot=0;
   (games||[]).forEach(g=>{const ln=g.ln,pc=g.pc||{};if(!ln)return;['w','l'].forEach(sd=>(ln[sd]||[]).slice(0,5).forEach((x,i)=>{if(String(x||'').trim()!==n)return;const c=pc[n]||pc[x];if(!c)return;tot++;const o=R[KL[i]]||(R[KL[i]]={n:0,s:{},c:{}});o.n++;const k=psCls(KL[i],c);o.s[k]=(o.s[k]||0)+1;const q=o.c[k]||(o.c[k]={});q[c]=(q[c]||0)+1;}));});
@@ -6064,7 +6017,7 @@ function infoMount(n){const T=[['rule','내전 규칙','rulePub'],['guide','사�
   const ok=k=>T.some(t=>t[0]===k);let k='rule';try{const t=localStorage.getItem('lol-stab'),o=localStorage.getItem('lol-inf');if(ok(t)){k=t;localStorage.setItem('lol-stab','info');}else if(ok(o))k=o;}catch(_){}
   sec.addEventListener('click',e=>{const b=e.target.closest('[data-inf]');if(b)infoGo(b.dataset.inf);});infoGo(k);}
 /* 안내실 '내전 규칙': 운영진 설정·규칙의 점수 계산·점수표·팀 짜기 체크·핸디캡을 그대로 복사 */
-function rulesMount(n){try{if(SNAPMODE&&SNAP.cls)psSet(SNAP.cls);}catch(_){}const src=document.querySelector('section[data-tab="rules"] .rules');if(!src)return;
+function rulesMount(n){const src=document.querySelector('section[data-tab="rules"] .rules');if(!src)return;
   const sec=document.createElement('section');sec.id='rulePub';sec.className='hx-rulepub';
   sec.innerHTML='<header class="hx-top"><div class="hx-tt"><h1>내전 규칙</h1></div></header><p class="sub" style="margin:0 0 16px">팀 밸런스 계산에 실제로 쓰는 기준이에요. 팀짜기 보드도 같은 기준으로 계산해요.</p>';
   const w=document.createElement('div');w.className='rules';
@@ -6121,7 +6074,7 @@ const EVCCSS='.evc{border:1px solid #e4e2dc;border-radius:10px;background:#fff;p
 const PFW=[{kda:.3,dmg:.35,gold:.25,tur:.1},{kda:.3,dmg:.2,gold:.2,vis:.1,obj:.2},{kda:.3,dmg:.35,gold:.25,kp:.1},{kda:.3,dmg:.4,gold:.3},{kda:.35,dmg:.1,gold:.1,vis:.35,kp:.1}],PFK=['kda','dmg','gold','vis','tur','obj','kp'],PFK2=PFK.concat(['tank','cc']),PFMIN=3;
 /* 유형별 비중: 챔피언 유형(PSCL)마다 다른 비중 + 같은 라인·같은 유형끼리 비교(탱커를 고르기만 해도 오르지 않게: 유형 평균은 늘 0). 유형 판수가 적으면 라인 비중 점수를 PFTN 판만큼 섞음(10판이면 반반).
    탱킹 = 팀에서 받은 피해 비중 − 팀에서 죽은 비중(많이 맞고도 덜 죽으면 +), CC = 분당 CC 시간(초). 여기 없는 유형은 라인 비중(PFW), 분류에 없는 챔피언(기타)은 라인 비중 점수 그대로.
-   고치면 내전 규칙의 "유형별 비중"(#pfwtr)도 같이 고칠 것(tests/site/perf.js 가 비교함) */
+   내전 규칙의 "유형별 비중"(#pfwtr)은 psRule 이 이 값으로 그림. 주인이 편집판에서 고친 라인은 psPut 이 덮어씀 */
 const PFTN=10,PFWT=[{'탱커':{kda:.3,dmg:.15,gold:.15,tur:.1,tank:.2,cc:.1},'브루저':{kda:.3,dmg:.3,gold:.2,tur:.1,tank:.1},'스플릿·캐리':{kda:.3,dmg:.3,gold:.25,tur:.15}},
  {'탱커형':{kda:.3,dmg:.05,gold:.1,vis:.1,obj:.2,tank:.15,cc:.1},'갱킹형':{kda:.3,dmg:.15,gold:.1,vis:.1,obj:.2,kp:.15},'성장·캐리형':{kda:.3,dmg:.25,gold:.25,obj:.2}},
  {'탱커·유틸':{kda:.3,dmg:.15,gold:.15,kp:.2,tank:.1,cc:.1},'원거리 딜러형':{kda:.3,dmg:.4,gold:.3}},
@@ -6186,7 +6139,7 @@ const MPMIN=1,MPNEED=4,MPK=['kda','kp','ex','dm','ea','cc','vs','pw','dd','cs','
 /* 라인별 팔각형 여덟 칸(위에서 시계 방향) */
 const MPAX=[['ex','kp','ea','tw','dd','cs','gd','dm'],['ex','kp','ea','ob','vs','dd','gd','dm'],['ex','kp','ea','vs','dd','cs','gd','dm'],['ex','kp','ea','dg','dd','cs','gd','dm'],['ex','kp','ea','cc','vs','pw','dd','sh']],
 /* 챔피언 유형(PSCL)마다 바꿔 넣는 칸: 라인마다 {유형: {원래 칸: 바꿀 칸}} */
-  MPAXT=[{'탱커':{tw:'tk',dm:'cc'}},{'탱커형':{ex:'cc',dm:'tk'}},{'탱커·유틸':{ex:'cc',vs:'tk'}},{},{'탱커·이니시':{sh:'tk'},'딜폿·메이지':{sh:'dm'}}],mpAx=(L,ty)=>MPAX[L].map(k=>(MPAXT[L][ty]||{})[k]||k);
+  MPAXT=[{'탱커':{tw:'tk',dm:'cc'}},{'탱커형':{ex:'cc',dm:'tk'}},{'탱커·유틸':{ex:'cc',vs:'tk'}},{},{'탱커·이니시':{sh:'tk'},'딜폿·메이지':{sh:'dm'}}],/* 주인이 고친 라인의 {유형:여덟 칸}(psPut) */MPAXC=[{},{},{},{},{}],mpAx=(L,ty)=>MPAXC[L][ty]||MPAX[L].map(k=>(MPAXT[L][ty]||{})[k]||k);
 const mpAvg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,MPW=new WeakMap();
 /* 인분: 활약 점수(perfCalc)와 같은 지표·유형별 비중(PFWT, 라인 비중 PFW 를 PFTN 판만큼 섞음)·비교 대상(같은 라인·같은 유형)으로, 표준점수 대신 "평균의 몇 배인지"를 더함 → 평균이면 1.00. 티어는 여기서 감안하지 않고 mpSnap 이 그 티어에 기대하는 몫으로 나눔.
    탱킹은 몫의 차이라 한 명 몫(.2)으로 나눔. 세부 기록이 빠진 팀원이 있는 팀은 뺌. 활약 점수 자체(숨김 보정)는 쓰지도 올리지도 않음. 돌려주는 값: Map(st 한 사람 → 그 판 인분) */
@@ -6217,6 +6170,100 @@ function mpSnap(){const key=PSK+games.length+':'+games.reduce((a,g)=>a+(+g.t||0)
     const C=A.map(s=>mpAvg(mpAx(L,s.ty).filter(k=>B[k]&&s[k]!=null).map(k=>Math.max(-2.5,Math.min(2.5,(k==='dd'?-1:1)*(yx(s,k)-B[k][0])/B[k][1]))))||0),sd=ms(C)[1]||1;A.forEach((s,i)=>z.set(s,C[i]/sd));});
   Object.entries(grp(s=>s.ch&&s.n+SEP+s.ch)).sort((a,b)=>a[0]<b[0]?-1:1).forEach(([k,A])=>{const [n,ch]=k.split(SEP),Z=A.filter(s=>z.has(s)).map(s=>z.get(s));if(!inPl(n))return;(c[n]||(c[n]={}))[ch]=[A.length,Z.length?rd(mpAvg(Z)*Z.length/(Z.length+2),2):null,rd(val(A,'me'),2)];});
   MPC.k=key;MPC.g=games;MPC.p=pool;return MPC.v={r,c,t:TF.b.map(o=>MPK.map(k=>+(o[k]||0).toPrecision(3))),y:Y,k:y};}
+/* ---------- 챔피언 유형(접두어 ps-)과 편집판(접두어 cz-, 주인만): 라인마다 유형 목록 [{n 이름, c [챔피언], w {지표:%}(활약 보정·인분 비중, 합 100), x [팔각형 여덟 칸]}].
+   기본값은 코드의 PSCL·PFW·PFWT·MPAX·MPAXT 로 만듦(psBase). 주인이 고친 라인만 meta/pscl {l:{라인:목록}} 에 통째로 저장하고 psSet 이 PSCL·PFWT·MPAXC 에 덮어씀. 공개 화면은 저장본 SNAP.cls 로 같은 분류를 봄.
+   처음 모양 {m:{라인:{챔피언:유형, '' = 분류 안 함}}}(옮긴 챔피언만)도 읽음. PSK = 지금 분류를 나타내는 글자(활약 보정·플레이 지표를 다시 계산할지 정하는 키에 들어감) */
+const PSC0=JSON.parse(JSON.stringify(PSCL)),PFWT0=PFWT.map(o=>Object.assign({},o)),PSMAX=6;let PSM={},PSK='{}',PSREADY=false;
+/* 팔각형에 고를 수 있는 지표(MPT 이름), 비중에 쓰는 지표 이름 */
+const PSX=['ex','kp','ea','kda','dm','dg','gd','cs','tw','ob','lg','lv','dd','tk','cc','sh','vs','pw'],PSW={kda:'KDA',dmg:'딜',gold:'골드',vis:'시야',tur:'포탑 파괴',obj:'오브젝트',kp:'킬 관여율',tank:'탱킹',cc:'CC'};
+const psPct=w=>{const o={};PFK2.forEach(k=>{const v=Math.round((w[k]||0)*100);if(v)o[k]=v;});return o;},psWt=w=>PFK2.filter(k=>w[k]).map(k=>PSW[k]+' '+w[k]);
+const psBase=L=>{const i=KO.indexOf(L);return PSC0[L].map(([n,c])=>({n,c:c.slice(),w:psPct(PFWT0[i][n]||PFW[i]),x:MPAX[i].map(k=>(MPAXT[i][n]||{})[k]||k)}));};
+const psNm=n=>{n=String(n==null?'':n).replace(/\s+/g,' ').trim();return /^[가-힣A-Za-z0-9 ·+-]{1,12}$/.test(n)&&!(n in {})&&!['기타','그 외','분류 안 함','분류 없음'].includes(n)?n:'';};
+/* 목록 하나를 깨끗하게: 틀린 이름·겹친 챔피언·모르는 지표는 버리고, 비중 합이 100 이 아니거나 칸이 여덟이 아니면 그 라인 기본값 */
+function psList(L,A){const i=KO.indexOf(L),od=PSC0[L].flatMap(x=>x[1]),at=c=>{const j=od.indexOf(c);return j<0?999:j;},sn=new Set(),sc=new Set();return A.slice(0,PSMAX).map(t=>{const n=psNm(t&&t.n);if(!n||sn.has(n))return null;sn.add(n);const w={};let q=0;PFK2.forEach(k=>{const v=Math.round(+(t.w||{})[k]||0);if(v>0&&v<=100){w[k]=v;q+=v;}});
+  const x=(Array.isArray(t.x)?t.x:[]).filter((k,j,a)=>PSX.includes(k)&&a.indexOf(k)===j),c=(Array.isArray(t.c)?t.c:[]).filter(c=>typeof c==='string'&&/^[^<>"]{1,20}$/.test(c)&&!sc.has(c)&&sc.add(c)).sort((a,b)=>at(a)-at(b)||a.localeCompare(b,'ko'));return {n,c,w:q===100?w:psPct(PFW[i]),x:x.length===8?x:MPAX[i].slice()};}).filter(Boolean);}
+const psOld=(L,M)=>psBase(L).map(t=>Object.assign(t,{c:t.c.filter(c=>!(c in M)).concat(Object.keys(M).filter(c=>M[c]===t.n))}));
+/* 저장된 값 → 기본값과 다른 라인만 */
+function psNorm(r){const o={};KO.forEach(L=>{const v=(r||{})[L];if(!v||typeof v!=='object')return;const A=psList(L,Array.isArray(v)?v:psOld(L,v));if(A.length&&JSON.stringify(A)!==JSON.stringify(psList(L,psBase(L))))o[L]=A;});return o;}
+const psCur=L=>PSM[L]||psList(L,psBase(L));
+function psPut(M){KO.forEach((L,i)=>{const A=M[L];PSCL[L]=A?A.map(t=>[t.n,t.c.slice()]):PSC0[L].map(([n,c])=>[n,c.slice()]);PFWT[i]=A?Object.fromEntries(A.map(t=>[t.n,Object.fromEntries(Object.entries(t.w).map(([k,v])=>[k,v/100]))])):PFWT0[i];MPAXC[i]=A?Object.fromEntries(A.map(t=>[t.n,t.x.slice()])):{};});}
+function psSet(r){const n=psNorm(r),k=JSON.stringify(n);if(k===PSK)return false;PSM=n;PSK=k;psPut(n);psRule();return true;}
+/* 설정·규칙: '챔피언 유형 분류'(.ctl)와 활약 보정의 '유형별 비중 보기'(.pfwtr, 라인 비중과 다른 유형만)를 지금 분류로 그림. 공개 안내실은 rulesMount 가 이 칸을 복사 */
+const psIc=c=>'<img alt="" loading="lazy" draggable="false" data-chn="'+esc(c)+'">';
+function psRule(){document.querySelectorAll('.ctl').forEach(e=>{const op=[...e.querySelectorAll('details')].map(d=>d.open);e.innerHTML=Object.entries(PSCL).map(([L,A],i)=>'<details'+((op.length?op[i]:!i)?' open':'')+'><summary><b>'+L+'</b> <small>'+A.map(x=>esc(x[0])).join(', ')+'</small></summary><dl>'+A.map(([k,l])=>'<div><dt>'+esc(k)+' <small>'+l.length+'</small></dt><dd>'+(l.map(c=>'<span>'+psIc(c)+esc(c)+'</span>').join('')||'-')+'</dd></div>').join('')+'</dl></details>').join('');});
+  const li=KO.flatMap((L,i)=>PSCL[L].filter(([n])=>PFWT[i][n]&&psWt(psPct(PFWT[i][n])).join()!==psWt(psPct(PFW[i])).join()).map(([n])=>'<li><b>'+L+' '+esc(n)+'</b> — '+psWt(psPct(PFWT[i][n])).join('·')+'</li>')).join('');document.querySelectorAll('.pfwtr ul').forEach(e=>{e.innerHTML=li;});}
+psRule();
+/* 편집판: L 고른 라인, d 고치는 중인 {라인:[{n,c,w,x(빈 칸은 ''),o 저장된 이름('' = 새 유형)}]}, sel 눌러서 고른 챔피언, drag 끄는 중, q 찾기, nm 이름 고치는 유형, op 수치를 펼친 유형, msg 안내 */
+const CZE={on:false,L:'탑',d:null,sel:'',drag:'',q:'',nm:'',op:'',msg:''};
+const czCopy=(A,L)=>A.map(t=>({n:t.n,c:t.c.slice(),w:Object.assign({},t.w),x:t.x.slice(),o:psCur(L).some(s=>s.n===t.n)?t.n:''}));
+function czLoad(f){CZE.d={};KO.forEach(L=>{CZE.d[L]=czCopy(f?f(L):psCur(L),L);});CZE.sel=CZE.nm='';}
+const czT=n=>CZE.d[CZE.L].find(t=>t.n===n),czAt=c=>(CZE.d[CZE.L].find(t=>t.c.includes(c))||{n:''}).n,czSum=t=>PFK2.reduce((a,k)=>a+(t.w[k]||0),0);
+/* 저장된 것과 달라진 것: 챔피언 자리·새 유형·지운 유형·이름·수치 */
+function czChg(L){if(!CZE.d)return {n:0};const S=psCur(L),D=CZE.d[L],a={},b={},W=t=>PFK2.map(k=>t.w[k]||0)+'|'+t.x;S.forEach(t=>t.c.forEach(c=>{a[c]=t.n;}));D.forEach(t=>t.c.forEach(c=>{b[c]=t.o||'+'+t.n;}));
+  const r={mv:[...new Set(Object.keys(a).concat(Object.keys(b)))].filter(c=>a[c]!==b[c]).length,add:D.filter(t=>!t.o).length,del:S.filter(s=>!D.some(t=>t.o===s.n)).length,ren:D.filter(t=>t.o&&t.o!==t.n).length,num:D.filter(t=>t.o&&W(t)!==W(S.find(s=>s.n===t.o))).length};r.n=r.mv+r.add+r.del+r.ren+r.num;return r;}
+const czDirty=()=>!!CZE.d&&KO.some(L=>czChg(L).n);
+/* 저장할 수 없는 이유(없으면 '') */
+function czBad(){for(const L of KO)for(const t of CZE.d[L]){const x=t.x.filter(Boolean).length,q=czSum(t);if(x!==8)return L+' '+t.n+': 팔각형 칸을 8개 골라 주세요(지금 '+x+'개).';if(q!==100)return L+' '+t.n+': 비중 합이 '+q+'%예요. 100%로 맞춰 주세요.';}return '';}
+function czMove(c,n){const D=CZE.d[CZE.L];if(!c||czAt(c)===n)return;D.forEach(t=>{t.c=t.c.filter(x=>x!==c);});if(n)czT(n).c.push(c);CZE.msg='';}
+/* 그 라인에서 기록된 판수 {챔피언: 판} */
+function czCnt(L){const i=KO.indexOf(L),o={};(games||[]).forEach(g=>{if(!g.ln)return;['w','l'].forEach(s=>{const c=(g.pc||{})[(g.ln[s]||[])[i]];if(c)o[c]=(o[c]||0)+1;});});return o;}
+/* 저장하면 활약 보정이 달라지는 곳: 고치는 중인 분류로 잠깐 계산해 보고 되돌림 */
+function czFx(){const run=M=>{const o={};psPut(M);try{perfCalc().forEach(x=>{if(x.cnt>=PFMIN)o[x.n+' '+KO[x.lane]]=x.b;});}catch(_){}finally{psPut(PSM);}return o;},a=run(PSM),b=run(psNorm(CZE.d)),sg=v=>(v>0?'+':'')+v.toFixed(2),D=[...new Set(Object.keys(a).concat(Object.keys(b)))].map(k=>[k,a[k]||0,b[k]||0]).filter(x=>Math.abs(x[1]-x[2])>.004).sort((x,y)=>Math.abs(y[2]-y[1])-Math.abs(x[2]-x[1]));
+  return D.length?D.length+'곳: '+D.slice(0,3).map(x=>esc(x[0])+' '+sg(x[1])+' → '+sg(x[2])).join(', ')+(D.length>3?' 외 '+(D.length-3)+'곳':''):'';}
+/* 유형 칸 너비(여섯 칸 가운데 몇 칸): 수치를 펼친 유형은 한 줄을 다 쓰고, 나머지는 한 줄에 둘이나 셋씩 고르게 */
+function czW(D){const W=[],mx=D.length===3||D.length>4?3:2;let run=0;const end=()=>{for(let r=Math.ceil(run/mx);r>0;r--){const c=Math.ceil(run/r);for(let i=0;i<c;i++)W.push(6/c);run-=c;}};D.forEach(t=>{if(t.n===CZE.op){end();W.push(6);}else run++;});end();return W;}
+function czDraw(){const b=document.getElementById('czb'),el=document.getElementById('czed');if(!b||!el)return;b.hidden=!OWNER||SNAPMODE;b.textContent=CZE.on?'고치기 닫기':'분류 고치기';b.setAttribute('aria-expanded',CZE.on);el.hidden=!CZE.on||b.hidden;const v=el.parentNode.querySelector('.ctl');if(v)v.hidden=!el.hidden;if(el.hidden){el.innerHTML='';return;}if(!CZE.d)czLoad();
+  /* 다시 그려도 누르던 곳에 초점이 남게 */
+  const ae=document.activeElement,fk=ae&&el.contains(ae)?(ae.id?'#'+ae.id:Object.entries(ae.dataset).map(([k,v])=>'[data-'+k+'="'+CSS.escape(v)+'"]').join('')):'';
+  const L=CZE.L,D=CZE.d[L],W=czW(D),S=psCur(L),N=czCnt(L),bad=czBad(),C=KO.map(czChg),su=k=>C.reduce((a,x)=>a+x[k],0),all=su('n'),sv={};S.forEach(t=>t.c.forEach(c=>{sv[c]=t.n;}));const on=new Set(D.flatMap(t=>t.c)),un=[...new Set(Object.keys(N).concat(Object.keys(sv),PSC0[L].flatMap(x=>x[1])))].filter(c=>!on.has(c)).sort((a,b)=>(N[b]||0)-(N[a]||0)||a.localeCompare(b,'ko')),
+    chip=(c,o,x)=>{const ch=(sv[c]||'')!==o;return '<div role="button" tabindex="0" class="cz-c'+(ch?' ch':'')+'" draggable="true" data-czc="'+esc(c)+'" aria-pressed="'+(CZE.sel===c)+'"'+(ch?' title="원래: '+esc(sv[c]||'분류 안 함')+'"':'')+'>'+psIc(c)+esc(c)+(x?'<small>'+x+'</small>':'')+'</div>';},
+    nums=t=>{const n=esc(t.n),q=czSum(t),k=t.x.filter(Boolean).length,op=CZE.op===t.n;return '<div class="cz-m"><button type="button" class="sm" data-czm="'+n+'" aria-expanded="'+op+'">'+(op?'수치 접기':'보는 수치 고르기')+'</button>'+(op?'<h5>팔각형 칸 <small'+(k===8?'':' class="no"')+'>'+k+' / 8개'+(k===8?' · 바꾸려면 먼저 하나를 빼세요':'')+'</small></h5><div class="cz-x">'+PSX.map(x=>{const y=t.x.includes(x);return '<button type="button" data-czo="'+n+'" data-czq="'+x+'" aria-pressed="'+y+'"'+(!y&&k>=8?' disabled':'')+'>'+MPT[x][0]+'</button>';}).join('')+'</div>'+
+      '<h5>활약 보정·인분 비중 <small'+(q===100?'':' class="no"')+'>합 '+q+'%</small></h5><div class="cz-w">'+PFK2.map(x=>{const y=t.w[x]||0;return '<div'+(y?'':' class="z"')+'><span>'+PSW[x]+'</span><button type="button" data-czo="'+n+'" data-czw="-'+x+'" aria-label="'+n+' '+PSW[x]+' 줄이기"'+(y?'':' disabled')+'>−</button><b>'+y+'%</b><button type="button" data-czo="'+n+'" data-czw="+'+x+'" aria-label="'+n+' '+PSW[x]+' 늘리기"'+(y<100?'':' disabled')+'>+</button></div>';}).join('')+'</div>':
+      '<p><b>팔각형</b> '+t.x.filter(Boolean).map(x=>MPT[x][0]).join(', ')+'</p><p><b>비중</b> '+psWt(t.w).join(', ')+'</p>')+'</div>';},
+    zone=(t,i)=>{const n=esc(t.n);return '<section class="cz-z" style="--s:'+W[i]+'" data-czz="'+n+'"><div class="cz-hd">'+(CZE.nm===t.n?'<input id="cznm" maxlength="12" autocomplete="off" aria-label="유형 이름" value="'+n+'"><button type="button" class="sm" data-cza="name">확인</button>':'<h4><button type="button" data-czt="'+n+'">'+n+' <small>'+t.c.length+'</small></button></h4><button type="button" class="sm" data-czn="'+n+'" aria-label="'+n+' 이름 바꾸기">이름</button><button type="button" class="sm" data-czd="'+n+'" aria-label="'+n+' 유형 지우기"'+(D.length>1?'':' disabled')+'>지우기</button>')+'</div><div class="cz-cs">'+(t.c.map(c=>chip(c,t.o||'+','')).join('')||'<p>여기로 챔피언을 끌어다 놓으세요</p>')+'</div>'+nums(t)+'</section>';};
+  const fx=all&&!bad?czFx():'',tx=[['mv','챔피언 ','명 옮김'],['add','유형 ','개 추가'],['del','유형 ','개 지움'],['ren','이름 ','개 바꿈'],['num','수치 ','개 유형 바꿈']].filter(x=>su(x[0])).map(x=>x[1]+su(x[0])+x[2]).join(' · ');
+  el.innerHTML='<div class="cz-t" role="group" aria-label="라인 고르기">'+KO.map((l,i)=>'<button type="button" data-czl="'+l+'" aria-pressed="'+(l===L)+'">'+l+(C[i].n?'<small>'+C[i].n+'</small>':'')+'</button>').join('')+'</div>'+
+    '<p class="cz-h" aria-live="polite">'+(CZE.sel?'<b>'+esc(CZE.sel)+'</b>: 옮길 칸을 누르세요. 챔피언을 다시 누르면 취소돼요.':'챔피언을 끌어다 놓거나, 챔피언을 누른 다음 옮길 칸을 누르세요.')+'</p>'+
+    '<div class="cz-f"><input id="czq" type="search" autocomplete="off" placeholder="챔피언 찾기" aria-label="챔피언 찾기" value="'+esc(CZE.q)+'"><div id="czr"></div></div>'+
+    '<div class="cz-g'+(CZE.sel?' pick':'')+'"><section class="cz-z un" data-czz=""><div class="cz-hd"><h4><button type="button" data-czt="">분류 안 함 <small>'+un.length+'</small></button></h4></div><div class="cz-cs">'+(un.map(c=>chip(c,'',N[c]?N[c]+'판':'')).join('')||'<p>기록된 챔피언은 모두 분류했어요. 빼고 싶은 챔피언은 여기에 놓으세요.</p>')+'</div></section>'+D.map(zone).join('')+'</div>'+
+    '<button type="button" class="sm cz-add" data-cza="add"'+(D.length<PSMAX?'':' disabled')+'>'+(D.length<PSMAX?L+' 유형 추가':'유형은 라인마다 '+PSMAX+'개까지예요')+'</button>'+
+    '<div class="cz-s"><button type="button" class="go" data-cza="save"'+(all&&!bad?'':' disabled')+'>저장</button><button type="button" data-cza="undo"'+(all?'':' disabled')+'>되돌리기</button>'+(PSK!=='{}'||all?'<button type="button" data-cza="base">처음 분류로</button>':'')+'<span role="status">'+(CZE.msg||(all?tx+(bad?'<br><b class="no">'+esc(bad)+'</b>':' · 아직 저장 전이에요<br>'+(fx?'저장하면 활약 보정이 바뀌는 곳 '+fx:'저장해도 활약 보정이 바뀌는 사람은 없어요')):'바꾼 것이 없어요'))+'</span></div>';
+  czFind();if(fk){const x=el.querySelector('.cz-g '+fk)||el.querySelector(fk);if(x&&x!==document.activeElement)x.focus({preventScroll:true});}}
+/* 찾기: 이름·초성. 지금 어느 유형인지도 보여 줌 */
+function czFind(){const r=document.getElementById('czr');if(!r)return;const q=ddK(CZE.q),A=q?CHAMPS.filter(c=>ddK(c).includes(q)||bdCho(c).includes(q)).slice(0,12):[];r.innerHTML=A.map(c=>'<div role="button" tabindex="0" class="cz-c" draggable="true" data-czc="'+esc(c)+'" aria-pressed="'+(CZE.sel===c)+'">'+psIc(c)+esc(c)+'<small>'+esc(czAt(c)||'분류 안 함')+'</small></div>').join('')||(q?'<p>맞는 챔피언이 없어요.</p>':'');}
+/* 이름 고치기 끝: 틀리거나 겹치면 이유를 알려 주고 그대로 둠 */
+function czName(){const i=document.getElementById('cznm'),t=czT(CZE.nm);if(!i||!t)return true;const n=psNm(i.value);if(!n||CZE.d[CZE.L].some(x=>x!==t&&x.n===n)){CZE.msg=n?'같은 이름의 유형이 이미 있어요.':'유형 이름은 한글·영문·숫자 12자까지예요(‘기타’, ‘분류 안 함’은 쓸 수 없어요).';return false;}if(CZE.op===t.n)CZE.op=n;t.n=n;CZE.nm='';CZE.msg='';return true;}
+async function czSave(){if(czBad())return;const l=psNorm(CZE.d),fx=czFx();CZE.msg='저장하는 중…';czDraw();
+  try{await DB.doc('meta/pscl').set({l});}catch(_){CZE.msg='저장하지 못했어요. 다시 눌러 주세요.';czDraw();return;}
+  psSet(l);czLoad();CZE.msg='저장했어요. '+(fx?'활약 보정이 바뀐 곳 '+fx:'활약 보정이 바뀐 사람은 없어요.');psDone();}
+/* 분류가 바뀐 뒤 화면 다시 그리기·공개 화면 갱신 */
+function psDone(){try{refresh();}catch(_){}try{perfDraw();}catch(_){}czDraw();schedulePub(1500);}
+document.addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s);if(!q('#czb,#czed')||!OWNER||SNAPMODE)return;const el=document.getElementById('czed'),t=q('#czb,[data-czl],[data-czc],[data-cza],[data-czn],[data-czd],[data-czm],[data-czq],[data-czw],[data-czt]')||(CZE.sel&&!q('.cz-m')&&q('[data-czz]'));if(!t)return;const nt=CZE.nm&&czT(CZE.nm),d=Object.assign({},t.dataset);let f='';
+  if(CZE.nm&&d.cza!=='undo'&&d.cza!=='base'&&!czName()){czDraw();const i=document.getElementById('cznm');if(i)i.focus();return;}
+  /* 방금 이름이 바뀐 유형 안의 단추를 눌렀으면 새 이름으로 */let to=(q('[data-czz]')||{dataset:{}}).dataset.czz;if(nt&&!CZE.nm){const o=document.getElementById('cznm').defaultValue;['czn','czd','czm','czo'].forEach(k=>{if(d[k]===o)d[k]=nt.n;});if(to===o)to=nt.n;}
+  if(t.id==='czb'){CZE.on=!CZE.on;if(!czDirty())czLoad();CZE.sel='';CZE.msg='';}
+  else if(d.czl){CZE.L=d.czl;CZE.sel=CZE.op='';f='[data-czl="'+d.czl+'"]';}
+  else if(d.cza==='save'){czSave();return;}
+  else if(d.cza==='name')f='[data-czn="'+CSS.escape(nt.n)+'"]';
+  else if(d.cza==='add'){const D=CZE.d[CZE.L];let n='새 유형',k=2;while(D.some(x=>x.n===n))n='새 유형 '+k++;const i=KO.indexOf(CZE.L);D.push({n,c:[],w:psPct(PFW[i]),x:MPAX[i].slice(),o:''});CZE.nm=n;CZE.msg='';f='#cznm';}
+  else if(d.cza==='undo'||d.cza==='base'){czLoad(d.cza==='base'?L=>psList(L,psBase(L)):0);CZE.op='';CZE.msg='';}
+  else if(d.czn){CZE.nm=d.czn;CZE.sel='';f='#cznm';}
+  else if(d.czd){CZE.d[CZE.L]=CZE.d[CZE.L].filter(x=>x.n!==d.czd);CZE.sel='';CZE.msg='';f='[data-cza="undo"]';}
+  else if(d.czm){CZE.op=CZE.op===d.czm?'':d.czm;}
+  else if(d.czq){const x=czT(d.czo).x,i=x.indexOf(d.czq);if(i>=0)x[i]='';else if(x.includes(''))x[x.indexOf('')]=d.czq;CZE.msg='';}
+  else if(d.czw){const w=czT(d.czo).w,k=d.czw.slice(1),v=Math.max(0,Math.min(100,(w[k]||0)+(d.czw[0]==='+'?5:-5)));if(v)w[k]=v;else delete w[k];CZE.msg='';}
+  else if(d.czc&&!(CZE.sel&&CZE.sel!==d.czc&&to!=null&&czAt(CZE.sel)!==czAt(d.czc))){CZE.sel=CZE.sel===d.czc?'':d.czc;}
+  else{if(!CZE.sel||to==null)return;const c=CZE.sel;czMove(c,to);CZE.sel='';f='.cz-g [data-czc="'+CSS.escape(c)+'"]';}
+  czDraw();const x=f&&el.querySelector(f);if(x){x.focus({preventScroll:true});if(x.id==='cznm')x.select();}});
+document.addEventListener('keydown',e=>{const t=e.target;if(!t.matches)return;if((e.key==='Enter'||e.key===' ')&&t.matches('#czed .cz-c')){e.preventDefault();t.click();}
+  else if(t.id==='cznm'&&!e.isComposing&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();const o=CZE.nm;if(e.key==='Escape'){CZE.nm='';CZE.msg='';}else czName();czDraw();const x=document.querySelector(CZE.nm?'#cznm':'#czed [data-czn="'+CSS.escape(e.key==='Escape'?o:psNm(t.value))+'"]');if(x)x.focus({preventScroll:true});}});
+document.addEventListener('input',e=>{if(e.target.id==='czq'){CZE.q=e.target.value;czFind();}});
+{const over=z=>document.querySelectorAll('#czed .over').forEach(x=>{if(x!==z)x.classList.remove('over');});
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('#czed [data-czc]');if(!c)return;CZE.drag=c.dataset.czc;c.classList.add('dg');try{e.dataTransfer.setData('text/plain',CZE.drag);e.dataTransfer.effectAllowed='move';}catch(_){}});
+['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{if(!CZE.drag)return;const z=e.target.closest&&e.target.closest('#czed [data-czz]');over(z);if(z){e.preventDefault();z.classList.add('over');}}));
+document.addEventListener('drop',e=>{if(!CZE.drag)return;const z=e.target.closest&&e.target.closest('#czed [data-czz]'),c=CZE.drag;CZE.drag='';if(!z)return;e.preventDefault();if(CZE.nm)czName();const to=[...document.querySelectorAll('#czed [data-czz]')].indexOf(z)-1;czMove(c,to<0?'':CZE.d[CZE.L][to].n);CZE.sel='';/* 끌던 칸을 여기서 바로 지우면 dragend 가 안 와서 다음 끌기가 막힘 */setTimeout(czDraw,0);});
+document.addEventListener('dragend',()=>{if(CZE.drag){CZE.drag='';czDraw();}});}
+window.addEventListener('beforeunload',e=>{if(CZE.on&&czDirty()){e.preventDefault();e.returnValue='';}});
 /* 숨김 보정 합계(활약+최근 폼, 라인별): 공개 저장본에는 종류를 나누지 않은 합계(hx)만 올려 공개 화면 점수에 적용 */
 function hxSnap(){const P=pfMap(),F=fmMap(),o={};new Set(Object.keys(P).concat(Object.keys(F))).forEach(n=>{const v=[0,1,2,3,4].map(L=>Math.round((pfB(n,L)+fmB(n))*100)/100);if(v.some(Boolean))o[n]=v;});return o;}
 function hxB(n,L){if(typeof SNAPMODE!=='undefined'&&SNAPMODE){const a=((typeof SNAP!=='undefined'&&SNAP&&SNAP.hx)||{})[String(n||'').trim()];return a?(+a[L]||0):0;}return pfB(n,L)+fmB(n);}
@@ -6352,7 +6399,7 @@ function bootEnd(){document.documentElement.classList.remove('boot');}
   DB.doc('meta/nbchk').onSnapshot(s=>{NBCM=s.exists?(cl(s.data()).m||{}):{};nbcAll();try{drawPool();}catch(_){}},()=>{});
   DB.doc('meta/ttx').onSnapshot(s=>{TTX=s.exists?(cl(s.data()).m||{}):{};TTC=null;try{drawProf();drawPGrid();}catch(_){}schedulePub(1500);},()=>{});
   /* 챔피언 유형 분류(고치는 중인 편집판은 그대로 둠) */
-  DB.doc('meta/pscl').onSnapshot(s=>{const dt=czDirty();PSREADY=true;if(psSet(s.exists?cl(s.data()).m:{})){if(!dt)CZE.m=cl(PSM);psDone();}else czDraw();},()=>{PSREADY=true;czDraw();});
+  DB.doc('meta/pscl').onSnapshot(s=>{const dt=czDirty();PSREADY=true;const d=s.exists?cl(s.data()):{};if(psSet(d.l||d.m||{})){if(!dt)czLoad();psDone();}else czDraw();},()=>{PSREADY=true;czDraw();});
   DB.doc('meta/kal').onSnapshot(s=>{KAL=s.exists?(cl(s.data()).m||{}):{};KALREADY=true;kalRec();},()=>{KALREADY=true;});
   DB.doc('meta/pcm').onSnapshot(s=>{PCM=s.exists?(cl(s.data()).m||{}):{};drawPGrid();},()=>{});
   if(OWNER){document.getElementById('pubnow').hidden=false;document.getElementById('pubnow').onclick=()=>autoPublish(true);
