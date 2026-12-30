@@ -24,10 +24,10 @@ module.exports=async({page,ctx,errs,tab,out})=>{const T=Date.UTC(2026,11,27,12),
  await own.evaluate(()=>{document.querySelectorAll('[data-gsid]').forEach(d=>{let p=d;while(p=p.parentElement){if(p.tagName==='DETAILS')p.open=true;}});});
  await own.evaluate(()=>{const g=games.find(x=>x.id==='b1');const b=document.createElement('div');b.id='bxt';b.innerHTML=gStat(g);document.body.appendChild(b);b.querySelector('details').open=true;});
  await own.waitForSelector('#bxt .bx-i[data-n="광전사의 군화"],#bxt .bx-i[data-n="라인 퀘스트 · 신속의 장화"]',{state:'attached'});
- const ths=await own.$$eval('#bxt table',a=>a.map(t=>[...t.querySelectorAll('th')].slice(0,5).map(x=>x.textContent).join('|')));assert.ok(ths.includes('선수|챔피언|K/D/A|룬|최종 빌드'),ths.join(' / '));
+ const ths=await own.$$eval('#bxt table',a=>a.map(t=>[...t.querySelectorAll('th')].slice(0,5).map(x=>x.textContent).join('|')));assert.ok(ths.includes('선수|K/D/A|룬|최종 빌드|딜량'),ths.join(' / '));
  await (await own.$('#bxt')).screenshot({path:out+'/bx-staff.png'});await own.close();
  /* 2) 공개 화면: 방금 만든 저장본으로 */
- let F=null;await page.goto('http://kgs.test/');F=await page.evaluate(()=>SNAP);const snap=Object.assign({},F,{rel:R.rel,bp:R.bp});
+ let F=null;await page.goto('http://kgs.test/');F=await page.evaluate(()=>SNAP);const snap=Object.assign({},F,{rel:R.rel,bp:R.bp});delete snap.mp;/* 바탕 저장본은 실제 사이트에서 받은 것일 수 있음 → 지표가 없는 저장본으로 */
  await ctx.route(/firestore\.googleapis\.com.*pub\/snap/,r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(snap)}}})}));
  for(const [w,th] of [[1200,'light'],[390,'light'],[360,'dark'],[760,'dark']]){await page.setViewportSize({width:w,height:900});
   await page.evaluate(t=>{localStorage.setItem('kgs-theme',t);localStorage.setItem('lol-my','새벽기사');localStorage.removeItem('rel-mon');},th);

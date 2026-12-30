@@ -17,4 +17,8 @@ module.exports=async({ctx,page,out})=>{const J=JSON.parse(fs.readFileSync(path.j
     return {bad:[...new Set(bad)],ov,name:t&&t.textContent};},[nm,k]);
    const at=th+' '+w+' '+r.name;assert.equal(r.ov,false,at+': 대표 표시가 이름을 가림');assert.deepEqual(r.bad,[],at+': 글자가 잘 안 보임');}
   await (await page.$('#myScore .tt')).screenshot({path:path.join(out,'tt-'+th+'-'+w+'.png')});}
- console.log('칭호 카드 대비 OK');};
+ /* 받은 칭호 접기: 개수는 접어도 보이고, 새로고침·다른 이름에서도 접힌 채로, 다시 펴면 그대로 */
+ const D=page.locator('#myScore .tt-my'),sm=D.locator('summary.tt-h'),op=()=>D.evaluate(e=>e.open),re=async()=>{await page.reload();await page.waitForSelector('#myScore .tt-my');};
+ assert.equal(await op(),true,'처음에는 펼친 채로');const cnt=await sm.innerText();assert.match(cnt,/받은 칭호 \d+개/);const h0=(await page.locator('#myScore .tt').boundingBox()).height;await sm.click();assert.equal(await op(),false);assert.equal(await D.locator('.tt-c').first().isVisible(),false);assert.equal(await sm.innerText(),cnt);assert((await page.locator('#myScore .tt').boundingBox()).height<h0-40);await page.waitForTimeout(100);await (await page.$('#myScore .tt')).screenshot({path:path.join(out,'tt-fold.png')});
+ await re();assert.equal(await op(),false,'새로고침해도 접힌 채로');await page.evaluate(n=>{localStorage.setItem('lol-my',Object.keys(SNAP.tt.t).find(x=>x!==n&&SNAP.tt.t[x].length&&SNAP.bp.some(b=>b[0]===x)));myDraw();},nm);assert.equal(await op(),false,'다른 이름도');await sm.focus();await page.keyboard.press('Enter');assert.equal(await op(),true);await page.waitForTimeout(100);await re();assert.equal(await op(),true,'다시 편 상태도 기억');
+ console.log('칭호 카드 대비·접기 OK');};
