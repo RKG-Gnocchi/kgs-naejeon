@@ -21,6 +21,7 @@ module.exports=async({page,ctx,errs,tab})=>{const U='http://kgs.test/',J=o=>({j:
   return page.evaluate(()=>{const k=Object.keys(__FS).filter(k=>k.startsWith('inbox/'));return __FS[k[k.length-1]].c;});};
  const c1=await up('r1','KR-101.rofl',N);console.log('접수 글자 수',c1.length);assert(c1.length<30000,'접수함 한도(3만 자) 안');assert(!c1.includes('비밀'));
  o=await staff();await o.waitForFunction(()=>Object.keys(__FS).some(k=>k.startsWith('games/')),null,{timeout:15000});let g=await G(o);assert.equal(g.length,1);
+ /* 리플은 피들스틱만 FiddleSticks 로 적음. 이름표의 이름은 모두 챔피언 목록에 있음 */assert.deepEqual(await page.evaluate(()=>[koChamp('FiddleSticks'),koChamp('Fiddlesticks'),vbCh('FiddleSticks'),psCls('정글',koChamp('FiddleSticks'))!=='기타']),['피들스틱','피들스틱','피들스틱',true]);
  assert.deepEqual(g[0].w,N.slice(0,5));assert.equal(g[0].kda['새벽기사'],'3/2/5');assert.equal(g[0].pc['새벽기사'],'잭스');
  assert(g[0].st,'공개 화면에서 올린 경기에 세부 통계가 없음');
  const full=(g,i,n)=>{sd=7;const want=Array.from({length:10},(_,k)=>stat(k,n[k]))[i],x=g.st[N[i]];assert(x,'통계 없음 '+N[i]);assert.equal(x.PUUID,undefined);delete want.PUUID;assert.deepEqual(Object.keys(x).sort(),Object.keys(want).sort());Object.keys(want).forEach(k=>assert.equal(String(x[k]),want[k],k));assert.equal(typeof x.GOLD_EARNED,'number');};
