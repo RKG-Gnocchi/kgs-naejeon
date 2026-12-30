@@ -67,6 +67,11 @@ module.exports=async({page,ctx,errs,out})=>{const U='http://kgs.test/',J=o=>({j:
  await open(N[10],390,'light');await P.locator('[data-mpl="1"]').click();assert.match(await P.innerText(),/정글 1판에는 세부 기록이 있는 리플이 없어요\. 1판이라도 있으면/);assert.equal(await P.locator('.mp-g').count(),0);assert.equal(await P.locator('[data-mpl="1"]').getAttribute('aria-pressed'),'true');await P.locator('[data-mpl="0"]').click();assert.equal(await P.locator('.mp-g').count(),1);
  /* 비교할 사람이 셋뿐일 때: 비교하지 않고 이유를 알려 줌. 이름은 글자 그대로 */
  mp=JSON.parse(JSON.stringify(M));delete mp.r[me][4];await open(N[9],390,'light');assert.equal(Object.values(mp.r).filter(x=>x[4]).length,3);assert.match(await P.innerText(),/서폿 라인은 리플 기록이 있는 사람이 4명은 모여야/);assert.equal(await P.locator('[data-mpl]:disabled').count(),4);assert.equal(await page.locator('.my-hd b,.mp-k').count(),0);
+ /* 거의 안 죽은 판의 KDA 43: 내 값은 그대로 보이고 비교에는 10까지만. 순위는 2판 이상끼리만 */
+ {const kv=()=>page.evaluate(n=>[mpVal(n,0,'kda'),mpVal(n,0,'kp')],me),X=JSON.parse(JSON.stringify(M)),tp=Object.keys(X.r).filter(n=>X.r[n][0]),wa=()=>{const A=tp.map(n=>X.r[n][0]);return (sum(A.map(x=>Math.min(10,x[1])*x[0]/(x[0]+2)))/sum(A.map(x=>x[0]/(x[0]+2)))).toFixed(2);};
+  X.r[me][0][1]=43;mp=X;await open(me,390,'light');let q=await kv();assert.equal(q[0].t,'43.00');assert.equal(q[0].mt,wa());assert(+q[0].mt<10);assert.equal(q[0].rt,'5명 중 1위');
+  X.r[me][0][0]=1;await open(me,390,'light');q=await kv();assert.equal(q[0].mt,wa());assert.equal(q[0].rt,'','1판은 순위 없음');assert.equal(q[0].c,'');assert(q[0].z>0);await P.locator('[data-mpl="0"]').click();assert.match(await P.locator('.mp-lg').innerText(),/내 탑 1판/);assert(!/명 중/.test(await P.innerText()));
+  X.r[me][0][1]=.5;await open(me,390,'light');const o2=tp.filter(n=>n!==me);const rs=await page.evaluate(L=>L.map(n=>mpVal(n,0,'kda').rt).filter(Boolean),o2);assert(rs.length&&rs.every(t=>/^4명 중 [12]위$/.test(t)),'남은 네 명끼리 '+rs);}
  mp=M;await open(N[18],390,'light');assert.equal(await P.locator('[data-mpl][aria-pressed=true] b').innerText(),'원딜');
  /* 저장본에 아직 지표가 없을 때(옛 저장본) */
  mp=null;await open(me,390,'light');assert.match(await P.innerText(),/플레이 지표를 준비하고 있어요/);assert.equal(await P.locator('[data-mpl]:disabled').count(),3);assert.equal(await page.locator('.mx-m,.mp-g').count(),0);assert(await page.locator('.mx-kp').count(),'킬 관여는 전적으로 계산');
