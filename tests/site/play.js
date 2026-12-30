@@ -25,9 +25,9 @@ module.exports=async({page,ctx,errs,out})=>{const U='http://kgs.test/',J=o=>({j:
  assert(!M.r[me][4],'서폿 2판은 지표 없음');assert(!M.r['하늘']&&!M.c['하늘'],'명단에 없는 사람');assert.equal(sum(Object.values(M.c[me]).map(x=>x[0])),mine.length+2,'챔피언 판수');assert(Object.values(M.c).every(o=>Object.values(o).every(x=>x[1]!=null&&Math.abs(x[1])<3)));
  /* 숨김 보정(활약 점수)은 저장본 지표에 들어가지 않음 */
  assert.deepEqual(Object.keys(M).sort(),['c','r']);assert.deepEqual(K,['kda','kp','ex','dm','ea','cc','vs','pw','dd','cs','gd','sh','tw','ob','me','lg','lv'],'순서를 바꾸지 말 것');
- /* 자동 갱신: 저장본에 들어가고, 바뀐 게 없으면 다시 저장하지 않고, 지표만 바뀌면 다시 저장 */
+ /* 자동 갱신: 저장본에 들어가고, 바뀐 게 없으면 다시 저장하지 않고, 지표에만 쓰는 값(죽어 있던 시간)이 바뀌어도 알아챔 */
  const st=()=>own.evaluate(()=>{const s=__FS['pub/snap'];return s?{at:s.at,mp:JSON.parse(s.j).mp}:null;});await own.waitForFunction(()=>window.__FS['pub/snap']&&JSON.parse(window.__FS['pub/snap'].j).mp,null,{timeout:20000});await own.waitForTimeout(6500);const a=await st();assert.deepEqual(a.mp,M);await own.evaluate(()=>autoPublish());await own.waitForTimeout(5800);assert.equal((await st()).at,a.at,'바뀐 게 없는데 다시 저장');
- await own.evaluate(()=>{games=games.map(g=>g.st?{...g,st:Object.fromEntries(Object.entries(g.st).map(([n,x],i)=>[n,{...x,TIME_CCING_OTHERS:(x.TIME_CCING_OTHERS||0)+i}]))}:g);autoPublish();});assert((await own.textContent('#pubnow')).includes('반영 안 된'),'지표만 바뀐 걸 알아채지 못함');
+ await own.evaluate(()=>{games=games.map(g=>g.st?{...g,st:Object.fromEntries(Object.entries(g.st).map(([n,x],i)=>[n,{...x,TOTAL_TIME_SPENT_DEAD:(x.TOTAL_TIME_SPENT_DEAD||0)+i*9}]))}:g);autoPublish();});assert((await own.textContent('#pubnow')).includes('반영 안 된'),'지표만 바뀐 걸 알아채지 못함');
  const rel=await own.evaluate(async()=>({rel:await relPack(),bp:bpSnap()}));await own.close();
  /* 공개 화면 */
  let mp=M;await page.goto(U);await page.evaluate(()=>localStorage.clear());const SN=await page.evaluate(()=>SNAP);await ctx.route(/firestore\.googleapis\.com.*pub\/snap/,r=>{const s={...SN,...rel,mp};if(!mp)delete s.mp;r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(s)}}})});});
