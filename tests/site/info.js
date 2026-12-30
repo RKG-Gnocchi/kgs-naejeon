@@ -8,6 +8,8 @@ module.exports=async({page,out,tab})=>{const U='http://kgs.test/',ids={rule:'rul
  for(const k in ids){await page.goto(U+'?tab='+k);await on(k);}
  await page.goto(U);await on('patch');
  await page.click('[data-inf="guide"]');await on('guide');await page.click('[data-gdgo="rule"]');await on('rule');
+ /* 챔피언 유형 분류: 계산에 쓰는 PSCL 그대로, 이름은 모두 있는 챔피언 */
+ {const c=await page.evaluate(()=>({a:[...document.querySelectorAll('#rulePub .ctl details')].map(d=>[d.querySelector('summary b').textContent,[...d.querySelectorAll('dl>div')].map(x=>[x.querySelector('dt').firstChild.textContent.trim(),[...x.querySelectorAll('span')].map(e=>e.textContent)])]),b:Object.entries(PSCL),bad:Object.values(PSCL).flatMap(A=>A.flatMap(x=>x[1])).filter(n=>!CHAMPS.includes(n)),over:document.documentElement.scrollWidth-innerWidth}));assert.equal(c.a.length,5);assert.deepEqual(c.a,c.b);assert.deepEqual(c.bad,[]);assert(c.over<=0);assert(await page.isVisible('#rulePub .ctl details[open] dd'));}
  await page.click('[data-rt="ev"]');assert(await page.isVisible('#rulePub .hx-evrules'));await page.click('[data-rt="base"]');
  await page.click('[data-inf="guide"]');await page.click('[data-gdgo="rel"]');assert.equal(await page.getAttribute('.stabs [aria-selected=true]','data-st'),'rel');await tab('info');
  for(const w of [1200,360])for(const k in ids){await page.setViewportSize({width:w,height:900});await page.click('[data-inf="'+k+'"]');await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(500);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+k+w);await page.screenshot({path:out+'/inf-'+k+'-'+w+'.png'});}
