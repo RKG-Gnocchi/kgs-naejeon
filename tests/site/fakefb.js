@@ -17,7 +17,7 @@ function qs(c,S=ST,md=MD){const ks=Object.keys(S).filter(k=>k.startsWith(c+'/')&
 const fsI={enablePersistence:async()=>{CALLS.push('on');if(window.__FAIL)throw Object.assign(new Error('x'),{code:'failed-precondition'});if(window.__HANG)await new Promise(()=>{});PC=JSON.parse(localStorage.getItem('fakecache')||'{}');},clearPersistence:async()=>{CALLS.push('clear');localStorage.removeItem('fakecache');},terminate:async()=>{},waitForPendingWrites:async()=>{CALLS.push('wait');},doc:docR,collection:colR,runTransaction:async fn=>fn({get:r=>r.get(),set:(r,d)=>r.set(d),update:(r,d)=>r.update(d),delete:r=>r.delete()}),batch:()=>{const ops=[];return {set:(r,d)=>ops.push(()=>r.set(d)),delete:r=>ops.push(()=>r.delete()),commit:async()=>{for(const o of ops)await o();}};}};
 let U=window.__FAKEUSER||null;
 const fsF=()=>fsI;fsF.FieldValue={serverTimestamp:()=>SVT,delete:()=>({__delete__:true})};fsF.Timestamp={fromMillis:m=>m,now:()=>Date.now()};
-const auth=()=>({get currentUser(){return U;},onAuthStateChanged:cb=>{setTimeout(()=>cb(U),0);return ()=>{};},signOut:async()=>{},signInAnonymously:async()=>{U={uid:'anon-'+Math.random().toString(36).slice(2,8),isAnonymous:true};return {user:U};}});auth.GoogleAuthProvider=function(){};
+const auth=()=>({get currentUser(){return U;},onAuthStateChanged:cb=>{setTimeout(()=>cb(U),window.__AUTHWAIT||0);/* 로그인 확인이 늦는 상황 흉내 */return ()=>{};},signOut:async()=>{},signInAnonymously:async()=>{U={uid:'anon-'+Math.random().toString(36).slice(2,8),isAnonymous:true};return {user:U};}});auth.GoogleAuthProvider=function(){};
 window.firebase={initializeApp:()=>({}),auth,firestore:fsF,apps:[]};
 window.__FSgo=()=>{window.__HOLD=false;notify();};window.__FS=ST;window.__FSdump=()=>ST;
 })();
