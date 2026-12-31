@@ -37,7 +37,7 @@ module.exports=async({page,ctx,out})=>{await ctx.grantPermissions(['clipboard-re
  assert.deepEqual(await ev(()=>{const o=bdNorm({ppl:[null,{n:5},{n:'가'},{n:'가'},{n:'나',u:1,t:3,c:'x'}],a:['가','가','없음'],b:['가'],lk:{'가':9,'나':2}});return [o.ppl.length,o.a.filter(Boolean),o.b.filter(Boolean),o.lk];}),[2,['가'],[],{'나':2}]);
  await page.goto(U+'?tab=bd&bd=%%%');await page.waitForSelector('#bdBoard .bd-hd');await act('fold');await act('reset');assert.equal(await ev(()=>BD.ppl.length),0);
  // 신청자 불러오기: 칼바람 신청은 빼고, 명단에 없는 사람은 알려 줌
- const nm=await ev(()=>{const N=bdP().slice(0,3).map(p=>p.n);window.suList=()=>N.map(n=>({n})).concat([{n:'없는사람임'},{n:bdP()[4].n,map:'aram'}]);bdDraw();return N;});await act('auto');assert.deepEqual(await ev(()=>BD.ppl.map(p=>p.n)),nm);assert.deepEqual(await ev(()=>BD.a.concat(BD.b).filter(Boolean).sort()),nm.slice().sort());assert.match(await page.textContent('#bdBoard .bd-msg'),/3명을 넣었어요.*없는사람임.*7명을 더/);
+ /* 실제 데이터에 파티 내전이 있으면 그 사람은 빠지므로 비움 */const nm=await ev(()=>{const N=bdP().slice(0,3).map(p=>p.n);SNAP.pty=[];window.suList=()=>N.map(n=>({n})).concat([{n:'없는사람임'},{n:bdP()[4].n,map:'aram'}]);bdDraw();return N;});await act('auto');assert.deepEqual(await ev(()=>BD.ppl.map(p=>p.n)),nm);assert.deepEqual(await ev(()=>BD.a.concat(BD.b).filter(Boolean).sort()),nm.slice().sort());assert.match(await page.textContent('#bdBoard .bd-msg'),/3명을 넣었어요.*없는사람임.*7명을 더/);
  // 카톡 명단 붙여넣기
  await page.click('summary:has-text("카톡 투표")');await page.fill('#bdpaste','1. '+await ev(()=>bdP()[5].n));await act('paste');assert.equal(await ev(()=>BD.ppl.length),4);
  // 신청자 12명: 한 번 누르면 먼저 신청한 10명으로 팀까지, 못 넣은 2명은 알려 줌
