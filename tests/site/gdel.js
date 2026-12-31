@@ -25,6 +25,8 @@ module.exports=async({page,ctx,errs,out})=>{const U='http://kgs.test/',J=o=>({j:
  /* 2) 다시 올리면: 자동으로 기록하지 않고 확인 목록에. 또 보내도 한 건 */
  await o.close();await send('one','KR-100001.rofl');await send('one','KR-100001.rofl');o=await staff();await o.waitForFunction(()=>rPend.length===1,null,{timeout:15000});await o.waitForTimeout(500);assert.equal((await G(o)).length,0,'자동 기록 안 함');assert.match((await pend(o))[0][1],/운영진이 지운 경기/);assert.equal((await pend(o)).length,1);
  await o.evaluate(()=>{setTab('today',true);setTV('room');});await o.locator('#rpend').screenshot({path:out+'/gdel-pend.png'});
+ /* 밴을 다르게 적어(등록 번호가 다름) 다시 올려도 자동 기록 안 함 */
+ await o.close();await send('one','KR-100000.rofl',{s:9,ban:'가렌'});o=await staff();await o.waitForFunction(()=>rPend.length===2,null,{timeout:15000});assert.equal((await G(o)).length,0);assert((await pend(o)).every(x=>/운영진이 지운 경기/.test(x[1])));await o.evaluate(()=>{const r=rPend.find(x=>/100000/.test(x.file));document.querySelector('#rpend [data-rs="'+r.rid+'"]').click();});await o.waitForFunction(()=>rPend.length===1);
  /* 버리면 사라지고, 또 올리면 다시 보임. 확인하고 기록하면 1개만 */
  await o.evaluate(()=>document.querySelector('#rpend [data-rs]').click());await o.waitForFunction(()=>!rPend.length);o=await still(o,0,'버리기');
  await o.close();await send('one','KR-100001.rofl');o=await staff();await o.waitForFunction(()=>rPend.length===1,null,{timeout:15000});
