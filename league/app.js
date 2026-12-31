@@ -77,7 +77,7 @@ const isPo=m=>!['rr','gr','sw'].includes(m.st);
 function render(){
   $('#lname').textContent=D.name||'기사단 리그';document.title=(D.name||'기사단 리그')+' · 기사단 리그전';
   $('#lfmt').textContent=(LG.FMT[R.o.fmt]||{}).n||'';
-  const st=$('#lstate'),done=R.champ;st.textContent=done?'종료':D.open?'참가 신청 받는 중':R.M.some(m=>m.done&&real(m))?'진행 중':'준비 중';st.className='hx-state'+(D.open&&!done?' on':'');
+  const st=$('#lstate'),done=R.champ;st.textContent=done?'종료':D.open?'참가 신청 받는 중':R.M.some(m=>m.done&&real(m))?'진행 중':'준비 중';st.className='ks-chip'+(D.open&&!done?' on':' mute');
   $('#lat').textContent=(D.at||'')+' 기준';
   drawHome();drawRules();drawSch();drawTeams();drawBracket();drawStand();drawJoin();drawSp();drawAuc();}
 

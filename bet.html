@@ -4,19 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>솔랭 내기</title>
+<script>try{var t=localStorage.getItem('kgs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="stylesheet" href="kgs-shell.css?v=20261231a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">
 <style>
 /* 기사단 내전 공개 화면과 같은 색 */
-:root{--bg:#f6f5f1;--panel:#fffffe;--ink:#16191e;--txt:#2a2e35;--mute:#5b616b;--line:#e4e2dc;--soft:#efeee9;--acc:#23272e;--up:#0f5c39;--dn:#b8323f;--gold:#c9b48a;color-scheme:light}
-*{box-sizing:border-box}body.ld .wrap>:not(header){visibility:hidden}button,input,select,textarea{font-family:inherit}[hidden]{display:none!important}
+*{box-sizing:border-box}body.ld .wrap>:not(.ks-top):not(.ks-hero){visibility:hidden}button,input,select,textarea{font-family:inherit}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14.5px;line-height:1.5;-webkit-text-size-adjust:100%}
-.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-bottom:18px}
-header .tt{flex:1 1 260px}
-.eb{font-size:12.5px;color:var(--mute);letter-spacing:.04em}
-h1{margin:2px 0 0;font-size:28px;color:var(--ink);font-weight:800;letter-spacing:-.02em}
+.wrap{max-width:1120px;margin:0 auto}
 h2{margin:0;font-size:17px;color:var(--ink);font-weight:800}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border:1px solid var(--line);background:var(--panel);border-radius:999px;color:var(--mute);white-space:nowrap}
 .chip.demo{border-color:#e7aeb5;color:var(--dn)}
@@ -64,7 +61,7 @@ td.empty{cursor:default}.feed li.empty{display:block;border:0}
 .nw{white-space:nowrap}tr.dq td{color:var(--mute)}tr.dq .nm b{text-decoration:line-through;text-decoration-color:var(--dn)}.dqb{display:inline-block;font-size:11px;font-weight:800;line-height:1.5;color:#fff;background:var(--dn);padding:1px 6px;border-radius:4px;white-space:nowrap;word-break:keep-all}
 th .sb{font:inherit;font-size:12px;font-weight:700;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}th .sb:hover{color:var(--ink)}th.on .sb{color:var(--ink)}
 .srt{flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.srt.show-m{display:none!important}.srt span{font-size:12px;color:var(--mute);margin-right:2px}
-.srt button{font:inherit;font-size:12.5px;padding:4px 11px;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:999px;cursor:pointer}.srt button.on{background:var(--acc);border-color:var(--acc);color:#fff}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
+.srt button{font:inherit;font-size:12.5px;padding:4px 11px;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:999px;cursor:pointer}.srt button.on{background:var(--acc);border-color:var(--acc);color:var(--ont)}.sub2{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}.show-m{display:none!important}
 .flag{font-size:11px;color:var(--dn);border:1px solid #e7aeb5;padding:0 6px;border-radius:999px;margin-left:6px;white-space:nowrap}
 /* 차트 */
 .lg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -72,10 +69,10 @@ th .sb{font:inherit;font-size:12px;font-weight:700;color:var(--mute);background:
 .lg button.off{opacity:.4}.lg button.hl{border-color:var(--acc)}
 .seg{display:inline-flex;border:1px solid var(--line)}
 .seg button{font:inherit;font-size:12.5px;padding:4px 12px;border:0;background:var(--panel);color:var(--mute);cursor:pointer}
-.seg button.on{background:var(--acc);color:#fff}
+.seg button.on{background:var(--acc);color:var(--ont)}
 .cv{position:relative}
 svg{display:block;width:100%;height:auto;overflow:visible;font-family:inherit}
-.tip{position:absolute;pointer-events:none;background:var(--acc);color:#fff;font-size:12px;padding:6px 9px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-10px;display:none;z-index:2;line-height:1.45}
+.tip{position:absolute;pointer-events:none;background:var(--acc);color:var(--ont);font-size:12px;padding:6px 9px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-10px;display:none;z-index:2;line-height:1.45}
 .grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
 .grid2 .card{margin:0}
 /* 실시간 피드 */
@@ -91,7 +88,7 @@ form.reg{display:flex;flex-wrap:wrap;gap:8px}
 form.reg input{flex:1 1 160px;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0}
 form.reg select{flex:1 1 100%;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:0}
 form.reg .or{flex:1 1 100%;font-size:12px;color:var(--mute);margin:2px 0 -2px}
-form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+form.reg button,.btn{font:inherit;font-weight:700;padding:9px 18px;border:1px solid var(--acc);background:var(--acc);color:var(--ont);cursor:pointer}
 .msg{font-size:13px;color:var(--mute);margin-top:8px;min-height:1.5em}.msg.bad{color:var(--dn)}.msg.ok{color:var(--up)}
 .rtx{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:14px;line-height:1.7;color:var(--txt)}
 .note{font-size:12.5px;color:var(--mute);margin:6px 0 0}
@@ -131,16 +128,25 @@ form.spf .row{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;ga
   .hide-m{display:none}.show-m{display:block!important}.srt.show-m{display:flex!important}.wl small.show-m{margin:0}.nm b{font-size:14px;white-space:nowrap}
   td,th{padding:8px 6px}td.rk{width:24px;font-size:14px}.dl{font-size:14.5px}
 }
+/* 내전 공개 화면과 같은 둥근 카드(공통 틀 kgs-shell.css 위에 덧씀) */
+.card{border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px;margin-bottom:16px}
+.rules{border-radius:var(--r);overflow:hidden}.fin{border-width:2px}
+:is(.tmr,.spl li,.finr>div,.al,.seg,.lg button,.srt button,.chip){border-radius:var(--r2)}.seg{overflow:hidden}.lg button,.srt button,.chip{border-radius:999px}
+:is(form.reg input,form.reg select,form.spf input,.af input,.af select,form.reg button,.btn,.al button){border-radius:var(--r2)!important}
+.bhead .chip{font-size:13px;padding:6px 12px}
+.ch h2{font-size:19px}
+.tip{border-radius:8px}
+.grid2{margin-bottom:16px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="tt"><div class="eb">기사단 · 솔로 랭크 내기</div><h1 id="ttl">&nbsp;</h1></div>
+  <section class="ks-hero bhead">
+    <span class="ks-eb">기사단 · 솔로 랭크 내기</span><h1 id="ttl">&nbsp;</h1><div class="ks-chips">
     <span class="chip demo" id="demo" hidden>가짜 데이터 미리보기</span><span class="chip demo" id="err" hidden></span>
     <span class="chip"><span class="dot" id="ldot"></span><span id="upd">갱신 중…</span></span>
     <button class="chip" id="live" type="button" style="cursor:pointer" hidden>실시간 흉내 끄기</button>
-  </header>
+  </div></section>
 
   <div class="rules" id="rules"></div>
 
@@ -243,6 +249,9 @@ form.spf .row{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;ga
   <footer class="note" style="margin-top:22px;font-size:11.5px;line-height:1.6">솔랭 챌린지 isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
 </div>
 
+<script src="kgs-shell.js?v=20261231a"></script>
+<script>KGS.shell({site:'솔랭 챌린지',main:document.querySelector('.wrap'),tabs:document.getElementById('tabs'),key:b=>b.dataset.tab,
+  sub:{rank:'순위표, 점수 추이, 방금 끝난 판',rule:'내기 규칙, 참가 등록',spon:'후원 목록, 후원 신청'},links:[['기사단 내전','공개 화면','./'],['리그전','','league/']]});</script>
 <script>
 'use strict';
 /* ---------- 티어 ↔ 점수 ---------- */
@@ -346,19 +355,19 @@ function drawLine(){const svg=$('line'),box=$('cvl'),Wd=Math.max(320,box.clientW
   const x=t=>m.l+(t-START)/(tEnd-START)*(Wd-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
   let g='';
   /* 가로 눈금 */
-  if(MODE!=='a'){const st=MODE==='w'?(hi>40?10:hi>16?5:hi>8?2:1):(hi>300?100:hi>120?50:25);for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+='<line x1="'+m.l+'" x2="'+(Wd-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?'#9aa0a8':'#e4e2dc')+'"'+(v===0?'':' stroke-dasharray="2 3"')+'/><text x="'+(m.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="#5b616b">'+sgn(v)+'</text>';}
-  else{for(let v=Math.ceil(lo/100)*100;v<=hi;v+=100){const big=v%400===0||v>=APEX;g+='<line x1="'+m.l+'" x2="'+(Wd-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(big?'#c9c6be':'#e4e2dc')+'"'+(big?'':' stroke-dasharray="2 3"')+'/>'+(v<=hi-30?'<text x="'+(m.l-6)+'" y="'+(y(v+50)+4)+'" text-anchor="end" font-size="11" fill="#5b616b">'+tierTxt(v)+'</text>':'');}}
+  if(MODE!=='a'){const st=MODE==='w'?(hi>40?10:hi>16?5:hi>8?2:1):(hi>300?100:hi>120?50:25);for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+='<line x1="'+m.l+'" x2="'+(Wd-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" style="stroke:'+(v===0?'#9aa0a8':'var(--line)')+'"'+(v===0?'':' stroke-dasharray="2 3"')+'/><text x="'+(m.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" style="fill:var(--sub)">'+sgn(v)+'</text>';}
+  else{for(let v=Math.ceil(lo/100)*100;v<=hi;v+=100){const big=v%400===0||v>=APEX;g+='<line x1="'+m.l+'" x2="'+(Wd-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" style="stroke:'+(big?'var(--line2)':'var(--line)')+'"'+(big?'':' stroke-dasharray="2 3"')+'/>'+(v<=hi-30?'<text x="'+(m.l-6)+'" y="'+(y(v+50)+4)+'" text-anchor="end" font-size="11" style="fill:var(--sub)">'+tierTxt(v)+'</text>':'');}}
   /* 날짜 눈금 */
   const days=Math.ceil((tEnd-START)/DAY),every=days>10&&Wd<600?3:days>7?2:1;
-  for(let d=0;d<=days;d+=every){const t=START+d*DAY;if(t>tEnd)break;g+='<text x="'+x(t)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="#5b616b">'+md(t)+'</text>';}
+  for(let d=0;d<=days;d+=every){const t=START+d*DAY;if(t>tEnd)break;g+='<text x="'+x(t)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" style="fill:var(--sub)">'+md(t)+'</text>';}
   /* 선(승−패는 계단 모양) */
   const pts=[];V.forEach(p=>{const A=S.get(p),a=A.concat([[Math.min(Date.now(),RULE.to),A[A.length-1][1]]]),dim=!p.team&&SEL&&SEL!==p.n;
     const xy=MODE==='w'?a.flatMap(([t,v],i)=>i?[[t,a[i-1][1]],[t,v]]:[[t,v]]):a;
     g+='<polyline fill="none" stroke="'+p.c+'" stroke-width="'+(SEL===p.n?3:1.8)+'" stroke-linejoin="round" opacity="'+(dim?.18:1)+'" points="'+xy.map(([t,v])=>x(t).toFixed(1)+','+y(v).toFixed(1)).join(' ')+'"/>';
     const e=a[a.length-1];g+='<circle cx="'+x(e[0])+'" cy="'+y(e[1])+'" r="'+(SEL===p.n?4.5:3)+'" fill="'+p.c+'" opacity="'+(dim?.25:1)+'"/>';
     const at=new Map(A.map(([t,v])=>[t,v]));p.games.forEach(gm=>pts.push({p,gm,X:x(gm.t),Y:y(at.get(gm.t))}));});
-  if(!V.length||!P.some(p=>p.games.length))g+='<text x="'+((m.l+Wd-m.r)/2)+'" y="'+(m.t+(H-m.t-m.b)/2-12)+'" text-anchor="middle" font-size="13" fill="#5b616b">'+(P.length?'아직 기록된 판이 없어요':'아직 참가자가 없어요')+'</text>';
-  g+='<line id="hx" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="#23272e" stroke-dasharray="3 3" opacity="0"/><circle id="hc" r="5" fill="none" stroke-width="2" opacity="0"/>';
+  if(!V.length||!P.some(p=>p.games.length))g+='<text x="'+((m.l+Wd-m.r)/2)+'" y="'+(m.t+(H-m.t-m.b)/2-12)+'" text-anchor="middle" font-size="13" style="fill:var(--sub)">'+(P.length?'아직 기록된 판이 없어요':'아직 참가자가 없어요')+'</text>';
+  g+='<line id="hx" y1="'+m.t+'" y2="'+(H-m.b)+'" style="stroke:var(--ink)" stroke-dasharray="3 3" opacity="0"/><circle id="hc" r="5" fill="none" stroke-width="2" opacity="0"/>';
   svg.innerHTML=g;svg._pts=pts;svg._sc=Wd/svg.getBoundingClientRect().width;}
 function lineHover(e){const svg=$('line'),r=svg.getBoundingClientRect(),sc=svg._sc||1,mx=(e.clientX-r.left)*sc,my=(e.clientY-r.top)*sc,tip=$('tipl');
   let best=null,bd=1e9;(svg._pts||[]).forEach(o=>{if(SEL&&SEL!==o.p.n)return;const d=Math.hypot(o.X-mx,(o.Y-my)*.6);if(d<bd){bd=d;best=o;}});
@@ -370,16 +379,16 @@ function lineHover(e){const svg=$('line'),r=svg.getBoundingClientRect(),sc=svg._
 function drawLegend(){[...$('view').children].forEach(x=>x.classList.toggle('on',(x.dataset.v==='t')===TV));if(TV&&MODE!=='a'){$('lg').innerHTML=teams().map(x=>'<button type="button" data-p="팀:'+esc(x.t)+'" class="'+(HIDE.has('팀:'+x.t)?'off':'')+'"><span class="sw" style="background:'+x.c+'"></span>'+esc(x.t)+'</button>').join('');return;}$('lg').innerHTML=P.map(p=>'<button type="button" data-p="'+esc(p.n)+'" class="'+(HIDE.has(p.n)?'off':'')+(SEL===p.n?' hl':'')+'"><span class="sw" style="background:'+p.c+'"></span>'+esc(p.n)+'</button>').join('');}
 
 /* ---------- 승패 막대(가운데 0) ---------- */
-function drawBars(){const svg=$('bars'),Wd=Math.max(300,$('cvb').clientWidth),R=ranked();if(!R.length){svg.setAttribute('viewBox','0 0 '+Wd+' 60');svg.innerHTML='<text x="'+Wd/2+'" y="34" text-anchor="middle" font-size="13" fill="#5b616b">아직 참가자가 없어요</text>';return;}const rh=28,m={l:92,r:12,t:6,b:6},H=m.t+m.b+R.length*rh;
+function drawBars(){const svg=$('bars'),Wd=Math.max(300,$('cvb').clientWidth),R=ranked();if(!R.length){svg.setAttribute('viewBox','0 0 '+Wd+' 60');svg.innerHTML='<text x="'+Wd/2+'" y="34" text-anchor="middle" font-size="13" style="fill:var(--sub)">아직 참가자가 없어요</text>';return;}const rh=28,m={l:92,r:12,t:6,b:6},H=m.t+m.b+R.length*rh;
   svg.setAttribute('viewBox','0 0 '+Wd+' '+H);const mx=Math.max(1,...R.map(p=>Math.max(W(p),L(p)))),cx=m.l+(Wd-m.l-m.r)/2,u=(Wd-m.l-m.r)/2/mx;
-  let g='<line x1="'+cx+'" x2="'+cx+'" y1="0" y2="'+H+'" stroke="#c9c6be"/>';
+  let g='<line x1="'+cx+'" x2="'+cx+'" y1="0" y2="'+H+'" style="stroke:var(--line2)"/>';
   R.forEach((p,i)=>{const y=m.t+i*rh,w=W(p),l=L(p),dim=SEL&&SEL!==p.n?.3:1;
     g+='<g opacity="'+dim+'" data-p="'+esc(p.n)+'" style="cursor:pointer"><rect x="0" y="'+y+'" width="'+Wd+'" height="'+rh+'" fill="transparent"/>'+
-      '<text x="'+(m.l-8)+'" y="'+(y+rh/2+4)+'" text-anchor="end" font-size="12.5" fill="#16191e" font-weight="700">'+esc(p.n.length>7?p.n.slice(0,7)+'…':p.n)+'</text>'+
+      '<text x="'+(m.l-8)+'" y="'+(y+rh/2+4)+'" text-anchor="end" font-size="12.5" style="fill:var(--ink)" font-weight="700">'+esc(p.n.length>7?p.n.slice(0,7)+'…':p.n)+'</text>'+
       '<rect x="'+(cx-l*u)+'" y="'+(y+5)+'" width="'+(l*u)+'" height="'+(rh-10)+'" fill="#b8323f" rx="2"/>'+
       '<rect x="'+cx+'" y="'+(y+5)+'" width="'+(w*u)+'" height="'+(rh-10)+'" fill="#0f5c39" rx="2"/>'+
-      (l*u>24?'<text x="'+(cx-l*u+5)+'" y="'+(y+rh/2+4)+'" font-size="11" fill="#fff" font-weight="700">'+l+'</text>':'<text x="'+(cx-l*u-4)+'" y="'+(y+rh/2+4)+'" text-anchor="end" font-size="11" fill="#b8323f">'+l+'</text>')+
-      (w*u>24?'<text x="'+(cx+w*u-5)+'" y="'+(y+rh/2+4)+'" text-anchor="end" font-size="11" fill="#fff" font-weight="700">'+w+'</text>':'<text x="'+(cx+w*u+4)+'" y="'+(y+rh/2+4)+'" font-size="11" fill="#0f5c39">'+w+'</text>')+'</g>';});
+      (l*u>24?'<text x="'+(cx-l*u+5)+'" y="'+(y+rh/2+4)+'" font-size="11" fill="#fff" font-weight="700">'+l+'</text>':'<text x="'+(cx-l*u-4)+'" y="'+(y+rh/2+4)+'" text-anchor="end" font-size="11" style="fill:var(--red)">'+l+'</text>')+
+      (w*u>24?'<text x="'+(cx+w*u-5)+'" y="'+(y+rh/2+4)+'" text-anchor="end" font-size="11" fill="#fff" font-weight="700">'+w+'</text>':'<text x="'+(cx+w*u+4)+'" y="'+(y+rh/2+4)+'" font-size="11" style="fill:var(--ok)">'+w+'</text>')+'</g>';});
   svg.innerHTML=g;}
 
 /* ---------- 피드 ---------- */

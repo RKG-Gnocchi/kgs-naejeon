@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const ROOT=path.resolve(__dirname,'..'),FAKE=fs.readFileSync(path.join(__dirname,'fake-firebase.js'),'utf8');
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);
-  if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8'});fs.createReadStream(f).pipe(r);});
+  if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});fs.createReadStream(f).pipe(r);});
 const now=Date.now(),S=(lp,w,l)=>[[now-864e5,'GOLD','II',lp,w,l],[now-36e5,'GOLD','I',lp+30,w+3,l+1]];
 function server(kind,newSrv){const st={rule:{title:'테스트 챌린지',from:now-2*864e5,to:now+5*864e5,min:0,stake:'피자',note:'',max:20,open:true,mode:'lp',ts:'sum'},
   players:[{n:'가람',g:'가람#KR1',t:'블루팀',s:S(10,10,10)},{n:'나래',g:'나래#KR1',t:'레드팀',s:S(40,5,5)},{n:'다온',g:'다온#KR1',t:'블루팀',s:S(70,2,2)}],posts:[]};
@@ -11,7 +11,7 @@ async function run(br,B,newSrv){const st=server('team',newSrv),errs=[];
   const ctx=await br.newContext({viewport:{width:1280,height:900}});
   await ctx.addInitScript(([s,u])=>{window.__SEED=s;window.__USER=u;},[{'cfg/roles':{owner:['owner@test.kr'],editors:[]}},{uid:'u1',email:'owner@test.kr',displayName:'주인'}]);
   await ctx.route('https://www.gstatic.com/**',rt=>rt.fulfill({contentType:'text/javascript',body:rt.request().url().includes('app-compat')?FAKE:''}));
-  await ctx.route(/fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|firestore\.googleapis/,rt=>rt.fulfill({contentType:'text/css',body:''}));
+  await ctx.route(/fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|firestore\.googleapis|communitydragon|ddragon/,rt=>rt.fulfill({contentType:'text/css',body:''}));
   await ctx.route(/script\.google\.com/,async rt=>{const q=rt.request();
     if(q.method()==='POST'){const b=JSON.parse(q.postData()||'{}');st.posts.push(b);let o={ok:true,msg:'ok'};
       if(b.op==='rule'){Object.assign(st.rule,b.rule);if(!newSrv)delete st.rule.kind;}
@@ -34,6 +34,7 @@ async function pub(br,B,kind){const st=server(kind,true),errs=[];const ctx=await
   await ctx.route(/fonts\.googleapis|fonts\.gstatic/,rt=>rt.fulfill({contentType:'text/css',body:''}));
   await ctx.route(/script\.google\.com/,rt=>rt.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,ver:'t',grace:6e5,rule:st.rule,status:{at:now,err:''},players:st.players,spons:[],now:Date.now()})}));
   const P=await ctx.newPage();P.on('pageerror',e=>errs.push(e.message));P.on('console',m=>{if(m.type()==='error')errs.push(m.text());});await P.goto(B+'/bet.html');await P.waitForTimeout(1500);
+  if(kind==='team'){await P.evaluate(()=>localStorage.setItem('kgs-theme','dark'));await P.reload();await P.waitForTimeout(1500);await P.screenshot({path:path.join(ROOT,'tests','shots','bet-dark.png'),fullPage:false});await P.evaluate(()=>localStorage.removeItem('kgs-theme'));await P.reload();await P.waitForTimeout(1200);}
   const teamVis=await P.isVisible('#teamcard'),tags=await P.$$eval('.tm',e=>e.length);await P.screenshot({path:path.join(ROOT,'tests','shots','bet-'+kind+'.png'),fullPage:true});await ctx.close();return {teamVis,tags,errs};}
 (async()=>{await new Promise(r=>srv.listen(0,r));const B='http://localhost:'+srv.address().port,br=await chromium.launch();fs.mkdirSync(path.join(ROOT,'tests','shots'),{recursive:true});
   let e=await run(br,B,true);assert.deepEqual(e,[]);console.log('ok 운영진: 대결 방식 저장·개인전이면 팀 칸 숨김·참가자 모두 삭제(새 서버)');
