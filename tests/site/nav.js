@@ -20,7 +20,7 @@ module.exports=async({b,ctx,page,errs,out})=>{const LIVE=process.argv.includes('
  // 내려도 메뉴·머리글은 제자리, 명단 표 머리줄은 머리글 바로 아래. 초점은 메뉴 밖으로 나갈 수 있음
  if(!LIVE){await page.click('[data-nv="pool"]');await page.evaluate(()=>{const d=document.createElement('div');d.id='tall';d.style.height='2000px';document.querySelector('main').append(d);const g=document.querySelector('.pgrid'),y=g.getBoundingClientRect().top+scrollY;scrollTo({top:y,behavior:'instant'});});await W(150);
   assert.deepEqual(await page.evaluate(()=>['.prh','header.top','.nv-pn'].map(q=>Math.round(document.querySelector(q).getBoundingClientRect().top))),[61,0,0]);}
- await page.locator('[data-nv]').last().focus();await page.keyboard.press('Tab');assert(await page.evaluate(()=>!document.activeElement.closest('.nv')),'펼친 메뉴에 초점이 갇힘');
+ assert.deepEqual(await page.$$eval('.nv-ls a.nv-lk',L=>L.map(x=>x.getAttribute('href'))),['bet.html','league/'],'솔랭·리그전 바로 가기');await page.locator('.nv-ls a.nv-lk').last().focus();await page.keyboard.press('Tab');assert(await page.evaluate(()=>!document.activeElement.closest('.nv')),'펼친 메뉴에 초점이 갇힘');
  // 접기 → 새로고침해도 접힘, 넓은 화면의 ☰ 는 다시 펼치기
  await page.click('.nv-x');await W(260);assert(!await pin()&&await shut()&&await page.isVisible('.nv-btn'));assert(await page.evaluate(()=>document.activeElement.classList.contains('nv-btn')));assert.equal(await page.evaluate(()=>getComputedStyle(document.body).paddingLeft),'0px');
  await load();assert(!await pin()&&await shut());await page.screenshot({path:out+'/nav-pc-'+(LIVE?'pub':'staff')+'-fold.png'});await page.click('.nv-btn');assert(await pin()&&!await op());assert(await page.evaluate(()=>document.activeElement.classList.contains('nv-x')));await load();assert(await pin());
