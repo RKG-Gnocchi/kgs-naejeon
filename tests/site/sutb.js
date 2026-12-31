@@ -10,7 +10,7 @@ module.exports=async({page,ctx,errs,out})=>{const U='http://kgs.test/',J=o=>({j:
  await page.evaluate(()=>{__FS={};localStorage.clear();});
  for(const [w,th] of [[1200,'light'],[768,'light'],[390,'light'],[360,'dark']]){
   await page.setViewportSize({width:w,height:900});await page.evaluate(t=>{localStorage.clear();localStorage.setItem('kgs-theme',t);},th);await page.goto('about:blank');await page.goto(U);await page.waitForSelector('.hx-tb');
-  const R=await page.evaluate(()=>[...document.querySelectorAll('.hx-tb')].map(b=>[...b.querySelectorAll('.hx-tc')].map(c=>({h:c.dataset.h,on:c.classList.contains('on'),n:c.querySelector('header span').textContent,fx:[...c.querySelectorAll('li:not(.a) b')].map(x=>x.textContent),an:[...c.querySelectorAll('li.a b')].map(x=>x.textContent),lo:[...c.querySelectorAll('.hx-tln .lo')].map(x=>x.textContent),ln:c.querySelector('.hx-tln')?c.querySelector('.hx-tln').textContent:''}))));
+  const R=await page.evaluate(()=>[...document.querySelectorAll('.hx-tb')].map(b=>[...b.querySelectorAll('.hx-tc')].map(c=>({h:c.dataset.h,on:c.classList.contains('on'),n:c.querySelector('header span').textContent,fx:[...c.querySelectorAll('li:not(.a) b>span:last-child')].map(x=>x.textContent),an:[...c.querySelectorAll('li.a b>span:last-child')].map(x=>x.textContent),lo:[...c.querySelectorAll('.hx-tln .lo')].map(x=>x.textContent),ln:c.querySelector('.hx-tln')?c.querySelector('.hx-tln').textContent:''}))));
   assert.equal(R.length,2,'협곡·칼바람');const sr=R[0];
   /* 손 계산: 상관없음 2명(모닥불·붉은망토) */
   const cnt=h=>H.filter(x=>x===A||x.split('|').includes(h)).length,HS=['19','20','21','22','23'];
@@ -24,6 +24,9 @@ module.exports=async({page,ctx,errs,out})=>{const U='http://kgs.test/',J=o=>({j:
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'가로 넘침 '+w);
   /* 칸 안에서 글자가 칸 밖으로 나가지 않음 */assert(await page.evaluate(()=>[...document.querySelectorAll('.hx-tc li')].every(li=>{const a=li.getBoundingClientRect(),c=li.closest('.hx-tc').getBoundingClientRect();return a.right<=c.right+0.5&&a.left>=c.left-0.5;})),'칸 넘침 '+w);
   /* 라인 다섯 칸이 한 줄 */assert(await page.evaluate(()=>[...document.querySelectorAll('.hx-tln')].every(p=>new Set([...p.children].map(c=>Math.round(c.getBoundingClientRect().top))).size===1&&[...p.querySelectorAll('em')].every(e=>e.scrollWidth<=e.parentNode.clientWidth+1))),'라인 한 줄 '+w);
+  /* 티어 배지·라인 색 */if(w===1200){assert.deepEqual(await page.evaluate(()=>[...document.querySelector('.hx-tb').querySelectorAll('li')].slice(0,40).map(li=>{const t=li.querySelector('.tr');return li.querySelector('b>span:last-child').textContent+'='+(t?t.className+':'+t.textContent:'')}).filter((x,i,a)=>a.indexOf(x)===i).sort()),N.map(x=>{const k={'에메랄드':'e:에','플래티넘':'p:플','다이아몬드':'d:다','골드':'g:골'}[x[1].replace(/\d/,'')];const [c,l]=k.split(':');return x[0]+'=tr t-'+c+':'+l+x[1].replace(/\D/g,'');}).sort());
+   assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.hx-tc .ln')].find(e=>e.textContent==='정글').className),'ln l-1');
+   assert.equal(await page.evaluate(()=>getComputedStyle([...document.querySelectorAll('.hx-tc .ln')].find(e=>e.textContent==='미드')).backgroundColor),'rgb(220, 242, 227)');}
   /* 전체 목록은 접혀 있고 열면 신청 순서 */assert.equal(await page.locator('.hx-tall').first().getAttribute('open'),null);
   /* 안내 칸(팀짜기 보드)은 신청 칸 맨 밑 */assert(await page.evaluate(()=>{const g=document.querySelector('#hxsu .su-go'),l=[...document.querySelectorAll('#hxsu .hx-tb,#hxsu .hx-tall')].pop();return !!g&&!g.nextElementSibling&&(l.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING);}),'안내 칸 위치');
   if(th==='dark'){const c=await page.evaluate(()=>getComputedStyle(document.querySelector('.hx-tc')).backgroundColor);assert(/rgb\((\d+)/.exec(c)[1]<80,'어두운 칸 '+c);}
