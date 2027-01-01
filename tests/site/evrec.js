@@ -19,7 +19,7 @@ module.exports=async({page,ctx,errs,out})=>{const T=Date.UTC(2026,11,27,12),D=86
   await page.goto('http://kgs.test/?tab=rel');const f=page.frameLocator('#relFrame');await f.locator('[data-tab="tl"]').click();await f.locator('.tle').first().waitFor();
   const c=f.locator('.tlc').first();assert.match(await c.locator('.tlh').innerText(),/12\/27\s*협곡 2판 · 이벤트 2판 · 10명 · 그날의 MVP/);
   const lines=await c.locator('.tlm').evaluateAll(a=>a.map(x=>x.classList.contains('tle')?'E:'+x.querySelector('.pill.ev').textContent:'M'));assert.deepEqual(lines,['M','E:이벤트 · 랜덤 챔프','E:이벤트 · 라이벌 대전 (탑: 새벽기사 vs 붉은망토)']);
-  assert.match(await c.locator('.tle').first().innerText(),/이벤트 · 랜덤 챔프[\s\S]*MVP/);
+  assert.match(await c.locator('.tle').first().innerText(),/MVP[\s\S]*이벤트 · 랜덤 챔프/);
   /* 11월만 보면 12/27 이벤트는 안 나옴 */await f.locator('#mons [data-mon$="-11"]').first().click();await f.locator('[data-tab="tl"]').click();await f.locator('.tlc').first().waitFor();assert.equal(await f.locator('.tle').count(),0);await f.locator('#mons [data-mon$="-12"]').first().click();await f.locator('[data-tab="tl"]').click();await f.locator('.tle').first().waitFor();assert.equal(await f.locator('.tle').count(),2);await f.locator('#mons [data-mon=""]').first().click();await f.locator('[data-tab="tl"]').click();await f.locator('.tle').first().waitFor();
   await c.locator('.tle .tlgo').first().click();await f.locator('.bx-w .bx-r').first().waitFor();assert.match(await f.locator('.bx-w .bx-mvl').innerText(),/이벤트 판이라 인분 없이[\s\S]*점수·어워드에는 안 들어가요/);
   assert.equal(await f.locator('.bx-w .bx-r').count(),10);await page.screenshot({path:out+'/evrec-tl-'+w+'.png',fullPage:false});
