@@ -11,9 +11,26 @@ const INBOX_URL='https://script.google.com/macros/s/INBOX/exec';
 const GRANGE="'설문지 응답 시트1'!A2:B",SGLOGR="'건의 답변'!A2:B",SGLOGA="'건의 답변'!A:B";
 if(!window.firebase){console.warn('firebase SDK 없음');return;}
 firebase.initializeApp(CFG);
-/* ---------- 보안 1: App Check(reCAPTCHA v3) — 우리 사이트에서 온 요청만 DB 가 받게. 사이트 키를 넣으면 켜짐(비어 있으면 꺼짐) ---------- */
-const RECAPTCHA_KEY='';/* 디스코드 로그인 원인 확인 위해 잠시 끔. 다시 켤 땐 '6LeG4FEuAAAAAIHRyd6UD40de8-liqu8KQRemoqN' */
-try{if(RECAPTCHA_KEY&&firebase.appCheck)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(RECAPTCHA_KEY),true);}catch(e){console.warn('appcheck',e);}
+/* ---------- 보안 1: App Check(reCAPTCHA v3) — 우리 사이트에서 온 요청이라는 확인표를 붙임. 사이트 키(공개 값)가 비어 있으면 꺼짐 ----------
+   SDK 의 ReCaptchaV3Provider 는 쓰지 말 것: ① 이 파일은 <head> 에서 돌아 화면(body)이 없어서 켜다가 오류가 나고 ② 그 뒤(또는 광고 차단 등으로 reCAPTCHA 를 못 불러오면)
+   확인표를 끝없이 기다려 로그인·DB 요청이 모두 멈춤. 그래서 같은 일을 직접 하되 ACW(3초) 안에 못 받으면 확인표 없이 진행하고, 10분 쉬었다 다시 시도. 늦게라도 받으면 다음 요청부터 씀 */
+const RECAPTCHA_KEY='6LeG4FEuAAAAAIHRyd6UD40de8-liqu8KQRemoqN',ACW=3000;
+const acToken=(()=>{let P=null,LD=null,ID=null,V=null,off=0;
+  const body=()=>document.body?Promise.resolve():new Promise(r=>document.addEventListener('DOMContentLoaded',()=>r(),{once:true}));
+  const load=()=>LD||(LD=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://www.google.com/recaptcha/api.js';s.async=true;
+    s.onload=()=>window.grecaptcha?window.grecaptcha.ready(()=>ok(window.grecaptcha)):no(new Error('reCAPTCHA 없음'));
+    s.onerror=()=>{LD=null;s.remove();no(new Error('reCAPTCHA 를 불러오지 못함'));};document.head.appendChild(s);}));
+  const make=async()=>{const [g]=await Promise.all([load(),body()]);
+    if(ID===null){const e=document.createElement('div');e.id='kgs-ac';e.style.display='none';document.body.appendChild(e);ID=g.render(e,{sitekey:RECAPTCHA_KEY,size:'invisible'});}
+    const t=await g.execute(ID,{action:'fire_app_check'}),r=await fetch('https://content-firebaseappcheck.googleapis.com/v1/projects/'+CFG.projectId+'/apps/'+CFG.appId+':exchangeRecaptchaV3Token?key='+CFG.apiKey,
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recaptcha_v3_token:t})}),j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.token)throw new Error('확인표 거절 '+r.status+' '+((j.error&&j.error.message)||''));
+    return {token:j.token,expireTimeMillis:Date.now()+(parseFloat(j.ttl)||3600)*1000};};
+  return ()=>{if(V){const v=V;V=null;if(v.expireTimeMillis>Date.now()+6e4)return Promise.resolve(v);}
+    if(Date.now()<off)return Promise.reject(new Error('잠시 쉬는 중'));
+    let late=false;const q=P||(P=make().finally(()=>{P=null;}));q.then(v=>{if(late){V=v;off=0;}},()=>{});
+    return Promise.race([q,new Promise((_,no)=>setTimeout(()=>no(new Error(ACW/1000+'초 넘음')),ACW))]).catch(e=>{late=true;off=Date.now()+6e5;console.warn('[App Check] 확인표 없이 진행:',e&&e.message);throw e;});};})();
+try{if(RECAPTCHA_KEY&&firebase.appCheck)firebase.appCheck().activate({getToken:acToken},true);}catch(e){console.warn('appcheck',e);}
 const auth=firebase.auth(),fs=firebase.firestore(),TS=firebase.firestore.Timestamp,SV=()=>firebase.firestore.FieldValue.serverTimestamp();
 const KST=9*36e5,low=s=>String(s||'').trim().toLowerCase();
 
