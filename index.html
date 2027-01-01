@@ -1121,7 +1121,7 @@ html.boot[data-theme="dark"],html.boot[data-theme="dark"] :is(body,#boot){backgr
   <label class="opt" id="rdmw">팀 짜기 <select id="rdm"><option value="">운영진이 짜기</option><option value="cap">팀장 팀뽑기</option></select></label>
   <label class="opt">경기 방식 <select id="gm"><option value="1">단판 (판당 ±0.1)</option><option value="3">3판 2선승 (판당 ±0.1)</option><option value="5">5판 3선승 (판당 ±0.1)</option></select></label>
   <label class="opt"><input type="checkbox" id="fl" checked>피어리스 <small>챔프폭 감점 ×1.5</small></label>
-  <label class="opt">게임 시작 <input type="date" id="gsd" style="width:auto" title="비우면 방을 만든 날(오늘)이에요. 며칠 뒤로 고르면 그날로 예약돼요"> <input type="time" id="gst" step="300" style="width:auto"> <small id="gsth"></small></label>
+  <label class="opt">게임 시작 <input type="date" id="gsd" style="width:auto" title="비우면 방을 만든 날(오늘)이에요. 며칠 뒤로 고르면 그날로 예약되고, 지난 날짜도 고를 수 있어요(이전 내전을 기록할 때)"> <input type="time" id="gst" step="300" style="width:auto"> <small id="gsth"></small></label>
   <label class="opt" title="밴이 없으면 원챔·준원챔도 주력 챔피언을 늘 쓸 수 있어 챔프폭 감점을 하지 않습니다(오프포지션 감점은 그대로)"><input type="checkbox" id="nb">노밴 <small>챔프폭 감점 없음</small></label>
 </div>
 <div class="bar">
@@ -2780,7 +2780,7 @@ let PUBKEY=null,PUBREADY=false,PUBSLK=null;
 /* 이 화면의 버전 = BUILD(tools/kgs.py 가 index.html 을 고칠 때마다 올림). 저장할 때 sgmeta/pub 에 b 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
    서버의 Last-Modified 는 쓰면 안 됨: 같은 배포라도 '/' 와 '/index.html' 이 몇 초 달라 새로고침해도 옛 버전으로 나왔음. v 는 그 방식이던 12/28 판 화면을 멈추려고 적기만 함
    (버전이 다른 두 화면은 key 가 영원히 달라 서로 끝없이 번갈아 덮어씀). https 가 아니면(테스트·내 컴퓨터) 0 */
-const BUILD=1798816957341;
+const BUILD=1798818350468;
 const PUBV=location.protocol==='https:'?BUILD:0;let PUBVER=0;
 function pubOld(){const old=PUBVER>PUBV;let el=document.getElementById('pubold');if(!old){if(el)el.hidden=true;return false;}
   if(!el){el=document.createElement('div');el.id='pubold';el.setAttribute('role','alert');el.innerHTML='<span><b>이 화면은 옛 버전이에요.</b> 새 버전이 나와서, 여기서는 공개 화면을 갱신하지 않아요.</span><button type="button" class="go">새로고침</button>';
@@ -4177,6 +4177,34 @@ async function grfFill(files){const out=document.getElementById('grfo');if(!out)
     catch(e){res.push([f.name,'bad','저장하지 못했어요']);}}
   GRFN=res.map(r=>r[3]);out.innerHTML='<div class="grfr">'+res.map((r,i)=>'<div class="'+r[1]+'"><b>'+esc(r[0])+'</b> '+esc(r[2])+(r[3]?' <button type="button" class="sm" data-grfn="'+i+'">이전 내전으로 새로 기록</button>':'')+'</div>').join('')+'</div>';try{drawGCards();}catch(_){}}
 let GRFN=[];
+/* 경기 하나에 리플 붙이기(리플이 없는 협곡·이벤트 경기): 그 경기의 10명과 승패가 맞을 때만 세부 통계·챔피언·KDA·라인을 채움. 닉네임이 바뀐 사람은 남은 이름·라인으로 맞춤 */
+async function grf1(id,file){const og=games.concat(EVG||[]).find(g=>g.id===id),say=(t,bad)=>{/* 카드를 다시 그려도 남게 기억 */(window.GRF1M=window.GRF1M||{})[id]={t,b:!!bad};document.querySelectorAll('[data-grf1m="'+CSS.escape(id)+'"]').forEach(m=>{m.textContent=t;m.style.color=bad?'#b8323f':'';});};
+  if(!og||!(DB&&CAN))return;say('리플을 읽는 중…');let R;try{R=await readRofl(file);}catch(e){return say('리플을 읽지 못했어요.',1);}
+  const A=(og.w||[]).concat(og.l||[]).map(x=>String(x).trim()),rk=rfKey(file.name);
+  if(rk&&games.concat(EVG||[]).some(g=>g.rf===rk&&g.id!==og.id))return say('이 리플은 이미 다른 경기에 올라가 있어요.',1);
+  if(R.ps.length!==A.length)return say('리플의 인원('+R.ps.length+'명)이 이 경기('+A.length+'명)와 달라요.',1);
+  const used=new Set(R.ps.map(p=>p.who).filter(n=>A.includes(n)));R.ps.forEach(p=>{if(!A.includes(p.who))p.who='';});
+  /* 못 찾은 사람: 챔피언 → 같은 편·같은 라인(경기에 라인 기록이 있으면) → 마지막 한 명 */
+  const side=p=>{const W=R.ps.filter(q=>q.win).map(q=>q.who).filter(Boolean),ww=W.filter(n=>(og.w||[]).includes(n)).length,wl=W.filter(n=>(og.l||[]).includes(n)).length;return (p.win?ww>=wl:ww<wl)?'w':'l';};
+  R.ps.forEach(p=>{if(p.who)return;const c=A.filter(n=>!used.has(n)&&og.pc&&og.pc[n]===p.ch);if(c.length===1){p.who=c[0];used.add(c[0]);}});
+  R.ps.forEach(p=>{if(p.who||p.pos>4)return;const L=og.ln&&og.ln[side(p)],n=L&&L[p.pos];if(n&&!used.has(n)&&A.includes(n)){p.who=n;used.add(n);}});
+  {const left=A.filter(n=>!used.has(n)),un=R.ps.filter(p=>!p.who);if(left.length===1&&un.length===1){un[0].who=left[0];used.add(left[0]);}}
+  const miss=R.ps.filter(p=>!p.who);if(miss.length)return say('리플의 '+miss.map(p=>p.gn).join(', ')+' 님을 이 경기 참가자와 맞추지 못했어요. 닉네임 연결을 확인해 주세요.',1);
+  const Wn=R.ps.filter(p=>p.win).map(p=>p.who),same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+  if(!same(Wn,(og.w||[]).map(x=>String(x).trim())))return say(same(Wn,(og.l||[]).map(x=>String(x).trim()))?'리플에서는 반대 팀이 이겼어요. 같은 경기인지 확인해 주세요.':'리플의 팀 구성이 이 경기와 달라요.',1);
+  const pc={},kda={},ln={w:['','','','',''],l:['','','','','']};let lnOk=true;R.ps.forEach(p=>{if(p.ch)pc[p.who]=p.ch;if(p.k!=null&&p.d!=null&&p.a!=null)kda[p.who]=[p.k,p.d,p.a].join('/');const sd=(og.w||[]).includes(p.who)?'w':'l';if(p.pos<=4&&!ln[sd][p.pos])ln[sd][p.pos]=p.who;else lnOk=false;});
+  const up=Object.assign({pc,kda},rstat(R),rk?{rf:rk}:{},!og.ln&&lnOk&&A.length===10?{ln}:{});
+  try{await DB.doc('games/'+og.id).update(up);Object.assign(og,up);say('리플을 붙였어요. 세부 통계·챔피언·KDA가 채워졌어요.');schedulePub(1500);}catch(e){say('저장하지 못했어요.',1);}}
+/* 날짜 고치기(협곡·이벤트 경기 카드): 날짜·시각만 바꿈(한국 시각) */
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-gdt],[data-gdtgo],[data-gdtno]');if(!t||!(DB&&OWNER))return;
+  if(t.dataset.gdtno!==undefined){const f=t.closest('.gdtf');if(f)f.remove();return;}
+  if(t.dataset.gdtgo!==undefined){const f=t.closest('.gdtf'),v=f.querySelector('input').value,n=v?new Date(v+':00+09:00').getTime():NaN,m=f.querySelector('.sc');if(!isFinite(n)){m.textContent='날짜·시각을 적어 주세요.';return;}
+    t.disabled=true;m.textContent='저장하는 중…';DB.doc('games/'+f.dataset.id).update({t:n}).then(()=>{const g=games.concat(EVG||[],ARAMG||[],EXTG||[]).find(x=>x.id===f.dataset.id);if(g)g.t=n;schedulePub(1500);try{drawGCards();}catch(_){}try{evStatDraw();}catch(_){}}).catch(()=>{t.disabled=false;m.textContent='저장하지 못했어요.';});return;}
+  const id=t.dataset.gdt,g=games.concat(EVG||[]).find(x=>x.id===id),box=t.closest('.gcard,.evc');if(!g||!box||box.querySelector('.gdtf'))return;
+  const p2=n=>String(n).padStart(2,'0'),k=new Date((+g.t||Date.now())+9*36e5),tv=k.getUTCFullYear()+'-'+p2(k.getUTCMonth()+1)+'-'+p2(k.getUTCDate())+'T'+p2(k.getUTCHours())+':'+p2(k.getUTCMinutes());
+  const f=document.createElement('div');f.className='evfix gdtf';f.dataset.id=id;f.innerHTML='<label>날짜·시각 <input type="datetime-local" value="'+tv+'"></label><button class="sm go" data-gdtgo>저장</button><button class="sm" data-gdtno>취소</button><span class="sc"></span>';
+  const at=box.querySelector('.gown')||box.querySelector('.evc-h');if(at)at.after(f);else box.prepend(f);});
+document.addEventListener('change',e=>{const i=e.target;if(!i||!i.dataset||i.dataset.grf1==null)return;const f=i.files&&i.files[0];const id=i.dataset.grf1;i.value='';if(f)grf1(id,f);});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-grfn]'),R=b&&GRFN[+b.dataset.grfn];if(!R||!DB||!CAN)return;rofl=Object.assign(R,{past:1,pm:1});b.remove();setTab('today',true);try{setTV('room');}catch(_){}drawRofl();document.getElementById('rofl').scrollIntoView({behavior:'smooth',block:'nearest'});});
 document.addEventListener('change',e=>{const i=e.target;if(!i||i.id!=='grff')return;const fs=[...(i.files||[])];i.value='';if(fs.length)grfFill(fs);});
 
@@ -4427,7 +4455,7 @@ function totoSec(rs){const T=SNAP&&SNAP.to;if(!T)return '';const L=(rs||[]).filt
 /* 관리자: 방 설정의 "게임 시작" 시각 */
 function gsSync(){const i=document.getElementById('gst'),h=document.getElementById('gsth');if(!i)return;const g=RM?gsOf(RM):0;
   if(document.activeElement!==i)i.value=g?toHHMM(g):'';i.disabled=!RM;
-  {const d=document.getElementById('gsd');if(d){if(document.activeElement!==d)d.value=RM?toYMD(+RM.gs||+RM.t||Date.now()):'';d.min=toYMD(Date.now());d.disabled=!RM;}}
+  {const d=document.getElementById('gsd');if(d){if(document.activeElement!==d)d.value=RM?toYMD(+RM.gs||+RM.t||Date.now()):'';d.removeAttribute('min');d.disabled=!RM;}}
   if(h)h.textContent=g?(RM&&RM.gs&&toYMD(RM.gs)!==toYMD(Date.now())?'예약 '+gsFmt(g)+' · ':'')+'토토 마감 '+toHHMM(g-TOTO.lead)+(RM&&!RM.gs?' (방 이름 기준)':''):'비우면 토토는 팀 확정 후 20분 마감';}
 document.addEventListener('change',e=>{if(!e.target||(e.target.id!=='gst'&&e.target.id!=='gsd')||SNAPMODE||!RM||!DB||!CAN)return;const ti=document.getElementById('gst'),di=document.getElementById('gsd');
   let v=String(ti.value||''),dv=String((di&&di.value)||'');if(dv&&!v){v='21:00';ti.value=v;}let gs=0;
@@ -4665,7 +4693,7 @@ function drawGCards(){const el=document.getElementById('gcards'),sm=document.get
       const who=g.by?(g.by===MYID?'나':(pname[g.by]||'확인 중')):'미상';
       return mh+'<article class="gcard"><div class="gtop"><span class="gd">'+(d?dk(g.t):'날짜 없음')+(many?' <small>'+p2(d.getHours())+':'+p2(d.getMinutes())+'</small>':'')+'</span><span class="gm">'+mode+'</span></div>'+
         '<div class="gteams">'+side(g,true)+side(g,false)+'</div>'+gStat(g)+evs+
-        (DB&&OWNER?'<div class="gown"><span>기록자 '+esc(who)+'</span>'+(g.pc&&Object.keys(g.pc).length&&!g.ln?'<span class="garh" title="챔피언은 있는데 라인이 없어요. 칼바람 경기일 수 있어요">칼바람일 수도?</span>':'')+'<button class="sm" data-gar="'+esc(g.id)+'" title="칼바람 경기였다면 칼바람 전적으로 옮겨요. 내전 점수·챔피언 통계·칭호에서 빠져요">칼바람으로 옮기기</button><button class="sm" data-gd="'+esc(g.id)+'">삭제</button></div>':'')+'</article>';}).join('')+
+        (DB&&OWNER?'<div class="gown"><span>기록자 '+esc(who)+'</span>'+(g.pc&&Object.keys(g.pc).length&&!g.ln?'<span class="garh" title="챔피언은 있는데 라인이 없어요. 칼바람 경기일 수 있어요">칼바람일 수도?</span>':'')+'<button class="sm" data-gar="'+esc(g.id)+'" title="칼바람 경기였다면 칼바람 전적으로 옮겨요. 내전 점수·챔피언 통계·칭호에서 빠져요">칼바람으로 옮기기</button><button class="sm" data-gev="'+esc(g.id)+'" title="이벤트 내전(라이벌 대전 등)이었다면 이벤트 경기로 옮겨요. 리플 통계는 그대로 두고, 내전 점수·승률·칭호에서 빠져 전적에만 남아요">이벤트로 옮기기</button><button class="sm" data-gdt="'+esc(g.id)+'">날짜 고치기</button><button class="sm" data-gd="'+esc(g.id)+'">삭제</button>'+(g.st?'':'<label class="sm filebtn" title="이 경기의 리플레이 파일(.rofl)을 올리면 세부 통계·챔피언·KDA가 채워져요">리플 등록<input type="file" accept=".rofl" hidden data-grf1="'+esc(g.id)+'"></label>')+'<span class="sc" data-grf1m="'+esc(g.id)+'"'+(((window.GRF1M||{})[g.id]||{}).b?' style="color:#b8323f"':'')+'>'+esc(((window.GRF1M||{})[g.id]||{}).t||'')+'</span></div>':'')+'</article>';}).join('')+
       (vis.length>GSHOW?'<button class="gmore" type="button" data-gmore>이전 경기 더 보기 ('+(vis.length-GSHOW)+'판 남음)</button>':'')
     :'<div class="rec">'+(gs.length?'“'+esc(GQ)+'”이(가) '+(GM?gmName(GM)+'에 ':'')+'뛴 경기가 없어요.':'아직 기록된 경기가 없어요.')+'</div>';}
 (()=>{const box=document.getElementById('gcards');if(!box)return;setRV(RVW);
@@ -4673,6 +4701,21 @@ function drawGCards(){const el=document.getElementById('gcards'),sm=document.get
   document.getElementById('gq').addEventListener('input',e=>{GQ=e.target.value;GSHOW=20;drawGCards();});
   document.getElementById('gmon').addEventListener('click',e=>{const b=e.target.closest('[data-gm]');if(!b)return;GM=b.dataset.gm;GSHOW=20;try{localStorage.setItem('lol-gm',GM);}catch(_){}drawGCards();});
   box.addEventListener('click',e=>{if(e.target.closest('[data-gmore]')){GSHOW+=20;drawGCards();return;}
+    /* 이벤트로 옮기기: 종류(라이벌 대전이면 라인·두 사람)와 날짜·시각을 고르면 map:'evt' 로 바꿔 이벤트 경기로(리플 통계는 그대로) */
+    {const a=e.target.closest('button[data-gev]');if(a&&DB&&OWNER){const card=a.closest('.gcard');if(!card||card.querySelector('.gevf'))return;const g=games.find(x=>x.id===a.dataset.gev);if(!g)return;
+      const ns=(g.w||[]).concat(g.l||[]),opt=(v,l,s)=>'<option value="'+esc(v)+'"'+(s?' selected':'')+'>'+esc(l)+'</option>',p2=n=>String(n).padStart(2,'0'),k=new Date((+g.t||Date.now())+9*36e5),tv=k.getUTCFullYear()+'-'+p2(k.getUTCMonth()+1)+'-'+p2(k.getUTCDate())+'T'+p2(k.getUTCHours())+':'+p2(k.getUTCMinutes());
+      const f=document.createElement('div');f.className='evfix gevf';f.dataset.id=g.id;
+      f.innerHTML='<label>종류 <select data-k="ev">'+[['riv','라이벌 대전'],['rnd','랜덤 챔프'],['fac','진영 대결'],['35','3대5']].map(([v,l])=>opt(v,l,v==='riv')).join('')+'</select></label>'+
+        '<span class="evfix-r"><label>라인 <select data-k="L">'+EVCLN.map((l,i)=>opt(i,l,i===0)).join('')+'</select></label><label>라이벌 <select data-k="a">'+ns.map(n=>opt(n,n,g.ln&&g.ln.w&&g.ln.w[0]===n)).join('')+'</select></label> VS <label><select data-k="b">'+ns.map(n=>opt(n,n,g.ln&&g.ln.l&&g.ln.l[0]===n)).join('')+'</select></label></span>'+
+        '<label>날짜·시각 <input type="datetime-local" data-k="t" value="'+tv+'"></label><button class="sm go" data-gevgo>옮기기</button><button class="sm" data-gevno>취소</button><span class="sc" data-gevm></span>';
+      const sync=()=>{f.querySelector('.evfix-r').hidden=f.querySelector('[data-k="ev"]').value!=='riv';};f.addEventListener('change',sync);
+      f.querySelector('[data-k="L"]').addEventListener('change',()=>{const L=+f.querySelector('[data-k="L"]').value;if(g.ln&&g.ln.w&&g.ln.l){f.querySelector('[data-k="a"]').value=g.ln.w[L];f.querySelector('[data-k="b"]').value=g.ln.l[L];}});
+      card.querySelector('.gown').after(f);sync();return;}}
+    if(e.target.closest('[data-gevno]')){const f=e.target.closest('.gevf');if(f)f.remove();return;}
+    {const a=e.target.closest('[data-gevgo]');if(a&&DB&&OWNER){const f=a.closest('.gevf'),v=k=>f.querySelector('[data-k="'+k+'"]').value,ev=v('ev'),tt=v('t'),t=tt?new Date(tt+':00+09:00').getTime():NaN,m=f.querySelector('[data-gevm]');
+      if(!isFinite(t)){m.textContent='날짜·시각을 적어 주세요.';return;}if(ev==='riv'&&v('a')===v('b')){m.textContent='라이벌 두 사람을 다르게 골라 주세요.';return;}
+      const up=Object.assign({map:'evt',ev,t},ev==='riv'?{riv:{L:+v('L'),a:v('a'),b:v('b')}}:{riv:{__delete__:true}});a.disabled=true;m.textContent='옮기는 중…';
+      DB.doc('games/'+f.dataset.id).update(up).then(()=>schedulePub(1500)).catch(()=>{a.disabled=false;m.textContent='옮기지 못했어요.';});return;}}
     {const a=e.target.closest('button[data-gar]');if(a&&DB&&OWNER){if(a.dataset.arm!=='1'){a.dataset.arm='1';a.textContent='한 번 더 누르면 옮겨요';setTimeout(()=>{if(a.isConnected){a.dataset.arm='';a.textContent='칼바람으로 옮기기';}},4000);return;}
       a.disabled=true;DB.doc('games/'+a.dataset.gar).update({map:'aram'}).then(()=>schedulePub(1500)).catch(()=>{a.disabled=false;alert('옮기지 못했어요.');});return;}}
     const b=e.target.closest('button[data-gd]');if(!b||!(DB&&OWNER))return;
@@ -6798,7 +6841,7 @@ function evStatDraw(){if(!document.getElementById('evccss')){const st=document.c
   const ns=Object.keys(st).filter(Boolean).sort((a,b)=>(st[b].w-st[b].l)-(st[a].w-st[a].l)||st[b].w-st[a].w||a.localeCompare(b,'ko'));
   document.getElementById('evstat').innerHTML='<table class="hs"><thead><tr><th>순위</th><th>이름</th><th>승</th><th>패</th><th>승률</th></tr></thead><tbody>'+ns.map((n,i)=>{const o=st[n];return '<tr><td>'+(i+1)+'</td><td>'+esc(n)+'</td><td>'+o.w+'</td><td>'+o.l+'</td><td>'+Math.round(o.w/(o.w+o.l)*100)+'%</td></tr>';}).join('')+'</tbody></table>';
   const G=EVG.slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,20);
-  document.getElementById('evlist').innerHTML='<div style="padding:10px">'+G.map(g=>evCard(g,OWNER?'<button class="sm" data-evfix="'+esc(g.id)+'" style="margin-left:auto">종류 고치기</button><button class="sm" data-evdel="'+esc(g.id)+'">삭제</button>':'')).join('')+'</div>';}
+  document.getElementById('evlist').innerHTML='<div style="padding:10px">'+G.map(g=>evCard(g,OWNER?'<button class="sm" data-evfix="'+esc(g.id)+'" style="margin-left:auto">종류 고치기</button><button class="sm" data-gdt="'+esc(g.id)+'">날짜 고치기</button><button class="sm" data-evdel="'+esc(g.id)+'">삭제</button>'+(g.st?'':'<label class="sm filebtn" title="이 경기의 리플레이 파일(.rofl)을 올리면 세부 통계·챔피언·KDA가 채워져요">리플 등록<input type="file" accept=".rofl" hidden data-grf1="'+esc(g.id)+'"></label>')+'<span class="sc" data-grf1m="'+esc(g.id)+'"'+(((window.GRF1M||{})[g.id]||{}).b?' style="color:#b8323f"':'')+'>'+esc(((window.GRF1M||{})[g.id]||{}).t||'')+'</span>':'')).join('')+'</div>';}
 /* 주인: 이벤트 경기 종류 고치기(라이벌 대전이면 라인과 두 사람도 지정) */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-evfix],[data-evfixgo],[data-evfixno]');if(!b||!OWNER||!DB)return;
   const card=b.closest('.evc');if(!card)return;
