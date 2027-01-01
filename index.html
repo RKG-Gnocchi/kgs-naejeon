@@ -17,7 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
-<script src="shim.js?v=20261228i"></script>
+<script src="shim.js?v=20270101a"></script>
 
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark;
@@ -2778,7 +2778,7 @@ let PUBKEY=null,PUBREADY=false,PUBSLK=null;
 /* 이 화면의 버전 = BUILD(tools/kgs.py 가 index.html 을 고칠 때마다 올림). 저장할 때 sgmeta/pub 에 b 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
    서버의 Last-Modified 는 쓰면 안 됨: 같은 배포라도 '/' 와 '/index.html' 이 몇 초 달라 새로고침해도 옛 버전으로 나왔음. v 는 그 방식이던 12/28 판 화면을 멈추려고 적기만 함
    (버전이 다른 두 화면은 key 가 영원히 달라 서로 끝없이 번갈아 덮어씀). https 가 아니면(테스트·내 컴퓨터) 0 */
-const BUILD=1798782472675;
+const BUILD=1798795702079;
 const PUBV=location.protocol==='https:'?BUILD:0;let PUBVER=0;
 function pubOld(){const old=PUBVER>PUBV;let el=document.getElementById('pubold');if(!old){if(el)el.hidden=true;return false;}
   if(!el){el=document.createElement('div');el.id='pubold';el.setAttribute('role','alert');el.innerHTML='<span><b>이 화면은 옛 버전이에요.</b> 새 버전이 나와서, 여기서는 공개 화면을 갱신하지 않아요.</span><button type="button" class="go">새로고침</button>';
