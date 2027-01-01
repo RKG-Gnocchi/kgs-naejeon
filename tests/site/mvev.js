@@ -1,0 +1,21 @@
+/* 운영진: 리플로 올린 협곡 경기를 “이벤트로 옮기기” → 종류·라이벌·날짜 시각, 리플 통계 유지, 점수용 경기에서 빠짐. node tests/site/run.js tests/site/mvev.js */
+const assert=require('assert'),fs=require('fs');
+const src=fs.readFileSync(__dirname+'/build.js','utf8'),{W,L,game}=new Function(src.slice(src.indexOf('const X='),src.indexOf('module.exports'))+';return {W,L,game};')();
+module.exports=async({page,errs,out})=>{const T=Date.UTC(2026,11,31,15,15),J=o=>({j:JSON.stringify(o),u:1}),F={'cfg/roles':{owner:['o@x.com'],editors:[]}};
+ W.concat(L).forEach((n,i)=>{F['pool/p'+i]=J({n,t:'에메랄드2',r:['탑','정글','미드','원딜','서폿'][i%5],c:'일반',a:'',g:n+'#KR1'});});
+ F['games/g1']=J(game(T,false,'',{m:3,room:'past-x'}));F['games/g2']=J(game(T+2*60e3,true,'',{m:3,room:'past-x'}));
+ await page.addInitScript(f=>{window.__FAKEUSER={uid:'u1',email:'o@x.com',displayName:'O'};if(!localStorage.getItem('fakefs'))localStorage.setItem('fakefs',f);},JSON.stringify(F));
+ await page.setViewportSize({width:1280,height:900});await page.goto('http://kgs.test/');await page.waitForFunction(()=>!SNAPMODE&&OWNER&&games.length===2,null,{timeout:15000});
+ await page.evaluate(()=>{for(const k of TABS){setTab(k,true);if(document.getElementById('gcards').closest('[data-tab],main,section')?.offsetParent)break;}document.querySelector('[data-rvb="games"]').click();});
+ const b=page.locator('#gcards [data-gev="g1"]');await b.waitFor();await b.click();const f=page.locator('.gevf');await f.waitFor();
+ assert.equal(await f.locator('[data-k="ev"]').inputValue(),'riv');assert.equal(await f.locator('[data-k="t"]').inputValue(),'2027-01-01T00:15');
+ assert.equal(await f.locator('[data-k="a"]').inputValue(),'새벽기사');assert.equal(await f.locator('[data-k="b"]').inputValue(),'붉은망토','라인 0 의 두 사람');
+ await f.locator('[data-k="L"]').selectOption('2');assert.equal(await f.locator('[data-k="a"]').inputValue(),'유리검');
+ await f.locator('[data-k="a"]').selectOption('붉은망토');await f.locator('[data-k="b"]').selectOption('붉은망토');await f.locator('[data-gevgo]').click();assert.match(await f.locator('[data-gevm]').innerText(),/다르게/);
+ await f.locator('[data-k="b"]').selectOption('유리검');await f.locator('[data-k="t"]').fill('2027-01-02T00:14');await page.screenshot({path:out+'/mvev.png'});await f.locator('[data-gevgo]').click();
+ await page.waitForFunction(()=>games.length===1&&EVG.length===1,null,{timeout:10000});
+ const r=await page.evaluate(()=>{const g=EVG[0];return {id:g.id,ev:g.ev,riv:g.riv,t:g.t,st:!!g.st&&Object.keys(g.st).length,left:games.map(x=>x.id),rel:relData()};});
+ assert.equal(r.id,'g1');assert.equal(r.ev,'riv');assert.deepEqual(r.riv,{L:2,a:'붉은망토',b:'유리검'});assert.equal(r.t,Date.UTC(2027,0,1,15,14));assert.equal(r.st,10,'리플 통계 그대로');assert.deepEqual(r.left,['g2']);
+ assert.equal(r.rel.games.length,1);assert.equal(r.rel.ev.length,1);assert.equal(r.rel.ev[0].d,'01/02');assert.ok(r.rel.ev[0].b,'빌드·룬도 이벤트 전적에');
+ /* 취소하면 폼만 닫힘 */await page.locator('#gcards [data-gev="g2"]').click();await page.locator('.gevf [data-gevno]').click();assert.equal(await page.locator('.gevf').count(),0);assert.equal(await page.evaluate(()=>games.length),1);
+ console.log('이벤트로 옮기기 OK');};
