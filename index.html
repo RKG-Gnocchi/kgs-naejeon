@@ -83,7 +83,9 @@ table.in.p{min-width:1100px}
 .in.p.norid .rid{display:none}
 .in.p td:first-child input[title]{text-decoration:underline dotted var(--muted);text-underline-offset:3px}
 .in input[type=checkbox]{width:auto;margin:0}
-#tb td.rl{min-width:110px}#tb td.rl input{padding:5px 7px;font-size:13px}#tb td.rl input::placeholder{color:var(--muted);opacity:.8}
+/* 한 줄 높이(--rh)로 맞춰 윗줄 정렬: 포지션 칸에 안내 글이 붙어도 이름·티어·점수와 같은 줄 */
+#tb{--rh:38px}#tb tbody td{vertical-align:top}#tb tbody :is(td.i,td.sc){line-height:var(--rh)}#tb tbody :is(select,td.rlc input){height:var(--rh)}#tb tbody input[type=checkbox]{vertical-align:middle;margin-bottom:3px}
+#tb td.rlc{min-width:110px}#tb td.rlc input{padding:5px 7px;font-size:13px}#tb td.rlc input::placeholder{color:var(--muted);opacity:.8}
 #tb .rlo{display:block;font-size:11px;color:var(--bad);margin-top:2px;white-space:nowrap}
 #tb th{white-space:nowrap;text-align:center}
 #tb td.sc{text-align:center}
@@ -988,8 +990,9 @@ html[data-theme="dark"] .gtabs{--gsel:color-mix(in oklab,var(--text) 20%,var(--b
   body:not(.snap) .tm td .tag{display:inline-block;margin:0 2px 0 0}
   body:not(.snap) .tm td .tag:first-of-type{margin-left:0}
   body:not(.snap) .tm td:has(.tag){white-space:normal;word-break:keep-all;line-height:1.35}
-  body:not(.snap) #tb td.rl{min-width:0;width:88px}
-  body:not(.snap) #tb td.rl input{width:100%}
+  #tb{--rh:44px}
+  body:not(.snap) #tb td.rlc{min-width:0;width:88px}
+  body:not(.snap) #tb td.rlc input{width:100%}
   body:not(.snap) #tb td:nth-child(2) select{min-width:150px}
   /* 내전 기록: 개인 누적 기록 이름이 세로로 쪼개지지 않게, 경기 카드 아래 버튼 줄 바꿈 */
   body:not(.snap) #hist table.hs :is(td,th){white-space:nowrap;padding:7px 8px}
@@ -2398,7 +2401,7 @@ function draw(){
   rows.map((r,i)=>{const n=String(r.n||'').trim(),p=pd(n);
     const v5o=v35Now(),opts='<option value="">(선택)</option>'+names.filter(x=>x===n||(!used.has(x)&&(!v5o||(i<8&&v35TierOk(x,i))))).map(x=>`<option${x===n?' selected':''}>${esc(x)}</option>`).join('')+(n&&!p?`<option selected>${esc(n)}</option>`:'');
     const v5=v35Now(),gh=v5&&(i===0||i===3)?`<tr class="v35grp ${i?'lo':'hi'}"><td colspan="20">${i?'저티어 (5명) · 4~8번 · 에메랄드 이하':'고티어 (3명) · 1~3번 · 다이아 이상'}</td></tr>`:'';
-    return gh+`<tr${(exNow()&&i>=5)||(v5&&i>=8)?' hidden':''}><td class="i">${i+1}</td><td><select data-i="${i}" data-k="n">${opts}</select></td>`+(p?`<td class="sc">${esc(p.t)||'-'}</td><td class="rl"><input data-i="${i}" data-k="l" value="${esc(r.l||'')}" placeholder="${esc(p.r||'라인 미등록')}" aria-label="${esc(n)} 이번 방 포지션">${String(r.l||'').trim()&&String(r.l).trim()!==String(p.r||'').trim()?'<span class="rlo">풀: '+esc(p.r||'없음')+' · 다르면 오프 감점</span>':''}${sgRlHtml(i,n,r)}</td><td class="sc" style="text-align:center"><input type="checkbox" data-i="${i}" data-k="f"${r.f?' checked':''}></td><td class="sc">${esc(cw(p))}</td><td class="sc">${esc(p.a)||'0'}</td><td class="sc">${esc(p.x)||'-'}</td><td class="sc">${scTxt(n)}</td><td class="sc">${curScore(n,String(r.l||'').trim())}</td>`:`<td class="sc" colspan="8">${n?'풀에 없는 이름입니다':'이름을 선택하세요'}</td>`)+'</tr>';}).join('')+'</tbody>';
+    return gh+`<tr${(exNow()&&i>=5)||(v5&&i>=8)?' hidden':''}><td class="i">${i+1}</td><td><select data-i="${i}" data-k="n">${opts}</select></td>`+(p?`<td class="sc">${esc(p.t)||'-'}</td><td class="rlc"><input data-i="${i}" data-k="l" value="${esc(r.l||'')}" placeholder="${esc(p.r||'라인 미등록')}" aria-label="${esc(n)} 이번 방 포지션">${String(r.l||'').trim()&&String(r.l).trim()!==String(p.r||'').trim()?'<span class="rlo">풀: '+esc(p.r||'없음')+' · 다르면 오프 감점</span>':''}${sgRlHtml(i,n,r)}</td><td class="sc" style="text-align:center"><input type="checkbox" data-i="${i}" data-k="f"${r.f?' checked':''}></td><td class="sc">${esc(cw(p))}</td><td class="sc">${esc(p.a)||'0'}</td><td class="sc">${esc(p.x)||'-'}</td><td class="sc">${scTxt(n)}</td><td class="sc">${curScore(n,String(r.l||'').trim())}</td>`:`<td class="sc" colspan="8">${n?'풀에 없는 이름입니다':'이름을 선택하세요'}</td>`)+'</tr>';}).join('')+'</tbody>';
   drawSgBar();
 }
 document.getElementById('tb').addEventListener('change',e=>{if(e.target.dataset.k==='n'){rows[+e.target.dataset.i].f=false;rows[+e.target.dataset.i].l='';save();draw();drawManual();try{if(exNow()&&!EXL)exDrawCard();}catch(_){}}
@@ -2776,7 +2779,7 @@ let PUBKEY=null,PUBREADY=false,PUBSLK=null;
 /* 이 화면의 버전 = BUILD(tools/kgs.py 가 index.html 을 고칠 때마다 올림). 저장할 때 sgmeta/pub 에 b 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
    서버의 Last-Modified 는 쓰면 안 됨: 같은 배포라도 '/' 와 '/index.html' 이 몇 초 달라 새로고침해도 옛 버전으로 나왔음. v 는 그 방식이던 12/28 판 화면을 멈추려고 적기만 함
    (버전이 다른 두 화면은 key 가 영원히 달라 서로 끝없이 번갈아 덮어씀). https 가 아니면(테스트·내 컴퓨터) 0 */
-const BUILD=1798735754860;
+const BUILD=1798779200462;
 const PUBV=location.protocol==='https:'?BUILD:0;let PUBVER=0;
 function pubOld(){const old=PUBVER>PUBV;let el=document.getElementById('pubold');if(!old){if(el)el.hidden=true;return false;}
   if(!el){el=document.createElement('div');el.id='pubold';el.setAttribute('role','alert');el.innerHTML='<span><b>이 화면은 옛 버전이에요.</b> 새 버전이 나와서, 여기서는 공개 화면을 갱신하지 않아요.</span><button type="button" class="go">새로고침</button>';
