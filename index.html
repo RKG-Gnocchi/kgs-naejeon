@@ -1856,19 +1856,10 @@ Object.values(roster).forEach(m=>{if(m.r===undefined)m.r=ST.recOne*(m.w-m.l);m.s
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({rows,pool:lpool,leg:legDone,roster:(DB||SNAPMODE)?LOCAL:roster,fear:document.getElementById('fl').checked,nb:NOBAN()}));}catch(e){}roomSync();};
 const scTxt=n=>{const m=roster[String(n||'').trim()];return m?(m.s>0?'+':'')+r2(m.s)+' ('+m.w+'승 '+m.l+'패)':'기록 없음';};
 const curScore=(n,ol)=>{const r=pd(n);if(!r)return'-';const ix=parseTier(r.t);if(ix===null)return'-';const pf=roles(r.r),rl=ol?roles(ol):[],p=build(ix,((roster[n]&&roster[n].s)||0)+(parseFloat(r.a)||0),pf,cw(r),document.getElementById('fl').checked,lbonus(r.x),false,anyLane(r.r));return rl.length?p.S[ROLES.indexOf(rl[0])]:pf.length?p.S[ROLES.indexOf(pf[0])]:r1(p.S.reduce((a,b)=>a+b,0)/5);};
-function drawHist(){const ns=Object.keys(roster).sort((a,b)=>roster[b].s-roster[a].s||a.localeCompare(b));
-  document.getElementById('hist').innerHTML=ns.length?'<table class="hs"><thead><tr><th>순위</th><th>이름</th><th>내전 점수</th><th title="참가자 입력 칸에 있는 사람만 표시: 티어 환산 + 내전 점수 + 추가 보정 − 챔프폭 감점 (주포지션 기준)">현재 점수</th><th>승</th><th>패</th><th>승률</th></tr></thead><tbody>'+ns.map((n,i)=>{const m=roster[n],g=m.w+m.l;return `<tr><td>${i+1}</td><td>${esc(n)}</td><td class="n">${m.s>0?'+':''}${r2(m.s)}</td><td class="n">${curScore(n)}</td><td class="n">${m.w}</td><td class="n">${m.l}</td><td class="n">${g?Math.round(m.w/g*100)+'%':'-'}</td></tr>`;}).join('')+'</tbody></table>':'<div class="rec">아직 기록이 없습니다. 계산 결과에서 “블루 승”·“레드 승”을 누르면 여기에 쌓입니다.</div>';}
-function draw(){drawHist();
-  document.getElementById('tb').innerHTML='<thead><tr><th></th><th>이름</th><th>티어</th><th>포지션 (주|부)</th><th>챔프폭</th><th>내전 점수</th><th>추가 보정 (±)</th><th>라인 보너스</th></tr></thead><tbody>'+
-  rows.map((r,i)=>`<tr><td class="i">${i+1}</td><td><input data-i="${i}" data-k="n" value="${esc(r.n)}" placeholder="이름"></td><td><input data-i="${i}" data-k="t" value="${esc(r.t)}" placeholder="다이아2"></td><td><input data-i="${i}" data-k="r" value="${esc(r.r)}" placeholder="미드|탑"></td><td><select data-i="${i}" data-k="c">${CH.map(o=>`<option${o===r.c?' selected':''}>${o}</option>`).join('')}</select></td><td class="sc">${scTxt(r.n)}</td><td><input data-i="${i}" data-k="a" value="${esc(r.a)}" placeholder="0" inputmode="decimal"></td><td><input data-i="${i}" data-k="x" value="${esc(r.x||'')}" placeholder="정글-5, 미드+2"></td></tr>`).join('')+'</tbody>';
-}
-document.getElementById('tb').addEventListener('input',e=>{const t=e.target;if(t.dataset.i===undefined)return;rows[+t.dataset.i][t.dataset.k]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.k==='n')t.closest('tr').querySelector('.sc').textContent=scTxt(t.value);drawHist();save();});
+/* 내전 방 참가자 표(#tb): 고른 이름·포지션·오프 체크를 rows 에 바로 저장. 다시 그리기는 draw() 아래 'change' 처리기 */
+document.getElementById('tb').addEventListener('input',e=>{const t=e.target;if(t.dataset.i===undefined)return;rows[+t.dataset.i][t.dataset.k]=t.type==='checkbox'?t.checked:t.value;drawHist();save();});
 document.getElementById('fl').addEventListener('change',()=>{save();drawHist();try{drawProf();}catch(e){}});
 document.getElementById('nb').addEventListener('change',()=>{save();drawHist();draw();try{drawProf();}catch(e){}});
-document.getElementById('clr').onclick=()=>{rows=Array.from({length:10},()=>({n:'',t:'',r:'',c:'일반',a:''}));draw();save();document.getElementById('out').innerHTML='';};
-document.getElementById('demo').onclick=()=>{
-  const d=[['실버2','탑','일반'],['골드4','정글','일반'],['골드1','미드','장인/2챔'],['플래티넘3','원딜','준원챔(-10)'],['실버1','서폿','일반'],['골드2','탑|미드','완전 원챔'],['플래티넘4','정글|서폿','일반'],['에메랄드4','미드|원딜','준원챔(-15)'],['실버3','탑|서폿','일반'],['골드3','원딜|미드','장인/2챔']];
-  rows=d.map((x,i)=>({n:'참가자'+(i+1),t:x[0],r:x[1],c:x[2],a:''}));draw();save();};
 /* 오더 가능 여부: 참가자 풀(관리자 화면) → 없으면 공개 화면 명단(SNAP.bp 13번째 칸) */
 const isOd=n=>{n=String(n||'').trim();if(!n)return false;try{const p=pd(n);if(p)return p.od==='1';}catch(e){}const b=typeof SNAP!=='undefined'&&SNAP&&SNAP.bp&&SNAP.bp.find(x=>x[0]===n);return !!(b&&b[12]);};
 const nm=(p,l)=>esc(p.name)+nbBadge(p.name)+(isOd(p.name)?'<span class="tag od">오더</span>':'')+((p.po||p.off)[l]?'<span class="tag">오프</span>':'')+(p.one?'<span class="tag">원챔</span>':'');
@@ -2780,7 +2771,7 @@ let PUBKEY=null,PUBREADY=false,PUBSLK=null;
 /* 이 화면의 버전 = BUILD(tools/kgs.py 가 index.html 을 고칠 때마다 올림). 저장할 때 sgmeta/pub 에 b 로 같이 적고, 더 새 버전이 저장한 적이 있으면 이 화면은 저장하지 않음
    서버의 Last-Modified 는 쓰면 안 됨: 같은 배포라도 '/' 와 '/index.html' 이 몇 초 달라 새로고침해도 옛 버전으로 나왔음. v 는 그 방식이던 12/28 판 화면을 멈추려고 적기만 함
    (버전이 다른 두 화면은 key 가 영원히 달라 서로 끝없이 번갈아 덮어씀). https 가 아니면(테스트·내 컴퓨터) 0 */
-const BUILD=1798823548692;
+const BUILD=1798855457810;
 const PUBV=location.protocol==='https:'?BUILD:0;let PUBVER=0;
 function pubOld(){const old=PUBVER>PUBV;let el=document.getElementById('pubold');if(!old){if(el)el.hidden=true;return false;}
   if(!el){el=document.createElement('div');el.id='pubold';el.setAttribute('role','alert');el.innerHTML='<span><b>이 화면은 옛 버전이에요.</b> 새 버전이 나와서, 여기서는 공개 화면을 갱신하지 않아요.</span><button type="button" class="go">새로고침</button>';
@@ -5236,7 +5227,7 @@ function sgPubDraw(){const el=document.getElementById('sgBox');if(!el)return;con
     '<label class="sgpl"><span>내용 *</span><textarea id="sgbd" maxlength="800" placeholder="무엇이 불편했는지, 어떻게 바뀌면 좋을지 적어 주세요"></textarea><small id="sgbc">0 / 800</small></label>'+
     '<label class="sgpl"><span>이름 * <small>(기사단원 명단에 등록된 이름)</small></span><select id="sgnm"><option value="">이름을 골라 주세요</option>'+sgNames().map(n=>'<option'+(n===meGet().n?' selected':'')+'>'+bdE(n)+'</option>').join('')+'</select></label>'+
     '<div class="sgpa"><a class="hx-rpb sggo" id="sggo" href="#" target="_blank" rel="noopener" role="button">건의 보내기</a><span class="sgpn">누르면 새 탭에서 바로 제출돼요. 이름은 운영진만 보고, 공개할 때는 빼요.</span></div>'+
-    '<div class="sgpmsg" id="sgmsg" role="status"></div><div id="sgaft"></div></div>'+
+    '<div class="sgpmsg" id="sgpmsg" role="status"></div><div id="sgaft"></div></div>'+
     '<h3 class="sgpt2">공개된 건의</h3><p class="sgpn">운영진이 공개하기로 한 건의예요. 답변이 달리면 함께 보여요. 이름은 공개하지 않아요.</p><div class="sgpli">'+ans+'</div>'+
     '</div>';
   sgPubUpd();}
@@ -5246,11 +5237,11 @@ function sgPubUpd(){const bd=document.getElementById('sgbd'),c=document.getEleme
 function sgKakao(why,txt){return '<div class="sgpcode"><p><b>'+bdE(why)+'</b><br>아래 메시지를 복사해서 내전 카톡방이나 운영진에게 보내 주세요. 운영진이 붙여 넣으면 등록돼요.</p><textarea readonly>'+bdE(txt)+'</textarea><button type="button" class="hx-rpb" data-sgcopy>메시지 복사</button><div class="sgpmsg"></div></div>';}
 function sgMount(n){const st=document.createElement('style');st.textContent=SGCSS;document.head.appendChild(st);
   const el=document.createElement('section');el.id='sgBox';el.setAttribute('aria-label','건의');n.appendChild(el);sgPubDraw();
-  el.addEventListener('input',e=>{if(/^sg(ti|bd|nm)$/.test(e.target.id)){e.target.classList.remove('bad');const m=document.getElementById('sgmsg');if(m.classList.contains('bad')){m.textContent='';m.className='sgpmsg';}sgPubUpd();}});
+  el.addEventListener('input',e=>{if(/^sg(ti|bd|nm)$/.test(e.target.id)){e.target.classList.remove('bad');const m=document.getElementById('sgpmsg');if(m.classList.contains('bad')){m.textContent='';m.className='sgpmsg';}sgPubUpd();}});
   el.addEventListener('click',async e=>{const k=e.target.closest('[data-sgk]');if(k){SGPF.k=k.dataset.sgk;el.querySelectorAll('[data-sgk]').forEach(b=>b.setAttribute('aria-pressed',b===k?'true':'false'));sgPubUpd();return;}
     const c=e.target.closest('[data-sgcopy]');if(c){const box=c.closest('.sgpcode'),ta=box.querySelector('textarea'),m=box.querySelector('.sgpmsg');let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true;}catch(_){try{ta.focus();ta.select();ok=document.execCommand('copy');}catch(__){}}
       if(!ok){ta.focus();ta.select();}m.textContent=ok?'복사했어요. 카톡에 붙여 넣어 주세요.':'자동 복사가 막혀 있어요. 선택된 글자를 길게 눌러 복사해 주세요.';return;}
-    const a=e.target.closest('#sggo');if(!a)return;const v=sgPubVal(),m=document.getElementById('sgmsg');
+    const a=e.target.closest('#sggo');if(!a)return;const v=sgPubVal(),m=document.getElementById('sgpmsg');
     document.getElementById('sgti').classList.toggle('bad',!v.o.ti);document.getElementById('sgbd').classList.toggle('bad',!v.o.b);document.getElementById('sgnm').classList.toggle('bad',!v.o.n||!sgNames().includes(v.o.n));
     if(v.err){e.preventDefault();m.className='sgpmsg bad';m.textContent=v.err;return;}
     const txt=sgCode(v.o),u=sgGfUrl(txt);if(u.length>7000){e.preventDefault();document.getElementById('sgaft').innerHTML=sgKakao('내용이 길어서 버튼으로 보낼 수 없어요.',txt);return;}
