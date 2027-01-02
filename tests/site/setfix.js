@@ -1,0 +1,23 @@
+/* 갈라진 3판 2선승 세트 붙이기(setFix, 주인 화면): 1판의 시각을 틀리게 올려 따로 기록된 뒤 "날짜 고치기"로 바로잡으면 한 세트(2 : 1)로 붙는지, 이미 갈라져 저장된 기록도 화면을 열면 붙는지,
+   붙이면 안 되는 경우(딱 안 끝남·5시간 넘음·방식 다름·붙일 곳이 둘·편집자 화면)는 그대로인지. node tests/site/run.js tests/site/setfix.js */
+const assert=require('assert');
+const N=['새벽기사','모닥불','유리검','은방패','달빛수호','붉은망토','철갑토끼','바람개비','느린화살','별사탕'],A=N.slice(0,5),B=N.slice(5),H=36e5,M=6e4,J=o=>({j:JSON.stringify(o),u:1});
+module.exports=async({page,ctx,errs,out})=>{const U='http://kgs.test/',T=Date.UTC(2027,0,2,12,53),g=(t,w,room,m=3)=>({w,l:w===A?B:A,t,m,room,k:.1}),base={'cfg/roles':{owner:['o@x.com'],editors:['e@x.com']}};N.forEach((n,i)=>{base['pool/p'+i]=J({n,t:'골드1',r:['탑','정글','미드','원딜','서폿'][i%5],c:'일반',a:'',g:n+'#KR1'});});
+ const open=async(G,mail='o@x.com')=>{await page.goto(U);await page.evaluate(f=>{localStorage.clear();localStorage.setItem('fakefs',JSON.stringify(f));},Object.assign({},base,Object.fromEntries(Object.entries(G).map(([k,x])=>['games/'+k,J(x)]))));const p=await ctx.newPage();p.on('pageerror',e=>errs.push('운영진 '+e.message));await p.addInitScript(m=>{window.__FAKEUSER={uid:'u1',email:m,displayName:'O'};},mail);await p.goto(U);await p.waitForFunction(n=>typeof CAN!=='undefined'&&DB&&pool.length===10&&games.length===n&&Object.values(rReady).every(Boolean),Object.keys(G).length,{timeout:15000});await p.waitForTimeout(400);return p;},
+  rooms=p=>p.evaluate(()=>Object.fromEntries(Object.keys(__FS).filter(k=>k.startsWith('games/')).sort().map(k=>[k.slice(6),JSON.parse(__FS[k].j).room])));
+ /* 1) 1판 시각이 3판 뒤로 잘못 들어감 → 그대로. 카드의 "날짜 고치기"로 바로잡으면 붙음(다른 값은 그대로) */
+ let o=await open({a1:g(T+4*H,A,'past-x'),a2:g(T+20*M,B,'past-y'),a3:g(T+142*M,B,'past-y')});assert.deepEqual(await rooms(o),{a1:'past-x',a2:'past-y',a3:'past-y'});
+ const bal=()=>o.evaluate(()=>JSON.stringify(totoCalc()));await bal();await o.evaluate(()=>{for(const k of TABS){setTab(k,true);if(document.getElementById('gcards').closest('[data-tab],main,section')?.offsetParent)break;}document.querySelector('[data-rvb="games"]').click();drawGCards();});
+ await o.locator('[data-gdt="a1"]').click();await o.fill('.gdtf input',new Date(T+9*H).toISOString().slice(0,16));await o.click('[data-gdtgo]');await o.waitForFunction(()=>JSON.parse(__FS['games/a1'].j).room==='past-y');assert.deepEqual(await rooms(o),{a1:'past-y',a2:'past-y',a3:'past-y'});
+ assert.deepEqual(await o.evaluate(()=>{const g=JSON.parse(__FS['games/a1'].j);return [g.t,g.m,g.w[0]];}),[T,3,'새벽기사']);const b1=await bal();await o.evaluate(()=>{TOTOC=null;});assert.equal(b1,await bal(),'토토 장부도 새 세트로 다시 계산');
+ /* 공개 기록실: 세 판이 한 줄, 2 : 1 */
+ let SN='';for(let i=0;i<60;i++){const n=await o.evaluate(async()=>{try{return new Set((await relUnpack(JSON.parse(__FS['pub/snap'].j).rel)).games.map(g=>g.room)).size;}catch(_){return 0;}});if(n===1)break;await o.waitForTimeout(300);}SN=await o.evaluate(()=>__FS['pub/snap'].j);await o.close();
+ await ctx.route(/firestore\.googleapis\.com.*pub\/snap/,r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({fields:{j:{stringValue:SN}}})}));
+ await page.goto('about:blank');await page.goto(U+'?tab=rel');const f=page.frameLocator('#relFrame');await f.locator('[data-tab="tl"]').click();await f.locator('.tlm').first().waitFor();assert.equal(await f.locator('.tlm').count(),1);const t=await f.locator('.tlc').first().innerText();assert.match(t,/2 : 1/);assert.match(t,/승 붉은망토/);assert(!/세트 미완료/.test(t));await f.locator('.tlc').first().screenshot({path:out+'/setfix.png'});
+ /* 2) 이미 시각은 맞는데 갈라져 저장된 기록(1/2 내전): 화면을 열면 붙음. 5판 3선승도 */
+ o=await open({a1:g(T,A,'past-x'),a2:g(T+20*M,B,'past-y'),a3:g(T+142*M,B,'past-y'),b1:g(T-48*H,A,'past-p',5),b2:g(T-47*H,B,'past-q',5),b3:g(T-46*H,B,'past-q',5),b4:g(T-45*H,B,'past-q',5)});await o.waitForFunction(()=>JSON.parse(__FS['games/a1'].j).room==='past-y'&&JSON.parse(__FS['games/b1'].j).room==='past-q');await o.close();
+ /* 3) 붙이지 않는 경우 */
+ const keep=async(G,nm,mail)=>{const p=await open(G,mail),w=Object.fromEntries(Object.entries(G).sort().map(([k,x])=>[k,x.room]));assert.deepEqual(await rooms(p),w,nm);await p.close();},y={a2:g(T+20*M,B,'past-y'),a3:g(T+142*M,B,'past-y')};
+ await keep({a1:g(T,B,'past-x'),...y},'이긴 팀이 같아 2판째에 끝남');await keep({a1:g(T+4*H,A,'past-x'),...y},'세트가 끝난 뒤의 판');await keep({a1:g(T-6*H,A,'past-x'),...y},'5시간 넘음');await keep({a1:g(T,A,'past-x',5),...y},'방식이 다름');await keep({a1:g(T,A,'방1'),...y},'진짜 내전 방의 경기는 안 옮김');
+ await keep({a1:g(T+30*M,A,'past-x'),...y,a4:g(T+10*M,B,'past-z'),a5:g(T+60*M,B,'past-z')},'붙일 곳이 둘');await keep({a1:g(T,A,'past-x'),...y},'편집자 화면','e@x.com');
+ console.log('갈라진 세트 붙이기 OK');};
