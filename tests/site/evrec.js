@@ -26,7 +26,7 @@ module.exports=async({page,ctx,errs,out})=>{const T=Date.UTC(2026,11,27,12),D=86
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'가로 넘침');
   /* 내 점수 */
   await page.goto('http://kgs.test/?tab=me');const m=page.locator('[data-mxn]');await m.locator('.mx-ch').waitFor();
-  assert.match(await m.locator('.mx-ch button').first().innerText(),/잭스[\s\S]*4판 · 75%/,'판수·승률은 협곡만');
+  assert.match(await m.locator('.mx-ch [data-mxc]').first().innerText(),/잭스[\s\S]*4판 · 75%/,'판수·승률은 협곡만');
   const ev=m.locator('.mx-ch button.ev');assert.equal(await ev.count(),1);assert.match(await ev.innerText(),/다리우스[\s\S]*이벤트 1판[\s\S]*이벤트에서만/);
   assert.match(await m.locator('.mx-pn h3').innerText(),/4판 3승 1패[\s\S]*이벤트 1판은 목록에만/);assert.equal(await m.locator('.bx-gl .bx-g').count(),5);assert.equal(await m.locator('.bx-gl .bx-evt').count(),1);assert.match(await m.locator('.bx-gl .bx-evt').innerText(),/이벤트 · 라이벌 대전/);
   /* 이름표가 짧아서 골드·CS·시야 칸이 찌그러지지 않음(다른 카드와 같은 높이) */{const h=await m.locator('.bx-gl .bx-g').evaluateAll(a=>a.map(x=>[!!x.querySelector('.bx-evt'),Math.round((x.querySelector('.bx-rt')||{getBoundingClientRect:()=>({height:0})}).getBoundingClientRect().height)]).filter(x=>x[1]));const ev=h.find(x=>x[0]),no=h.find(x=>!x[0]);assert.ok(ev&&no&&ev[1]<=no[1]+2,'이벤트 카드 칸 높이 '+JSON.stringify(h));assert.equal(await m.locator('.bx-gl .bx-evt').innerText(),'이벤트 · 라이벌 대전');await m.locator('.bx-gl .bx-evt').scrollIntoViewIfNeeded();await page.screenshot({path:out+'/evrec-card-'+w+'.png'});}
