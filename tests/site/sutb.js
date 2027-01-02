@@ -18,7 +18,7 @@ module.exports=async({page,ctx,errs,out})=>{const U='http://kgs.test/',J=o=>({j:
   /* 기타 시간(오후 7시)은 누군가 골랐을 때만 칸이 생김. 칸 이름에 오후 */assert.deepEqual(sr.map(c=>c.h),HS);assert.equal(R[1].length,4,'칼바람은 기본 네 칸');
   assert.deepEqual(sr.map(c=>c.n),HS.map(h=>cnt(h)+' / 10명'));
   assert.deepEqual(sr.map(c=>c.on),HS.map(h=>cnt(h)>=10));sr.shift();
-  assert.deepEqual(sr[0].an,['모닥불','붉은망토']);assert(!sr.some(c=>c.fx.includes('모닥불')),'상관없음은 칸에 안 나옴');assert(sr.every(c=>c.ny==='+ 상관없음 2명'));
+  assert.deepEqual(sr[0].an,['모닥불','붉은망토']);assert(!sr.some(c=>c.fx.includes('모닥불')),'상관없음은 칸에 안 나옴');assert(sr.every(c=>c.ny==='+ 시간 상관없음 2명'));
   assert.deepEqual(sr[1].fx,N.filter((x,i)=>H[i]!==A&&H[i].split('|').includes('21')).map(x=>x[0]));
   /* 전라인은 라인 숫자에 넣지 않고 따로(오후 7·8시에만 전라인 1명) */assert.deepEqual(sr.map(c=>c.al),['+ 전라인 1명','','','']);const m=/탑(\d+)정글(\d+)미드(\d+)원딜(\d+)서폿(\d+)/.exec(sr[1].ln);assert(m,sr[1].ln);
   assert.equal(R[1][2].n,'2 / 10명');assert.equal(R[1][0].ln,'');assert.deepEqual(R[1][0].an,['눈사람']);
